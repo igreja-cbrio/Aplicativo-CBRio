@@ -12,6 +12,7 @@ import { useNotificacoesNaoLidas } from "@/lib/useNotificacoes";
 import { useMembro } from "@/lib/useMembro";
 import { useT } from "@/lib/i18n";
 import { DESTINO_AVISOS } from "@/lib/menuRegras";
+import { useCultoAoVivo } from "@/lib/liveCulto";
 
 export default function InicioScreen() {
   const { membro } = useMembro(), { count } = useNotificacoesNaoLidas(), t = useT();
@@ -37,6 +38,14 @@ export default function InicioScreen() {
   useFocusEffect(useCallback(() => { let active = true; void carregar(() => active); return () => { active = false; }; }, [carregar]));
   const contagem = batismo?.membroId === membro?.membroId && batismo
     ? contagemBatismo(batismo.inscricao, agora) : null;
+  // Card da live na faixa de avisos (29/11/2026, pedido do Matheus): só
+  // existe enquanto o backend diz que há culto na janela de transmissão.
+  const live = useCultoAoVivo();
+  const avisoLive: HomeNotice[] = live.aoVivo ? [{
+    id: "culto-live", live: true, href: "/live",
+    title: t("Culto ao vivo agora"),
+    body: t("Toque para assistir aqui no app"),
+  }] : [];
   const avisoBatismo: HomeNotice[] = contagem && (contagem.estado === 'agendado' || contagem.estado === 'hoje') ? [{
     id: "meu-batismo", href: "/batismo", count: contagem.dias || undefined,
     title: contagem.estado === 'hoje' ? t("Seu batismo é hoje!") : t("Seu batismo está chegando!"),
@@ -45,6 +54,7 @@ export default function InicioScreen() {
       : `${contagem.dias} ${contagem.dias === 1 ? t("dia para esse novo começo.") : t("dias para esse novo começo.")}`,
   }] : [];
   const notices: HomeNotice[] = [
+    ...avisoLive,
     ...avisoBatismo,
     { id: "devocional", title: t("Não perca seu streak diário na devocional de Quarta com Deus!"), count: streak ?? undefined, href: "/devocional" },
     ...avisos.slice(0, 5).map((a) => ({ id: a.id, title: a.titulo, body: a.corpo, href: DESTINO_AVISOS })),

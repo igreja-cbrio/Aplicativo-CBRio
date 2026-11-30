@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Pressable,
   StyleSheet,
   View,
@@ -87,9 +86,10 @@ export default function ModoCulto() {
   }
 
   function aoVivo() {
-    if (!a?.canal_live) return;
+    // ⚠️ 29/11/2026 (pedido do Matheus): assistir DENTRO do app, na rota
+    // /live — antes abria o YouTube fora (a.canal_live).
     trackEvento("culto_ao_vivo");
-    Linking.openURL(a.canal_live);
+    router.navigate(a?.culto?.id ? { pathname: "/live", params: { culto: a.culto.id } } : "/live");
   }
 
   async function registrar() {

@@ -1421,6 +1421,12 @@ export const TRANSLATIONS: Record<string, Traducao> = {
 
   // ───────── Tarja de culto ao vivo na Home (11/08) ─────────
   "Culto ao vivo agora": { en: "Service live now", es: "Culto en vivo ahora" },
+  "Culto ao vivo": { en: "Live service", es: "Culto en vivo" },
+  "AO VIVO": { en: "LIVE", es: "EN VIVO" },
+  "Toque para assistir aqui no app": { en: "Tap to watch here in the app", es: "Toca para ver aquí en la app" },
+  "Abrir no YouTube": { en: "Open on YouTube", es: "Abrir en YouTube" },
+  "Se a transmissão ainda não apareceu, ela começa em instantes.": { en: "If the stream is not showing yet, it starts in a few moments.", es: "Si la transmisión aún no aparece, comienza en instantes." },
+  "Não foi possível carregar a transmissão. Confira sua internet e tente de novo.": { en: "Could not load the stream. Check your internet and try again.", es: "No se pudo cargar la transmisión. Revisa tu internet e inténtalo de nuevo." },
 
   // ───────── Porta única · falar com a CBRio (11/08) ─────────
   "Falar com a CBRio": { en: "Talk to CBRio", es: "Hablar con CBRio" },
