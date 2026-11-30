@@ -135,10 +135,13 @@ export function attachNotifTapListener(): () => void {
       case "batismo":
         router.navigate(destinoNotificacaoBatismo(data));
         return;
+      // ⚠️ 29/11/2026 (pedido do Matheus): a push "o culto online começa em 5
+      // minutos" (notify-lembretes) abre a LIVE DENTRO do app, não mais a
+      // ficha do culto. O tipo `culto` só é usado por esse lembrete.
       case "culto": {
         const cultoId = (data as { culto_id?: string }).culto_id;
-        if (cultoId) router.navigate({ pathname: "/culto-detalhe", params: { id: cultoId } });
-        else router.navigate("/");
+        if (cultoId) router.navigate({ pathname: "/live", params: { culto: cultoId } });
+        else router.navigate("/live");
         return;
       }
       case "next":

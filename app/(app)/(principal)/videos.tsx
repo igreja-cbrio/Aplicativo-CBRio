@@ -17,6 +17,7 @@ import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { apiGet } from "@/lib/api";
 import { trackEvento } from "@/lib/telemetria";
+import { useCultoAoVivo } from "@/lib/liveCulto";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 
 type Video = {
@@ -41,6 +42,9 @@ export default function VideosScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const t = useT();
   const [d, setD] = useState<Dados | null>(null);
+  // Live fixada no topo (29/11/2026, pedido do Matheus): volta a existir uma
+  // porta de ao vivo aqui, agora abrindo DENTRO do app (`/live`).
+  const live = useCultoAoVivo();
 
   const carregar = useCallback(async () => {
     try { setD(await apiGet<Dados>("/app/videos")); } catch { /* mantém */ }
@@ -67,10 +71,26 @@ export default function VideosScreen() {
           <View style={{ width: 24 }} />
         </View>
 
-        {/* ⚠️ SEM "Assistir ao vivo" aqui (05/08/2026): o ao vivo é do CULTO e
-            vive em 2 lugares — o card vermelho da Home (enquanto está no ar) e
-            a tela No culto. Eram TRÊS portas pro mesmo link do YouTube. Esta
-            tela é o ACERVO de pregações. */}
+        {/* ⚠️ SEM "Assistir ao vivo" aqui (05/08/2026): o ao vivo era do CULTO
+            e vivia em 2 lugares — o card vermelho da Home e a tela No culto.
+            REVERTIDO em 29/11/2026 a pedido do Matheus: a live em andamento
+            fica FIXADA NO TOPO de Pregações, abrindo dentro do app (`/live`),
+            não mais um link externo pro YouTube. */}
+        {live.aoVivo && (
+          <Pressable
+            style={styles.aoVivo}
+            onPress={() => router.navigate({ pathname: "/live", params: { culto: live.cultoId ?? "", video: live.videoId ?? "" } })}
+            accessibilityRole="button"
+            accessibilityLabel={t("Culto ao vivo agora — abrir")}
+          >
+            <View style={styles.aoVivoDot} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.aoVivoTitulo}>{t("Culto ao vivo agora")}</Text>
+              <Text style={styles.aoVivoSub}>{t("Toque para assistir aqui no app")}</Text>
+            </View>
+            <Ionicons name="play-circle-outline" size={28} color="#fff" />
+          </Pressable>
+        )}
 
         {!d ? (
           <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>

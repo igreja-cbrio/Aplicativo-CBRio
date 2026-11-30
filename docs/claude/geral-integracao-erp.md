@@ -6,6 +6,8 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Culto ao vivo DENTRO do app (2026-11-29)
+
 - Generosidade com chave Pix (2026-11-25)
 - Como chegar: endereço e escolha de aplicativo (2026-11-25)
 
@@ -755,3 +757,26 @@ nem mudança no binário das lojas.
 ## Generosidade com chave Pix (2026-11-25)
 
 Pedido explícito do Matheus substitui a orientação histórica de esconder a chave: Generosidade mostra `pix@cbrio.com.br` e botão de copiar, com confirmação após sucesso e alternativa de selecionar manualmente em erro. O botão Contribuir no site foi removido devido aos problemas relatados no checkout. `FEATURES.generosidade` continua false; cartão, Apple Pay e checkout não foram reativados. O checkout externo não foi corrigido nem desativado globalmente.
+
+## Culto ao vivo DENTRO do app (2026-11-29)
+
+Pedido do Matheus por áudio: assistir a live sem sair do app. Até então toda
+porta de "ao vivo" abria o YouTube fora (card vermelho da Home, Modo Culto,
+culto-detalhe).
+
+- **Rota `/live`** (`app/(app)/(principal)/live.tsx`): player YouTube em
+  WebView (`components/live/PlayerYouTube.tsx`, mesmo desenho do PlayerVimeo).
+  Params opcionais: `culto` (id) e `video` (youtube_video_id). Sem vídeo
+  linkado, cai no embed da live do canal (`live_stream?channel=`) e re-tenta
+  a cada 60s — funciona mesmo com `cultos.youtube_video_id` nulo.
+- **`lib/liveCulto.ts`**: `useCultoAoVivo()` — quem diz "tem live agora?" é o
+  backend (`/app/culto/agora`), nunca régua local; o vídeo vem de `getCulto`.
+- **Três portas novas, todas pra `/live`:** push "o culto online começa em 5
+  minutos" (tipo `culto` no `lib/notifTap.ts` — antes ia pra ficha do culto);
+  card discreto com ponto piscando vermelho na faixa de avisos da Home
+  (`HomeNotice.live` no MarketingHero); live fixada no topo de Pregações
+  (`videos.tsx` — reverte a decisão de 05/08/2026, a pedido dele). O botão
+  "Assistir ao vivo" do Modo Culto também passou a abrir `/live`.
+- **Dependência:** a detecção fina (vídeo do culto) depende do monitor de
+  live do ERP voltar a linkar `youtube_video_id` (falhou em 29/11 — fix em
+  PR separada no SISTEMA_INTEGRADO_CBRIO). O fallback do canal cobre o buraco.

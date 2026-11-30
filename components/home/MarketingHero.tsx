@@ -1,7 +1,7 @@
 import { TutorialTarget } from "@/contexts/TutorialContext";
 import { Text } from "@/components/ui/Typography";
 import { useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, RefreshControl, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { ActivityIndicator, Animated, RefreshControl, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,7 +14,23 @@ import { DESTINO_AVISOS } from "@/lib/menuRegras";
 import { useTheme } from "@/contexts/ThemeContext";
 import { escalaEfetiva, tetoDoSistema } from "@/lib/fontScale";
 
-export type HomeNotice = { id: string; title: string; body?: string; count?: number; href: "/devocional" | "/batismo" | typeof DESTINO_AVISOS };
+export type HomeNotice = { id: string; title: string; body?: string; count?: number; live?: boolean; href: "/devocional" | "/batismo" | "/live" | typeof DESTINO_AVISOS };
+
+/** Ponto vermelho piscando do card de live (29/11/2026) — discreto, sem ícone. */
+function PontoAoVivo() {
+  const pulso = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulso, { toValue: 0.25, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulso, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulso]);
+  return <Animated.View style={{ width: 12, height: 12, borderRadius: 999, backgroundColor: "#EF4444", opacity: pulso, marginLeft: 8 }} />;
+}
 
 
 /** Foto original fornecida pelo marketing, sem textos incorporados. */
@@ -109,9 +125,9 @@ export function MarketingHero({ notices, unreadCount = 0, background = HOME_BACK
               <ScrollView ref={carousel} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.max(0, Math.min(notices.length - 1, Math.round(e.nativeEvent.contentOffset.x / cardWidth))))}>
                 {notices.map((notice) => (
                   <View key={notice.id} style={{ width: cardWidth, paddingHorizontal: 1 }}>
-                    <Pressable onPress={() => router.navigate(notice.href)} accessibilityRole="button" style={({ pressed }) => [styles.notice, largeText && styles.noticeLargeText, pressed && styles.pressed]}>
+                    <Pressable onPress={() => router.navigate(notice.href)} accessibilityRole="button" style={({ pressed }) => [styles.notice, notice.live && styles.noticeLive, largeText && styles.noticeLargeText, pressed && styles.pressed]}>
                       <View style={[styles.noticeLeading, largeText && styles.noticeLeadingLarge]}>
-                        {notice.count != null && notice.count > 0 ? <Text style={styles.count} accessibilityLabel={`${notice.count} ${t("dias")}`}>{notice.count}</Text> : <Ionicons name={notice.href === "/devocional" ? "book-outline" : notice.href === "/batismo" ? "water-outline" : "megaphone-outline"} size={30} color="#fff" />}
+                        {notice.live ? <PontoAoVivo /> : notice.count != null && notice.count > 0 ? <Text style={styles.count} accessibilityLabel={`${notice.count} ${t("dias")}`}>{notice.count}</Text> : <Ionicons name={notice.href === "/devocional" ? "book-outline" : notice.href === "/batismo" ? "water-outline" : "megaphone-outline"} size={30} color="#fff" />}
                       </View>
                       <View style={[styles.noticeCopy, largeText && styles.noticeCopyLarge]}>
                         <Text style={[styles.noticeTitle, !notice.body && styles.noticeMessage]} numberOfLines={!largeText && notice.body ? 1 : undefined}>{notice.title}</Text>
@@ -153,6 +169,10 @@ const styles = StyleSheet.create({
   newsLabel: { color: "#fff", fontSize: 14, flexShrink: 1, textAlign: "center" },
   footer: { paddingTop: 8 },
   notice: { minHeight: 58, flexDirection: "row", alignItems: "center", paddingVertical: 2, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.2, borderColor: "rgba(255,255,255,0.95)", backgroundColor: "transparent", marginBottom: 20 },
+  // ⚠️ Card da live (29/11/2026): contorno vermelho + ponto piscando, pedido
+  // do Matheus — "discreto e elegante, piscando em vermelho". Sem preencher o
+  // cartão de vermelho pra não brigar com a foto da Home.
+  noticeLive: { borderColor: "#EF4444", borderWidth: 1.5, backgroundColor: "rgba(220,38,38,0.10)" },
   noticeLargeText: { paddingVertical: 12, borderRadius: 30, gap: 12 },
   noticeLeading: { width: "40%", alignItems: "flex-start" },
   noticeLeadingLarge: { width: "auto", flexShrink: 0 },
