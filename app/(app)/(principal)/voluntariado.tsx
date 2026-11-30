@@ -213,6 +213,9 @@ export default function VoluntariadoScreen() {
   // formulário público grava como prova em inscricao_consentimentos).
   const [whatsappOptin, setWhatsappOptin] = useState(false);
   const [avisoOptin, setAvisoOptin] = useState<string | null>(null);
+  // Checkbox só pra quem não tem aceite (membro?.whatsappOptin vem do
+  // MembroContext; membro ainda carregando = mostra, esconde ao carregar).
+  const mostrarOptin = !membro?.whatsappOptin;
   const [nomeMae, setNomeMae] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -316,7 +319,10 @@ export default function VoluntariadoScreen() {
         nome_mae: precisaAntecedentes ? nomeMae.trim() : null,
         areas,
         membro_id: membro?.membroId ?? null,
-        whatsapp_optin: whatsappOptin,
+        // Só envia quando o checkbox apareceu (membro SEM aceite). Com aceite
+        // prévio o campo fica oculto e o payload omite a chave — enviar false
+        // aqui bloquearia o reuso do aceite que a pessoa já tem.
+        ...(mostrarOptin ? { whatsapp_optin: whatsappOptin } : {}),
       });
       setSucessoMsg(resp.message || t("Inscrição recebida! Nossa equipe entrará em contato."));
       setEnviado(true);
@@ -712,14 +718,16 @@ export default function VoluntariadoScreen() {
                 </>
               )}
 
-              {/* Aceite explícito: desmarcado grava whatsapp_optin=false (a API
-                  só trata o voluntariado; ausência = comportamento antigo) */}
-              <Checkbox
-                label={avisoOptin || t("Aceito receber mensagens da CBRio no WhatsApp (avisos, escalas, lembretes e felicitações). Se você não marcar, não conseguiremos te enviar confirmações, lembretes e avisos pelo WhatsApp. Você pode cancelar quando quiser. Seus dados são tratados conforme a LGPD.")}
-                checked={whatsappOptin}
-                disabled={enviando || loading}
-                onChange={setWhatsappOptin}
-              />
+              {/* Aceite explícito, só pra quem AINDA não tem (Matheus, 30/11/2026).
+                  Desmarcado grava whatsapp_optin=false; ausência = comportamento antigo. */}
+              {mostrarOptin && (
+                <Checkbox
+                  label={avisoOptin || t("Aceito receber mensagens da CBRio no WhatsApp (avisos, escalas, lembretes e felicitações). Se você não marcar, não conseguiremos te enviar confirmações, lembretes e avisos pelo WhatsApp. Você pode cancelar quando quiser. Seus dados são tratados conforme a LGPD.")}
+                  checked={whatsappOptin}
+                  disabled={enviando || loading}
+                  onChange={setWhatsappOptin}
+                />
+              )}
 
               {error && <Text style={styles.error}>{error}</Text>}
               <Button title={t("Quero ser voluntário")} onPress={enviar} loading={enviando || loading} />
