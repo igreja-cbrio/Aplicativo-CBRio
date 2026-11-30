@@ -33,6 +33,7 @@ import { codigoErroAuth, mensagemErroAuth } from "@/lib/erroAuth";
 import { erroNomeCompleto } from "@/lib/nomeCompleto";
 import { guardarFichaPendente, guardarRecusaCadastro, pedeConfirmacaoPorCodigo, recusaDoErro, type FichaPendente } from "@/lib/recusaCadastro";
 import { trackEventoJa } from "@/lib/telemetria";
+import { DicaSenha } from "@/components/auth/DicaSenha";
 import { consumirCpfSemConta } from "@/lib/recuperarSenhaRegra";
 import { primeiroCampoVazio } from "@/lib/abandonoCadastro";
 import { useAbandonoCadastro } from "@/lib/useAbandonoCadastro";
@@ -300,6 +301,7 @@ export default function CadastroScreen() {
                 ajuda={t("Pelo menos 6 caracteres. Senhas fáceis, como 123456, são recusadas.")}
                 secure
               />
+              <DicaSenha senha={password} minimo={6} />
 
               <View style={styles.areaBlock}>
                 <Text style={styles.areaLabel}>{t("Sexo")}</Text>
