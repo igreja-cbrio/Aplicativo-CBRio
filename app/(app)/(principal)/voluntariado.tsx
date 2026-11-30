@@ -21,6 +21,7 @@ import { useColors } from "@/contexts/ThemeContext";
 import { useMembro } from "@/lib/useMembro";
 import { SeusDados, fichaCompleta } from "@/components/inscricoes/SeusDados";
 import { apiGet, apiPost, criarInscricaoApi, getVoluntariadoOpcoes, getSupervisorInfo, getEscalaServicos, type VoluntariadoOpcao } from "@/lib/api";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { cultosDeHoje } from "@/lib/janelaCheckin";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useVoluntariadoSync } from "@/lib/useVoluntariadoSync";
@@ -206,6 +207,15 @@ export default function VoluntariadoScreen() {
   const [email, setEmail] = useState("");
   const [areas, setAreas] = useState<string[]>([]);
   const [cpf, setCpf] = useState("");
+  // Consentimento WhatsApp (Matheus, 30/11/2026): a inscrição pelo app não
+  // criava o aceite que alimenta Comunicação > Contatos — a pessoa ficava
+  // incomunicável sem saber. O texto canônico vem do backend (mesmo que o
+  // formulário público grava como prova em inscricao_consentimentos).
+  const [whatsappOptin, setWhatsappOptin] = useState(false);
+  const [avisoOptin, setAvisoOptin] = useState<string | null>(null);
+  // Checkbox só pra quem não tem aceite (membro?.whatsappOptin vem do
+  // MembroContext; membro ainda carregando = mostra, esconde ao carregar).
+  const mostrarOptin = !membro?.whatsappOptin;
   const [nomeMae, setNomeMae] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -234,6 +244,13 @@ export default function VoluntariadoScreen() {
       })
       .finally(() => {
         if (alive) setOpcoesLoading(false);
+      });
+    apiGet<{ termos_lgpd: string; aviso_optin: string }>("/public/voluntariado/textos", { auth: false })
+      .then((tx) => {
+        if (alive && tx?.aviso_optin) setAvisoOptin(tx.aviso_optin);
+      })
+      .catch(() => {
+        /* sem o texto canônico o checkbox usa o fallback fixo abaixo */
       });
     return () => {
       alive = false;
@@ -302,6 +319,10 @@ export default function VoluntariadoScreen() {
         nome_mae: precisaAntecedentes ? nomeMae.trim() : null,
         areas,
         membro_id: membro?.membroId ?? null,
+        // Só envia quando o checkbox apareceu (membro SEM aceite). Com aceite
+        // prévio o campo fica oculto e o payload omite a chave — enviar false
+        // aqui bloquearia o reuso do aceite que a pessoa já tem.
+        ...(mostrarOptin ? { whatsapp_optin: whatsappOptin } : {}),
       });
       setSucessoMsg(resp.message || t("Inscrição recebida! Nossa equipe entrará em contato."));
       setEnviado(true);
@@ -695,6 +716,17 @@ export default function VoluntariadoScreen() {
                     autoCapitalize="words"
                   />
                 </>
+              )}
+
+              {/* Aceite explícito, só pra quem AINDA não tem (Matheus, 30/11/2026).
+                  Desmarcado grava whatsapp_optin=false; ausência = comportamento antigo. */}
+              {mostrarOptin && (
+                <Checkbox
+                  label={avisoOptin || t("Aceito receber mensagens da CBRio no WhatsApp (avisos, escalas, lembretes e felicitações). Se você não marcar, não conseguiremos te enviar confirmações, lembretes e avisos pelo WhatsApp. Você pode cancelar quando quiser. Seus dados são tratados conforme a LGPD.")}
+                  checked={whatsappOptin}
+                  disabled={enviando || loading}
+                  onChange={setWhatsappOptin}
+                />
               )}
 
               {error && <Text style={styles.error}>{error}</Text>}

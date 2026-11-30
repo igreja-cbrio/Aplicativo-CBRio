@@ -388,6 +388,9 @@ export type InscricaoVoluntariado = {
   nome_mae: string | null;
   areas: string[];
   membro_id: string | null;
+  // Explícito: true grava o aceite (mem_membros + prova); false bloqueia o
+  // reuso do aceite antigo pelo trigger; ausente = comportamento antigo.
+  whatsapp_optin?: boolean;
 };
 
 export type InscricaoGrupo = {

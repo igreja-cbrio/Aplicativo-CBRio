@@ -24,6 +24,9 @@ export type MembroBasico = {
   genero: string | null;
   voluntario: boolean;
   avatarUrl: string | null;
+  /** Aceite de WhatsApp já registrado (mem_membros.whatsapp_optin). Quando
+   *  true, telas de inscrição NÃO mostram o checkbox de aceite (30/11/2026). */
+  whatsappOptin: boolean;
 };
 
 type MembroContextValue = {
@@ -73,12 +76,13 @@ export function MembroProvider({ children }: { children: React.ReactNode }) {
       genero: null,
       voluntario: false,
       avatarUrl: prof?.avatar_url ?? null,
+      whatsappOptin: false,
     };
 
     if (prof?.membro_id) {
       const { data: m } = await supabase
         .from("mem_membros")
-        .select("nome, cpf, email, telefone, data_nascimento, genero, voluntario, foto_url")
+        .select("nome, cpf, email, telefone, data_nascimento, genero, voluntario, foto_url, whatsapp_optin")
         .eq("id", prof.membro_id)
         // Cadastro soft-deletado não serve o app (mesma régua do backend em
         // `resolveMembroApp` desde 05/08/2026).
@@ -95,6 +99,7 @@ export function MembroProvider({ children }: { children: React.ReactNode }) {
           genero: m.genero ?? null,
           voluntario: !!m.voluntario,
           avatarUrl: base.avatarUrl ?? m.foto_url ?? null,
+          whatsappOptin: !!m.whatsapp_optin,
         };
       }
       // Também é voluntário se tiver vínculo ativo em mem_voluntarios
