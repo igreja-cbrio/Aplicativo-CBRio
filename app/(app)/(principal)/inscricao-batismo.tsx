@@ -1,12 +1,13 @@
 import { Text } from "@/components/ui/Typography";
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { FormScaffold } from "@/components/inscricoes/FormScaffold";
-import { apiGet } from "@/lib/api";
+import { apiGet, apiUpload } from "@/lib/api";
+import { escolherImagem, type ArquivoImagem } from "@/lib/escolherImagem";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColors } from "@/contexts/ThemeContext";
 import { useMembro } from "@/lib/useMembro";
@@ -81,6 +82,14 @@ export default function InscricaoBatismoScreen() {
   const [grupoUrl, setGrupoUrl] = useState<string | null>(null);
   const [horarios, setHorarios] = useState<HorarioBatismo[]>([]);
   const [horarioSel, setHorarioSel] = useState<string | null>(null);
+  // ⚠️ FOTO PRO TELÃO — OBRIGATÓRIA (30/11/2026 · pedido do Matheus, espelho
+  // do formulário público de 19/11). Sobe NA HORA da escolha (esperar o
+  // upload depois do "Confirmar" é onde as pessoas desistem); o que viaja na
+  // inscrição é só o CAMINHO devolvido pelo POST /public/batismo/foto — e o
+  // backend RECUSA a inscrição sem ele (mesma régua do público).
+  const [foto, setFoto] = useState<ArquivoImagem | null>(null);
+  const [fotoPath, setFotoPath] = useState<string | null>(null);
+  const [fotoEnviando, setFotoEnviando] = useState(false);
 
   // ⚠️ A lista de horários vem do SERVIDOR (`GET /public/batismo/horarios`, a
   // MESMA que o formulário público consome). O app NÃO decide o que está aberto
@@ -160,7 +169,36 @@ export default function InscricaoBatismoScreen() {
   // e a inscrição de batismo é ato pastoral — não um toque a mais numa lista.
   // ⚠️ A pergunta cita a DATA do próximo batismo, que a tela já calculou
   // (`proximoBatismo()`): confirmar sem saber pra quando é não é confirmar.
+  async function escolherFoto(origem: "camera" | "galeria") {
+    const arq = await escolherImagem(origem, t);
+    if (!arq) return;
+    setFoto(arq);
+    setFotoPath(null);
+    setFotoEnviando(true);
+    setError(null);
+    try {
+      const r = await apiUpload<{ foto_path?: string }>("/public/batismo/foto", "foto", arq);
+      if (!r?.foto_path) throw new Error(t("Não conseguimos guardar a foto. Tente de novo."));
+      setFotoPath(r.foto_path);
+    } catch (e) {
+      // Falhou o upload: zera os DOIS estados — uma miniatura bonita com
+      // caminho nulo deixaria a pessoa travada sem saber por quê.
+      setFoto(null);
+      setError(e instanceof Error ? e.message : t("Não conseguimos guardar a foto. Tente de novo."));
+    } finally {
+      setFotoEnviando(false);
+    }
+  }
+
   function confirmarEnviar() {
+    // A foto é o ÚNICO campo obrigatório que não é texto: sem ela nem abre o
+    // diálogo de confirmação (espelho do público: "a etapa não avança sem
+    // ela"). Upload em curso também segura — apertar no meio mandaria sem
+    // caminho e o backend recusaria DEPOIS da confirmação.
+    if (fotoEnviando || !fotoPath) {
+      setError(t("Envie sua foto para continuar — ela aparece no telão no momento do seu batismo."));
+      return;
+    }
     const quando = proxDt ? `
 
 ${t("Próximo batismo")}: ${formatProximoBatismo(proxDt)}` : "";
@@ -206,6 +244,9 @@ ${t("Próximo batismo")}: ${formatProximoBatismo(proxDt)}` : "";
           horario_culto: horarioSel,
           cpf: membro?.cpf || null,
           membro_id: membro?.membroId ?? null,
+          // O caminho que o upload devolveu — o backend valida (mesma régua
+          // do público) e o fan-out grava em foto_telao_path.
+          foto_path: fotoPath,
         },
         user?.id
       );
@@ -224,7 +265,7 @@ ${t("Próximo batismo")}: ${formatProximoBatismo(proxDt)}` : "";
       icon="water"
       submitLabel={t("Quero me batizar")}
       onSubmit={confirmarEnviar}
-      submitting={enviando || loading}
+      submitting={enviando || loading || fotoEnviando}
       enviado={enviado}
       enviadoTexto={grupoUrl ? t("Inscrição confirmada! Entre no grupo do batismo pra receber os próximos passos.") : undefined}
       successExtra={
@@ -368,6 +409,53 @@ ${t("Próximo batismo")}: ${formatProximoBatismo(proxDt)}` : "";
           </View>
         </View>
       )}
+      {/* ⚠️ FOTO PRO TELÃO — OBRIGATÓRIA (30/11/2026 · pedido do Matheus).
+          O texto explica PRA QUE serve antes dos botões (espelho do público):
+          sem saber que a foto aparece no telão, pedir foto parece invasivo. */}
+      <View style={styles.horariosBox}>
+        <Text style={styles.horariosLabel}>{t("Foto para o telão")}</Text>
+        <Text style={styles.horariosHint}>
+          {t("No dia do seu batismo, essa foto vai aparecer no telão. Tire a foto deitada (com o celular na horizontal): o telão é deitado e foto em pé aparece pequena e com tarjas.")}
+        </Text>
+        {foto ? (
+          <View style={styles.fotoBox}>
+            <Image source={{ uri: foto.uri }} style={styles.fotoPreview} accessibilityLabel={t("Sua foto para o telão")} />
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <Text style={styles.horariosHint}>
+                {fotoEnviando
+                  ? t("Enviando foto...")
+                  : fotoPath
+                  ? t("Foto enviada ✓")
+                  : t("Não enviada — escolha de novo.")}
+              </Text>
+              <Pressable
+                onPress={() => void escolherFoto("galeria")}
+                disabled={fotoEnviando}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.horariosLabel, { color: colors.primary }]}>{t("Trocar foto")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.horariosLista}>
+            <Pressable
+              style={styles.chip}
+              onPress={() => void escolherFoto("camera")}
+              accessibilityRole="button"
+            >
+              <Text style={styles.chipTexto}>{t("📷 Tirar foto")}</Text>
+            </Pressable>
+            <Pressable
+              style={styles.chip}
+              onPress={() => void escolherFoto("galeria")}
+              accessibilityRole="button"
+            >
+              <Text style={styles.chipTexto}>{t("Escolher da galeria")}</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
       <Input label={t("Tamanho da camisa (opcional)")} value={camisa} onChangeText={setCamisa} placeholder="P / M / G / GG" />
       <Checkbox
         checked={deficiencia}
@@ -448,6 +536,20 @@ const makeStyles = (colors: Palette) =>
     dataChipTituloAtivo: { color: "#fff" },
     dataChipSub: { color: colors.textMuted, fontSize: font.size.sm - 1 },
     dataChipSubAtivo: { color: "rgba(255,255,255,0.9)" },
+    fotoBox: {
+      flexDirection: "row",
+      gap: spacing.md,
+      alignItems: "center",
+      marginTop: spacing.xs,
+    },
+    // Miniatura DEITADA (4:3): é a proporção do telão — mostrar em pé ensina
+    // errado.
+    fotoPreview: {
+      width: 120,
+      height: 90,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface,
+    },
     jaBatizadoBox: {
       padding: spacing.md,
       borderRadius: radius.md,
