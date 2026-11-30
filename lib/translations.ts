@@ -6,6 +6,11 @@
 export type Traducao = { en: string; es: string };
 
 export const TRANSLATIONS: Record<string, Traducao> = {
+  "Como criar sua senha": { en: "How to create your password", es: "Cómo crear tu contraseña" },
+  "Pelo menos {n} caracteres": { en: "At least {n} characters", es: "Al menos {n} caracteres" },
+  "Letras e números misturados": { en: "Letters and numbers mixed", es: "Letras y números mezclados" },
+  "Sem sequência fácil (123456, senha, qwerty)": { en: "No easy sequence (123456, password, qwerty)", es: "Sin secuencia fácil (123456, contraseña, qwerty)" },
+  "Dica: junte duas palavras que você lembra com um número que só você sabe. Não use seu nome nem sua data de nascimento.": { en: "Tip: join two words you remember with a number only you know. Don't use your name or birth date.", es: "Consejo: une dos palabras que recuerdes con un número que solo tú sepas. No uses tu nombre ni tu fecha de nacimiento." },
   "Caixinha de sugestões": { en: "Suggestion box", es: "Buzón de sugerencias" },
   "Conta pra gente como melhorar": { en: "Tell us how we can improve", es: "Cuéntanos cómo mejorar" },
   "Descartar sua sugestão?": { en: "Discard your suggestion?", es: "¿Descartar tu sugerencia?" },
