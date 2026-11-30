@@ -14,7 +14,7 @@ import { DESTINO_AVISOS } from "@/lib/menuRegras";
 import { useTheme } from "@/contexts/ThemeContext";
 import { escalaEfetiva, tetoDoSistema } from "@/lib/fontScale";
 
-export type HomeNotice = { id: string; title: string; body?: string; count?: number; live?: boolean; href: "/devocional" | "/batismo" | "/live" | typeof DESTINO_AVISOS };
+export type HomeNotice = { id: string; title: string; body?: string; count?: number; live?: boolean; href: "/devocional" | "/batismo" | "/live" | "/sugestoes" | typeof DESTINO_AVISOS };
 
 /** Ponto vermelho piscando do card de live (29/11/2026) — discreto, sem ícone. */
 function PontoAoVivo() {
@@ -127,7 +127,7 @@ export function MarketingHero({ notices, unreadCount = 0, background = HOME_BACK
                   <View key={notice.id} style={{ width: cardWidth, paddingHorizontal: 1 }}>
                     <Pressable onPress={() => router.navigate(notice.href)} accessibilityRole="button" style={({ pressed }) => [styles.notice, notice.live && styles.noticeLive, largeText && styles.noticeLargeText, pressed && styles.pressed]}>
                       <View style={[styles.noticeLeading, largeText && styles.noticeLeadingLarge]}>
-                        {notice.live ? <PontoAoVivo /> : notice.count != null && notice.count > 0 ? <Text style={styles.count} accessibilityLabel={`${notice.count} ${t("dias")}`}>{notice.count}</Text> : <Ionicons name={notice.href === "/devocional" ? "book-outline" : notice.href === "/batismo" ? "water-outline" : "megaphone-outline"} size={30} color="#fff" />}
+                        {notice.live ? <PontoAoVivo /> : notice.count != null && notice.count > 0 ? <Text style={styles.count} accessibilityLabel={`${notice.count} ${t("dias")}`}>{notice.count}</Text> : <Ionicons name={notice.href === "/devocional" ? "book-outline" : notice.href === "/batismo" ? "water-outline" : notice.href === "/sugestoes" ? "bulb-outline" : "megaphone-outline"} size={30} color="#fff" />}
                       </View>
                       <View style={[styles.noticeCopy, largeText && styles.noticeCopyLarge]}>
                         <Text style={[styles.noticeTitle, !notice.body && styles.noticeMessage]} numberOfLines={!largeText && notice.body ? 1 : undefined}>{notice.title}</Text>

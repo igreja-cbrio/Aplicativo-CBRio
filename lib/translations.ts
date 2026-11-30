@@ -6,6 +6,23 @@
 export type Traducao = { en: string; es: string };
 
 export const TRANSLATIONS: Record<string, Traducao> = {
+  "Caixinha de sugestões": { en: "Suggestion box", es: "Buzón de sugerencias" },
+  "Conta pra gente como melhorar": { en: "Tell us how we can improve", es: "Cuéntanos cómo mejorar" },
+  "Descartar sua sugestão?": { en: "Discard your suggestion?", es: "¿Descartar tu sugerencia?" },
+  "Escreva sua sugestão com um pouco mais de detalhe.": { en: "Write your suggestion with a bit more detail.", es: "Escribe tu sugerencia con un poco más de detalle." },
+  "Sugestão enviada": { en: "Suggestion sent", es: "Sugerencia enviada" },
+  "Obrigado por ajudar a CBRio a melhorar. A equipe lê todas as sugestões.": { en: "Thank you for helping CBRio improve. The team reads every suggestion.", es: "Gracias por ayudar a CBRio a mejorar. El equipo lee todas las sugerencias." },
+  "Voltar para o início": { en: "Back to home", es: "Volver al inicio" },
+  "Tem uma ideia, um elogio ou algo que podemos melhorar? Escreva aqui. Só a equipe lê, ninguém mais vê.": { en: "Have an idea, a compliment or something we can improve? Write here. Only the team reads it, no one else sees it.", es: "¿Tienes una idea, un elogio o algo que podamos mejorar? Escribe aquí. Solo el equipo lo lee, nadie más lo ve." },
+  "Sobre o que é?": { en: "What is it about?", es: "¿Sobre qué es?" },
+  "App": { en: "App", es: "App" },
+  "Kids": { en: "Kids", es: "Kids" },
+  "Sua sugestão": { en: "Your suggestion", es: "Tu sugerencia" },
+  "Escreva aqui…": { en: "Write here…", es: "Escribe aquí…" },
+  "Enviar anonimamente": { en: "Send anonymously", es: "Enviar de forma anónima" },
+  "A equipe recebe sem o seu nome.": { en: "The team receives it without your name.", es: "El equipo la recibe sin tu nombre." },
+  "A equipe vê quem enviou. Ninguém mais vê.": { en: "The team sees who sent it. No one else does.", es: "El equipo ve quién la envió. Nadie más." },
+  "Enviar sugestão": { en: "Send suggestion", es: "Enviar sugerencia" },
   "FOTOS DO BATISMO": {"en": "BAPTISM PHOTOS", "es": "FOTOS DEL BAUTISMO"},
   "fotos processadas": {"en": "photos processed", "es": "fotos procesadas"},
   "Busca no álbum": {"en": "Album search", "es": "Búsqueda en el álbum"},

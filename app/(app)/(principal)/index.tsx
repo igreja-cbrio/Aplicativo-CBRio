@@ -56,6 +56,8 @@ export default function InicioScreen() {
   const notices: HomeNotice[] = [
     ...avisoLive,
     ...avisoBatismo,
+    // Caixinha de sugestões (30/11/2026, pedido do Matheus): sempre visível na Home.
+    { id: "sugestoes", href: "/sugestoes", title: t("Caixinha de sugestões"), body: t("Conta pra gente como melhorar") },
     { id: "devocional", title: t("Não perca seu streak diário na devocional de Quarta com Deus!"), count: streak ?? undefined, href: "/devocional" },
     ...avisos.slice(0, 5).map((a) => ({ id: a.id, title: a.titulo, body: a.corpo, href: DESTINO_AVISOS })),
   ];
