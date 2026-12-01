@@ -42,6 +42,7 @@ import * as Haptics from "expo-haptics";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, runOnJS } from "react-native-reanimated";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonLista, SkeletonText } from "@/components/anim/Skeleton";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { Linking } from "react-native";
@@ -740,7 +741,7 @@ export default function EscalaSupervisorScreen() {
       </View>
 
       {carregando ? (
-        <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>
+        <SkeletonLista itens={4} alturaItem={64} style={{ margin: spacing.md }} />
       ) : erro ? (
         <View style={styles.center}>
           <Text style={[styles.muted, { marginBottom: 12 }]}>{erro}</Text>
@@ -789,7 +790,7 @@ export default function EscalaSupervisorScreen() {
           {!servicoSel ? (
             <View style={styles.center}><Text style={styles.muted}>{t("Escolha um culto acima pra montar a escala.")}</Text></View>
           ) : carregandoEscala && !refrescando ? (
-            <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>
+            <SkeletonLista itens={5} alturaItem={56} style={{ margin: spacing.md }} />
           ) : (
             <View style={{ flex: 1 }}>
               {/* Resumo do culto */}
@@ -878,7 +879,11 @@ export default function EscalaSupervisorScreen() {
               <Pressable onPress={() => setDetalheOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Fechar")}><Ionicons name="close" size={24} color={colors.text} /></Pressable>
             </View>
             {carregandoDetalhe || !detalhe ? (
-              <View style={{ paddingVertical: 30 }}><ActivityIndicator color={colors.primary} /></View>
+              <View style={{ paddingVertical: spacing.md, gap: spacing.sm }}>
+                <SkeletonText width="50%" height={18} />
+                <SkeletonText width="80%" />
+                <SkeletonText width="65%" />
+              </View>
             ) : (
               <ScrollView
                 automaticallyAdjustKeyboardInsets

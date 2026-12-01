@@ -21,12 +21,13 @@ import { Text } from "@/components/ui/Typography";
 // ============================================================================
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator, Alert, Image, Pressable, RefreshControl, StyleSheet, View,
+  Alert, Image, Pressable, RefreshControl, StyleSheet, View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { cultosDeHoje } from "@/lib/janelaCheckin";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
@@ -244,7 +245,7 @@ export default function CheckinVoluntariosScreen() {
         }
       >
         {carregando ? (
-          <ActivityIndicator color={colors.brandMid} style={{ marginTop: spacing.xl }} />
+          <SkeletonLista itens={3} alturaItem={84} style={{ marginTop: spacing.sm }} />
         ) : erro ? (
           <Text style={styles.erro}>{erro}</Text>
         ) : cultos.length === 0 ? (
@@ -283,7 +284,7 @@ export default function CheckinVoluntariosScreen() {
             </Text>
 
             {carregandoLista ? (
-              <ActivityIndicator color={colors.brandMid} style={{ marginTop: spacing.lg }} />
+              <SkeletonLista itens={4} alturaItem={56} style={{ marginTop: spacing.sm }} />
             ) : escala.length === 0 ? (
               <Text style={styles.vazioTxt}>{t("Ninguém escalado da sua área neste culto.")}</Text>
             ) : (

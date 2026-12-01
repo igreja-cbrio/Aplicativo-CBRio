@@ -14,6 +14,7 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router
 import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/Button";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonCard, SkeletonLista } from "@/components/anim/Skeleton";
 import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
 import {
@@ -128,7 +129,10 @@ export default function FamiliaScreen() {
         </View>
 
         {familia === null ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <View style={{ gap: spacing.md, marginTop: spacing.sm }}>
+            <SkeletonCard height={120} />
+            <SkeletonLista itens={2} alturaItem={64} />
+          </View>
         ) : (
           <>
             {/* Lista de familiares */}

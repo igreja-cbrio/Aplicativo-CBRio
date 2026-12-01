@@ -8,7 +8,6 @@ import { ScrollView, SectionList } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   View,
@@ -18,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Icone, ICONE_SERVIR, type NomeIcone } from "@/components/ui/Icone";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { useNotificacoes, type AppNotificacao } from "@/lib/useNotificacoes";
 import { AcoesNotificacao } from "@/components/notificacoes/AcoesNotificacao";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -283,7 +283,7 @@ export default function NotificacoesScreen() {
       {aba === "avisos" ? (
         <ListaAvisos />
       ) : loading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+        <SkeletonLista itens={5} alturaItem={76} style={{ marginTop: spacing.sm }} />
       ) : itens.length === 0 ? (
         <EmptyState icon="notifications-off-outline" titulo={t("Nenhuma notificação por enquanto.")} />
       ) : (

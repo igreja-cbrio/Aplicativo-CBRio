@@ -15,12 +15,13 @@ import { Text } from "@/components/ui/Typography";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { SeletorMusicaLiturgia } from "@/components/voluntariado/SeletorMusicaLiturgia";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Linking, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonCard, SkeletonLista } from "@/components/anim/Skeleton";
 import { apiGet, apiPut } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
@@ -269,7 +270,10 @@ export default function LiturgiaScreen() {
         )}
 
         {loading && !dados ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+          <View style={{ gap: spacing.md, marginTop: spacing.sm }}>
+            <SkeletonCard height={120} />
+            <SkeletonLista itens={3} alturaItem={72} />
+          </View>
         ) : erro ? (
           <View style={styles.card}>
             <Ionicons name="lock-closed-outline" size={22} color={colors.textMuted} />

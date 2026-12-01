@@ -55,6 +55,45 @@ export function Skeleton({
   );
 }
 
+/** Linha de texto placeholder (títulos, parágrafos). */
+export function SkeletonText({
+  width = "60%",
+  height = 14,
+  style,
+}: {
+  width?: number | `${number}%`;
+  height?: number;
+  style?: ViewStyle;
+}) {
+  return <Skeleton width={width} height={height} borderRadius={6} style={style} />;
+}
+
+/** Cartão placeholder (padrão dos cards do app). */
+export function SkeletonCard({ height = 90, borderRadius = 16, style }: { height?: number; borderRadius?: number; style?: ViewStyle }) {
+  return <Skeleton width="100%" height={height} borderRadius={borderRadius} style={style} />;
+}
+
+/** Pilha de cartões placeholder para listas cujo item tem altura conhecida. */
+export function SkeletonLista({
+  itens = 3,
+  alturaItem = 90,
+  gap = 12,
+  style,
+}: {
+  itens?: number;
+  alturaItem?: number;
+  gap?: number;
+  style?: ViewStyle;
+}) {
+  return (
+    <View style={[{ gap }, style]}>
+      {Array.from({ length: itens }).map((_, i) => (
+        <SkeletonCard key={i} height={alturaItem} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   base: { overflow: "hidden" },
   shimmer: { position: "absolute", top: 0, bottom: 0, width: 180, opacity: 0.6 },
