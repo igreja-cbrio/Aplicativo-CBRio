@@ -108,6 +108,7 @@ export function htmlDoVimeo(id: string, hash: string | null, o: { tocar?: boolea
 try{var p=new Vimeo.Player(document.getElementById('f'));
 p.on('play',function(){m({evento:'play'})});
 p.on('ended',function(){m({evento:'ended'})});
+var u=0;p.on('timeupdate',function(d){var n=Date.now();if(n-u>900&&d){u=n;m({evento:'tempo',t:d.seconds,d:d.duration})}});
 p.ready().catch(function(){m({evento:'erro'})});}catch(e){m({evento:'erro'})}})();</script>
 </body></html>`;
 }

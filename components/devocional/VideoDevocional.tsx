@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "@/lib/i18n";
 import { htmlDoVideo, idDoYoutube, navegacaoPermitida, ORIGEM_DO_PLAYER, videoSeguro } from "@/lib/videoDevocional";
+import { avancar, INTERVALO_NOVA_TENTATIVA_MS, PROGRESSO_INICIAL, videoConcluido, type Progresso } from "@/lib/tempoAssistido";
 
 /**
  * Vídeo do devocional (25/09/2026 · pedido do Marcos: "subir vídeos nas
@@ -29,15 +30,26 @@ import { htmlDoVideo, idDoYoutube, navegacaoPermitida, ORIGEM_DO_PLAYER, videoSe
  * O tempo passa de um player pro outro (o inline posta `currentTime`), pra quem
  * abre a tela cheia no meio não recomeçar do zero.
  */
-/** `onFim`: o vídeo chegou ao fim (conta em Investir · 25/11/2026). Chamado uma vez por vídeo. */
-export function VideoDevocional({ url, onFim }: { url: string | null | undefined; onFim?: () => void }) {
+/**
+ * `onAssistido`: a pessoa ASSISTIU o vídeo (Investir · 01/12/2026): o tempo
+ * realmente tocado chegou à régua de `lib/tempoAssistido.ts` (menor entre 80% da
+ * duração e 20 min). Pular até o fim não conta. O tempo soma entre o player da
+ * tela e o da tela cheia. Se `onAssistido` devolver `false` (falha de rede,
+ * recusa), tenta de novo `INTERVALO_NOVA_TENTATIVA_MS` depois; senão, uma vez só.
+ */
+export function VideoDevocional({ url, onAssistido }: { url: string | null | undefined; onAssistido?: (ev: { segundos: number; duracao: number }) => void | Promise<boolean> }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   // Link do YouTube (toca embutido, sem sair do app) ou arquivo nosso (https).
   const seguro = idDoYoutube(url) ? (url as string).trim() : videoSeguro(url);
   const inline = useRef<WebView>(null);
   const tempo = useRef(0);
-  const avisouFim = useRef(false);
+  const progresso = useRef<Progresso>(PROGRESSO_INICIAL);
+  const duracao = useRef(0);
+  const avisou = useRef(false), emVoo = useRef(false), proximaTentativa = useRef(0);
+  // Só soma o tempo do player EM USO: com a tela cheia aberta, o da tela segue
+  // mandando o tempo parado, e intercalar os dois estragaria a soma.
+  const emCheia = useRef(false);
   const [cheia, setCheia] = useState<number | null>(null);
   const [falhou, setFalhou] = useState(false);
   const htmlInline = useMemo(() => (seguro ? htmlDoVideo(seguro) : ""), [seguro]);
@@ -45,22 +57,35 @@ export function VideoDevocional({ url, onFim }: { url: string | null | undefined
 
   if (!seguro) return null;
 
-  function lerMensagem(raw: string, aoTempo: (s: number) => void) {
+  function lerMensagem(raw: string, aoTempo: (s: number) => void, daCheia: boolean) {
     try {
       const m = JSON.parse(raw);
-      if (typeof m?.t === "number" && isFinite(m.t)) aoTempo(m.t);
+      if (typeof m?.d === "number" && isFinite(m.d) && m.d > 0) duracao.current = m.d;
+      if (typeof m?.t === "number" && isFinite(m.t) && daCheia === emCheia.current) {
+        aoTempo(m.t);
+        progresso.current = avancar(progresso.current, m.t);
+      }
       if (m?.erro) setFalhou(true);
-      if (m?.fim && !avisouFim.current) { avisouFim.current = true; onFim?.(); }
+      if (!avisou.current && !emVoo.current && Date.now() >= proximaTentativa.current
+          && videoConcluido(progresso.current.segundos, duracao.current)) {
+        emVoo.current = true;
+        Promise.resolve(onAssistido?.({ segundos: progresso.current.segundos, duracao: duracao.current }))
+          .then((pronto) => { if (pronto === false) proximaTentativa.current = Date.now() + INTERVALO_NOVA_TENTATIVA_MS; else avisou.current = true; })
+          .catch(() => { proximaTentativa.current = Date.now() + INTERVALO_NOVA_TENTATIVA_MS; })
+          .finally(() => { emVoo.current = false; });
+      }
     } catch { /* mensagem que não é nossa */ }
   }
 
   function abrirCheia() {
     inline.current?.injectJavaScript("window.pausar&&window.pausar();true;");
+    emCheia.current = true;
     setCheia(tempo.current);
   }
 
   function fecharCheia() {
     const s = Math.floor(tempo.current);
+    emCheia.current = false;
     setCheia(null);
     inline.current?.injectJavaScript(`window.irPara&&window.irPara(${s});true;`);
   }
@@ -81,7 +106,7 @@ export function VideoDevocional({ url, onFim }: { url: string | null | undefined
   return <View style={s.wrap}>
     <View style={s.quadro}>
       <WebView ref={inline} source={{ html: htmlInline, baseUrl: ORIGEM_DO_PLAYER }} {...propsComuns}
-        onMessage={(e) => lerMensagem(e.nativeEvent.data, (v) => { tempo.current = v; })} />
+        onMessage={(e) => lerMensagem(e.nativeEvent.data, (v) => { tempo.current = v; }, false)} />
       <Pressable onPress={abrirCheia} style={s.expandir} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Tela cheia")}>
         <Ionicons name="expand" size={18} color="#fff" />
       </Pressable>
@@ -92,7 +117,7 @@ export function VideoDevocional({ url, onFim }: { url: string | null | undefined
       <StatusBar hidden />
       <View style={s.cheia}>
         {cheia != null && <WebView source={{ html: htmlCheia, baseUrl: ORIGEM_DO_PLAYER }} {...propsComuns}
-          onMessage={(e) => lerMensagem(e.nativeEvent.data, (v) => { tempo.current = v; })} />}
+          onMessage={(e) => lerMensagem(e.nativeEvent.data, (v) => { tempo.current = v; }, true)} />}
         <Pressable onPress={fecharCheia} style={[s.fechar, { top: insets.top + 12 }]} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Fechar")}>
           <Ionicons name="close" size={24} color="#fff" />
         </Pressable>

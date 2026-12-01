@@ -238,11 +238,9 @@ export async function excluirRegistro(registro: RegistroDevocional): Promise<voi
   const { error } = await supabase.from(tabela).delete().eq("id", registro.id);
   if (error) throw error;
 }
-/** Conteúdo visto até o fim (vídeo do devocional) conta em Investir. RPC do ERP (migration 20261125180000). */
-export async function registrarConteudoVisto(origem: string): Promise<void> {
-  const { error } = await supabase.rpc("devocional_registrar_conteudo_visto", { p_origem: origem });
-  if (error) throw error;
-}
+// `registrarConteudoVisto` (RPC devocional_registrar_conteudo_visto, 25/11) saiu em
+// 01/12/2026: o vídeo passou a contar pelo tempo assistido, em `lib/investir.ts`.
+// A RPC continua no banco para os bundles antigos.
 
 export async function registrarLeituraBiblia(membroId: string, referencia: string): Promise<void> {
   const { error } = await supabase.from("devocional_leituras_biblia").upsert(

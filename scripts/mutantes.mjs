@@ -1240,6 +1240,38 @@ const MUTANTES = [
     de: "  if (abertas > 0) return;\n",
     para: "",
   },
+  // Investir · todo conteúdo conta (01/12/2026). Régua do vídeo = espelho de
+  // fn_investir_video_concluido no ERP; o tempo é o REALMENTE tocado.
+  {
+    nome: "investir: régua do vídeo usa o MAIOR (80% ou 20 min) em vez do menor",
+    arq: "lib/tempoAssistido.ts",
+    de: "  return segundos >= Math.min(duracao * FRACAO_ASSISTIDA, TETO_SEGUNDOS);",
+    para: "  return segundos >= Math.max(duracao * FRACAO_ASSISTIDA, TETO_SEGUNDOS);",
+  },
+  {
+    nome: "investir: pular para o fim do vídeo passa a contar como assistido",
+    arq: "lib/tempoAssistido.ts",
+    de: "  const soma = delta > 0 && delta <= SALTO_MAXIMO ? delta : 0;",
+    para: "  const soma = delta > 0 ? delta : 0;",
+  },
+  {
+    nome: "investir: falha do registro some em silêncio (sem telemetria)",
+    arq: "lib/investir.ts",
+    de: '    trackEvento("investir_registro_erro", { label: origem, reason: motivo });\n',
+    para: "",
+  },
+  {
+    nome: "investir: evidência volta a ser arredondada para o inteiro (servidor recusa ~10%)",
+    arq: "lib/investir.ts",
+    de: "Math.ceil(v * 100 - 1e-6) / 100",
+    para: "Math.round(v)",
+  },
+  {
+    nome: "investir: Pense volta a abrir o YouTube fora do app",
+    arq: "app/(app)/(principal)/devocional-planos.tsx",
+    de: '    router.navigate({ pathname: "/video-youtube", params: { id: pense.video_id, titulo: pense.titulo ?? "", origem: "pense" } });',
+    para: '    Linking.openURL("https://www.youtube.com/watch?v=" + pense.video_id);',
+  },
 ];
 
 // ⚠️ O working tree deste repo tem arquivos com CRLF (Windows), então casar a

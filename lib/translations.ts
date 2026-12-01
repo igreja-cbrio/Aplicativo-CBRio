@@ -458,6 +458,13 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Este dia ainda não foi publicado.": { en: "This day hasn't been published yet.", es: "Este día todavía no fue publicado." },
   "Você já leu este dia. 💙": { en: "You've already read this day. 💙", es: "Ya leíste este día. 💙" },
   "Li este devocional": { en: "I read this devotional", es: "Leí este devocional" },
+  // Investir · todo conteúdo conta (01/12/2026)
+  "Contou no seu tempo com Deus de hoje.": { en: "This counted toward your time with God today.", es: "Contó en tu tiempo con Dios de hoy." },
+  "Que bom! Contou no tempo com Deus de hoje.": { en: "Great! It counted toward today's time with God.", es: "¡Qué bien! Contó en el tiempo con Dios de hoy." },
+  "Pra registrar, complete seu perfil com o CPF (Menu → Perfil).": { en: "To record it, complete your profile with your CPF (Menu → Profile).", es: "Para registrarlo, completa tu perfil con el CPF (Menú → Perfil)." },
+  "Não foi possível registrar. Tente novamente.": { en: "Could not record it. Please try again.", es: "No fue posible registrarlo. Inténtalo de nuevo." },
+  "Registrado hoje": { en: "Recorded today", es: "Registrado hoy" },
+  "Fizemos em família": { en: "We did it as a family", es: "Lo hicimos en familia" },
   "Voltar ao plano e abrir o próximo dia": { en: "Back to the plan to open the next day", es: "Volver al plan y abrir el próximo día" },
   "Semana": { en: "Week", es: "Semana" },
   "Tela cheia": { en: "Full screen", es: "Pantalla completa" },
