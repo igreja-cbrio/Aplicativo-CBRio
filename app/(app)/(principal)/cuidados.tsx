@@ -42,6 +42,11 @@ export default function CuidadosScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const [enviandoSos, setEnviandoSos] = useState(false);
+  // Depois de "Avisar um pastor", a pessoa conta o que está acontecendo. O
+  // texto vai no WhatsApp do pastor (01/12/2026). É opcional: urgência não
+  // pode travar em formulário.
+  const [relatoSosAberto, setRelatoSosAberto] = useState(false);
+  const [relatoSos, setRelatoSos] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [pedidos, setPedidos] = useState<PedidoCuidado[]>([]);
   const [pedidosFalhou, setPedidosFalhou] = useState(false);
@@ -64,7 +69,7 @@ export default function CuidadosScreen() {
       t("Se há risco imediato à vida, ligue 192 (SAMU). Você também pode falar agora, de graça e em sigilo, com o CVV (188).\n\nQuer que a gente avise um pastor da CBRio agora?"),
       [
         { text: t("Ligar para o CVV (188)"), onPress: () => Linking.openURL("tel:188") },
-        { text: t("Avisar um pastor"), style: "destructive", onPress: enviarSos },
+        { text: t("Avisar um pastor"), style: "destructive", onPress: () => setRelatoSosAberto(true) },
         { text: t("Fechar"), style: "cancel" },
       ]
     );
@@ -73,20 +78,28 @@ export default function CuidadosScreen() {
   async function enviarSos() {
     setEnviandoSos(true);
     try {
-      await criarInscricao(
+      const r = await criarInscricao(
         "sos",
         {
           urgente: true,
           nome: membro?.nome || null,
           telefone: membro?.telefone || null,
           membro_id: membro?.membroId ?? null,
+          mensagem: relatoSos.trim() || null,
         },
         user?.id
       );
+      // `pastor_avisado: false` = o WhatsApp do pastor não saiu; o pedido está
+      // na fila de Cuidados e a equipe foi avisada. Servidor antigo não manda o
+      // campo: vale o texto do pastor.
       Alert.alert(
-        t("Avisamos um pastor 💙"),
-        t("Um pastor responsável foi notificado e vai te procurar. Se for emergência, ligue 192 (SAMU) ou 188 (CVV) agora.")
+        t("Recebemos seu pedido 💙"),
+        r?.pastor_avisado === false
+          ? t("A equipe de Cuidados foi avisada e vai falar com você.")
+          : t("O pastor Wesley foi avisado e vai falar com você pelo WhatsApp.")
       );
+      setRelatoSos("");
+      setRelatoSosAberto(false);
       setTimeout(carregarPedidos, 1500);
     } catch {
       Alert.alert(
@@ -123,16 +136,48 @@ export default function CuidadosScreen() {
             <Text style={styles.sosText}>
               {t("Se você está em sofrimento ou pensando em desistir, fale agora. É de graça e em sigilo.")}
             </Text>
-            <Pressable
-              style={styles.sosBtn}
-              onPress={abrirSOS}
-              disabled={enviandoSos}
-            >
-              <Ionicons name="hand-right" size={18} color={colors.danger} />
-              <Text style={styles.sosBtnText}>
-                {enviandoSos ? t("Enviando...") : t("Pedir ajuda urgente")}
-              </Text>
-            </Pressable>
+            {relatoSosAberto ? (
+              <>
+                <Text style={styles.sosText}>{t("O que está acontecendo? O pastor recebe esta mensagem no WhatsApp.")}</Text>
+                <TextInput
+                  style={styles.sosInput}
+                  value={relatoSos}
+                  onChangeText={setRelatoSos}
+                  placeholder={t("Escreva em poucas palavras (opcional)")}
+                  placeholderTextColor={colors.textMuted}
+                  multiline
+                  maxLength={500}
+                  editable={!enviandoSos}
+                  accessibilityLabel={t("O que está acontecendo?")}
+                />
+                <Text style={styles.sosContador}>{relatoSos.length}/500</Text>
+                <Pressable
+                  style={styles.sosBtn}
+                  onPress={enviarSos}
+                  disabled={enviandoSos}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="send" size={18} color={colors.danger} />
+                  <Text style={styles.sosBtnText}>
+                    {enviandoSos ? t("Enviando...") : t("Enviar ao pastor")}
+                  </Text>
+                </Pressable>
+                <Pressable onPress={() => setRelatoSosAberto(false)} disabled={enviandoSos} hitSlop={6} accessibilityRole="button">
+                  <Text style={styles.sosLink}>{t("Cancelar")}</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Pressable
+                style={styles.sosBtn}
+                onPress={abrirSOS}
+                disabled={enviandoSos}
+              >
+                <Ionicons name="hand-right" size={18} color={colors.danger} />
+                <Text style={styles.sosBtnText}>
+                  {enviandoSos ? t("Enviando...") : t("Pedir ajuda urgente")}
+                </Text>
+              </Pressable>
+            )}
             <Pressable onPress={() => Linking.openURL("tel:188")} hitSlop={6}>
               <Text style={styles.sosLink}>
                 {t("Ou ligue agora para o CVV — 188 (24h, gratuito)")}
@@ -259,6 +304,16 @@ const makeStyles = (colors: Palette) =>
       marginTop: spacing.xs,
     },
     sosBtnText: { color: colors.danger, fontSize: font.size.md, fontWeight: "800" },
+    sosInput: {
+      backgroundColor: "#fff",
+      color: "#1A1A1A",
+      borderRadius: radius.md,
+      padding: spacing.md,
+      minHeight: 96,
+      textAlignVertical: "top",
+      fontSize: font.size.md,
+    },
+    sosContador: { color: "rgba(255,255,255,0.85)", fontSize: font.size.sm, textAlign: "right" },
     sosLink: {
       color: "#fff",
       fontSize: font.size.sm,

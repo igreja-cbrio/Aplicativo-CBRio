@@ -435,8 +435,9 @@ export function buscarGruposPublico(): Promise<GrupoPublico[]> {
 
 export type InscricaoQualquer = InscricaoVoluntariado | InscricaoGrupo | (Record<string, unknown> & { tipo: string });
 
-export function criarInscricaoApi(body: InscricaoQualquer): Promise<{ ok: boolean; message?: string }> {
-  return apiPost<{ ok: boolean; message?: string }>("/app/inscricoes", body);
+// `pastor_avisado` só vem no SOS (01/12/2026): false = o WhatsApp do pastor não saiu.
+export function criarInscricaoApi(body: InscricaoQualquer): Promise<{ ok: boolean; message?: string; pastor_avisado?: boolean }> {
+  return apiPost<{ ok: boolean; message?: string; pastor_avisado?: boolean }>("/app/inscricoes", body);
 }
 
 import { normalizarVoluntariadoMe } from "./voluntariadoMe";
