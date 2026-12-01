@@ -418,7 +418,7 @@ export default function VoluntariadoScreen() {
                     {me?.inscricao?.area
                       ? `${t("Sua inscrição foi enviada pro ministério de")} ${me.inscricao.area}. `
                       : t("Sua inscrição foi enviada pro ministério. ")}
-                    {t("O líder vai te chamar em breve.")}
+                    {t("A supervisão do time vai te chamar em breve.")}
                   </Text>
                 </View>
               </View>
