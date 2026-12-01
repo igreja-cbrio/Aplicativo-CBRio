@@ -243,8 +243,10 @@ export default function EscalaSupervisorScreen() {
       const destino = destinoDoArraste(item, times, alvo.chave);
       const time = times.find(x => x.chave === alvo.chave);
       if (!destino || !time) return;
-      // Trocar de time zera a função: "Vocal" não existe na Integração.
-      patch = { team_name: destino.team_name, position_name: null, team_id: time.team_id, position_id: null };
+      // Trocar de time zerava a função ("Vocal" não existe na Integração). Desde a
+      // Fase 2 do Servir (01/12/2026) ninguém fica sem função: solte na função do destino.
+      Alert.alert(t("Escolha a função"), t("Solte a pessoa em cima da função do time de destino."));
+      return;
     } else {
       const time = times.find(x => x.chave === alvo.time);
       const pos = time?.posicoes.find(p => p.chave === alvo.chave);
@@ -485,6 +487,8 @@ export default function EscalaSupervisorScreen() {
     if (!servicoSel) return;
     const time = timeDoAdd;
     const funcao = outraFuncao.trim() || addPosicao;
+    // Fase 2 do Servir (01/12/2026): escala nasce com função.
+    if (!funcao) { Alert.alert(t("Escolha a função"), t("Escolha a função da pessoa neste culto antes de escalar.")); return; }
     setSalvandoId(vol.id);
     try {
       const novo = await adicionarNaEscala({
