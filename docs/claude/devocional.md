@@ -7,6 +7,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 ## Índice de seções
 
 - Devocional · Kids na home e cards compactos (25/11/2026)
+- ⚠️⚠️ DEVOCIONAL · INVESTIR: todo conteúdo conta, abrir não conta · Pense e pregação no app (01/12/2026)
 - ⚠️⚠️ DEVOCIONAL · casa ENXUTA, sem rolagem (25/11/2026)
 - ⚠️⚠️ DEVOCIONAL · INVESTIR conta toda leitura (25/11/2026)
 - ⚠️⚠️ DEVOCIONAL · LEITURA EM GRUPO v2: vários livros, capítulos inteiros, dias úteis, sem prazo (25/11/2026)
@@ -339,3 +340,35 @@ Pedido do Marcos: "estamos achando muitas opções"; a aba Devocional não rola,
   Scroll com reserva do dock garante acesso em telas pequenas/fontes ampliadas.
 - Anotações/histórico continuam na Bíblia; rotas e conteúdo das leituras
   permanecem iguais. Mudança visual e de navegação, sem dependência nativa.
+
+## ⚠️⚠️ DEVOCIONAL · INVESTIR: todo conteúdo conta, abrir não conta · Pense e pregação no app (01/12/2026)
+
+Pedido do Matheus: *"todos os conteúdos, devocionais, leitura da bíblia, devem ser
+contabilizados como investir tempo com Deus ... se der pra contabilizar quem assistiu o Pense"*.
+Régua do conselho: **abrir não conta, conta concluir**. Quem decide é o servidor (RPC
+`investir_registrar_atividade` do ERP, migration `20261201170000`); o app manda o que a pessoa
+concluiu e a evidência, por `lib/investir.ts` (`registrarAtividade`).
+
+- **Texto do devocional** (`devocional-plano-dia.tsx`): chegar ao fim do texto (fim do cartão
+  com reflexão, aplicação e oração, medido por `onLayout`) com ≥ `TEMPO_MINIMO_TEXTO` (20 s) na
+  tela conta, mesmo sem tocar "Li este devocional". O botão continua marcando o dia do PLANO.
+- **Vídeos** (`VideoDevocional`, `PlayerVimeo`): os players mandam `{t, d}` a cada ~1 s e
+  `lib/tempoAssistido.ts` soma só o tempo TOCADO (avanço ≤ 2,5 s; pulo, volta e pausa não somam).
+  Conta quando chega ao menor entre 80% da duração e 20 min (`onAssistido`, uma vez por
+  montagem). ⚠️ Espelho de `fn_investir_video_concluido` do ERP: mesma tabela de casos em
+  `test/tempoAssistido.test.ts`. Só soma o player EM USO (tela ou tela cheia): o outro segue
+  mandando o tempo parado. `onFim` saiu; `registrarConteudoVisto` também (a RPC antiga fica
+  no banco para bundles velhos).
+- **Pense e Pregações tocam DENTRO do app** na tela nova `/video-youtube` (`id`, `titulo`,
+  `origem` = `pense` | `pregacao`), com o player do devocional. Voltar: Pense → Devocional,
+  pregação → Pregações (`rotaPai`). "Abrir no YouTube" fica como saída e não conta. A playlist
+  (série) segue no YouTube e não conta.
+- **Devocional Kids**: botão "Fizemos em família" (o PDF é lido fora do app). Conta para o
+  adulto que tocou, nunca para a criança.
+- **Bíblia**: guarda nova — enquanto o próximo capítulo carrega os versículos somem, o esqueleto
+  cabia na tela e o capítulo ANTERIOR era contado mesmo pulado no meio; também confere no fim da
+  rolagem por inércia (`onMomentumScrollEnd`/`onScrollEndDrag`).
+- Falha de registro não some: `investir_registro_erro` / `investir_nao_registrado` na
+  telemetria (`label` = origem, `reason` = motivo). Mutantes novos em `scripts/mutantes.mjs`.
+- ⚠️ Antes de testar no aparelho: canal do YouTube precisa permitir incorporação (erro 150/101
+  mostra "Não foi possível carregar o vídeo" e a saída "Abrir no YouTube").

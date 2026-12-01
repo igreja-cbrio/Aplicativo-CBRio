@@ -51,9 +51,11 @@ export default function VideosScreen() {
   }, []);
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
 
+  // A pregação toca DENTRO do app (01/12/2026): assistir conta em Investir.
+  // A playlist (série) continua abrindo no YouTube e não conta.
   function abrirVideo(v: Video) {
     trackEvento("video_aberto", { entity_id: v.video_id });
-    Linking.openURL(`https://www.youtube.com/watch?v=${v.video_id}`);
+    router.navigate({ pathname: "/video-youtube", params: { id: v.video_id, titulo: v.titulo ?? "", origem: "pregacao" } });
   }
   function abrirSerie(s: Serie) {
     trackEvento("serie_aberta", { entity_id: s.playlist_id });

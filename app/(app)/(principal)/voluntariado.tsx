@@ -28,6 +28,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useVoluntariadoSync } from "@/lib/useVoluntariadoSync";
 import { estadoVoluntariado, volEncerrado } from "@/lib/volStatus";
 import { type MinhaEscala } from "@/lib/escalas";
+import { fmtDataHoraBRT, quandoDaEscala } from "@/lib/escalaQuando";
 import { Disponibilidade } from "@/components/voluntariado/Disponibilidade";
 import { MinhaDisponibilidade } from "@/components/voluntariado/MinhaDisponibilidade";
 import { MeusTimes } from "@/components/voluntariado/MeusTimes";
@@ -44,6 +45,9 @@ type EscalaApi = {
   team_name: string | null;
   position_name: string | null;
   confirmation_status: string | null;
+  data_brt?: string | null;
+  hora_brt?: string | null;
+  tem_liturgia?: boolean;
   service?: { name: string | null; service_type_name: string | null; scheduled_at: string | null } | null;
 };
 type CheckinHist = { id: string; checked_in_at: string | null; servico: string | null; data: string | null };
@@ -51,13 +55,10 @@ type EscalasResp = { escalas: EscalaApi[]; historico: CheckinHist[]; vol_profile
 
 const MAX_AREAS = 2;
 
+// ⚠️ (01/12/2026) Recortava o HH:MM do ISO em UTC: todo card mostrava +3h
+// (09:30 virava 12:30). Agora converte para Brasília (`lib/escalas`).
 function fmtDataIso(iso: string) {
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return iso;
-  // tenta extrair HH:MM da parte do tempo
-  const t = iso.match(/T(\d{2}):(\d{2})/);
-  const dataBR = `${m[3]}/${m[2]}/${m[1]}`;
-  return t ? `${dataBR} ${t[1]}:${t[2]}` : dataBR;
+  return fmtDataHoraBRT(iso);
 }
 
 export default function VoluntariadoScreen() {
@@ -142,6 +143,9 @@ export default function VoluntariadoScreen() {
           confirmation_status: e.confirmation_status,
           data: e.service?.scheduled_at ?? null,
           culto: e.service?.name ?? e.service?.service_type_name ?? null,
+          quando: quandoDaEscala({ data_brt: e.data_brt, hora_brt: e.hora_brt, scheduled_at: e.service?.scheduled_at }),
+          // Servidor antigo não manda: segue mostrando (comportamento de antes).
+          tem_liturgia: e.tem_liturgia !== false,
         }))
       );
       setHistorico(r.historico || []);
@@ -414,7 +418,7 @@ export default function VoluntariadoScreen() {
                     {me?.inscricao?.area
                       ? `${t("Sua inscrição foi enviada pro ministério de")} ${me.inscricao.area}. `
                       : t("Sua inscrição foi enviada pro ministério. ")}
-                    {t("O líder vai te chamar em breve.")}
+                    {t("A supervisão do time vai te chamar em breve.")}
                   </Text>
                 </View>
               </View>
@@ -448,7 +452,7 @@ export default function VoluntariadoScreen() {
                   const passou = e.data ? new Date(e.data).getTime() < Date.now() : false;
                   const titulo = e.culto ?? e.team_name ?? t("Escala");
                   const detalhes = [
-                    e.data ? fmtDataIso(e.data) : null,
+                    e.quando ?? (e.data ? fmtDataIso(e.data) : null),
                     e.team_name && e.culto ? e.team_name : null,
                     e.position_name,
                   ]
@@ -468,7 +472,7 @@ export default function VoluntariadoScreen() {
                       <View style={empilhada ? styles.escalaInfoEmpilhada : styles.escalaInfo}>
                         <Text style={styles.escalaMin}>{titulo}</Text>
                         {!!detalhes && <Text style={styles.escalaMeta}>{detalhes}</Text>}
-                        {!!e.service_id && (
+                        {!!e.service_id && e.tem_liturgia !== false && (
                           // Liturgia do culto, só leitura (25/11/2026). Quem
                           // decide se a pessoa vê é o servidor.
                           <Pressable

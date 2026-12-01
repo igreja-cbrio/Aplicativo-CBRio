@@ -1,7 +1,7 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -14,6 +14,7 @@ import { livrosDaLeitura, resumoDosLivros } from "@/lib/leituraGrupo";
 import { useMembro } from "@/lib/useMembro";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { useT } from "@/lib/i18n";
+import { trackEvento } from "@/lib/telemetria";
 
 type Pense = { video_id: string; titulo: string };
 export default function Planos() {
@@ -34,9 +35,12 @@ export default function Planos() {
     if (!plano) return Alert.alert(t("Plano indisponível"), t("Este plano ainda não tem uma leitura publicada."));
     router.navigate({ pathname: "/devocional-plano", params: { planoId: plano.id } });
   }
-  async function abrirPense() {
+  // O Pense toca DENTRO do app (01/12/2026): assistir conta em Investir. Antes
+  // abria o YouTube fora e não havia como saber quem assistiu.
+  function abrirPense() {
     if (!pense) return Alert.alert(t("Conteúdo indisponível"), t("O Pense mais recente ainda não carregou."));
-    await Linking.openURL("https://www.youtube.com/watch?v=" + pense.video_id);
+    trackEvento("pense_aberto", { entity_id: pense.video_id });
+    router.navigate({ pathname: "/video-youtube", params: { id: pense.video_id, titulo: pense.titulo ?? "", origem: "pense" } });
   }
   return <SafeAreaView style={s.safe} edges={["left", "right"]}><Stack.Screen options={{ headerShown: false }} />
     <View style={s.header}><Pressable onPress={() => subirUmNivel()} hitSlop={12} style={s.back}><Ionicons name="chevron-back" size={24} color={c.text} /></Pressable><Text style={s.headerTitle}>{t("Devocional")}</Text><View style={s.back} /></View>

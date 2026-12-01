@@ -51,7 +51,11 @@ export function navegacaoPermitida(url: string, isTopFrame: boolean | undefined)
 // Funções que o app chama por injectJavaScript, iguais nos dois players.
 const PONTE = `function m(o){try{window.ReactNativeWebView.postMessage(JSON.stringify(o))}catch(e){}}`;
 
-/** A página do player. `inicio` em segundos; `tocar` = autoplay (tela cheia). */
+/**
+ * A página do player. `inicio` em segundos; `tocar` = autoplay (tela cheia).
+ * Manda `{t, d}` (tempo atual e duração) a cada ~1 s: é com isso que o app soma
+ * o tempo REALMENTE assistido (Investir · `lib/tempoAssistido.ts`, 01/12/2026).
+ */
 export function htmlDoVideo(url: string, opcoes: { inicio?: number; tocar?: boolean } = {}): string {
   const inicio = Math.max(0, Math.floor(opcoes.inicio ?? 0));
   const cabeca = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
@@ -63,7 +67,7 @@ var pl=null;window.pausar=function(){try{pl.pauseVideo()}catch(e){}};window.irPa
 function onYouTubeIframeAPIReady(){pl=new YT.Player('p',{videoId:'${yt}',width:'100%',height:'100%',
 playerVars:{playsinline:1,rel:0,modestbranding:1,fs:1,start:${inicio},autoplay:${opcoes.tocar ? 1 : 0}},
 events:{onReady:function(e){${opcoes.tocar ? "e.target.playVideo();" : ""}},onStateChange:function(e){if(e.data===0)m({fim:true})},onError:function(){m({erro:true})}}});
-setInterval(function(){try{var t=pl.getCurrentTime();if(typeof t==='number')m({t:t})}catch(e){}},1000);}
+setInterval(function(){try{var t=pl.getCurrentTime();if(typeof t==='number')m({t:t,d:pl.getDuration()})}catch(e){}},1000);}
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>`;
   }
   const seguro = videoSeguro(url);
@@ -72,7 +76,7 @@ setInterval(function(){try{var t=pl.getCurrentTime();if(typeof t==='number')m({t
   return `${cabeca}<video id="v" src="${src}" controls playsinline webkit-playsinline preload="metadata"${opcoes.tocar ? " autoplay" : ""}></video>
 <script>(function(){${PONTE}var v=document.getElementById('v'),u=0;
 window.pausar=function(){try{v.pause()}catch(e){}};window.irPara=function(s){try{v.currentTime=s}catch(e){}};
-v.addEventListener('timeupdate',function(){var n=Date.now();if(n-u>900){u=n;m({t:v.currentTime})}});
+v.addEventListener('timeupdate',function(){var n=Date.now();if(n-u>900){u=n;m({t:v.currentTime,d:v.duration})}});
 v.addEventListener('pause',function(){m({t:v.currentTime})});
 v.addEventListener('ended',function(){m({fim:true})});
 v.addEventListener('error',function(){m({erro:true})});})();</script></body></html>`;

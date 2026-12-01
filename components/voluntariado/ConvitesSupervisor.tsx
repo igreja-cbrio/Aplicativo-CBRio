@@ -22,7 +22,7 @@ export function ConvitesSupervisor() {
     apiGet<Convite[]>(`/app/voluntariado/supervisor-convites${token ? `?token=${token}` : ''}`).then(r=>{
       if(!vivo)return; setRows(r);
       if(token && r.length && r.every(c=>c.estado!=='pendente')) void limparConviteSupervisor().catch(()=>{});
-      if(token && !r.length)setErro(t('Este convite não está disponível para a sua conta. Confira com o líder se o cadastro escolhido é o seu.'));
+      if(token && !r.length)setErro(t('Este convite não está disponível para a sua conta. Confira com o supervisor se o cadastro escolhido é o seu.'));
     }).catch(()=>{if(vivo)setErro(t('Não foi possível carregar os convites. Tente novamente.'));});
     return ()=>{vivo=false;};
   },[token,versao,t]));
@@ -44,7 +44,7 @@ export function ConvitesSupervisor() {
       <Text style={{color:colors.text,fontWeight:'700'}}>{c.nome_area}</Text>
       <Text style={{color:colors.textMuted}}>{t('Válido até')} {new Date(c.expires_at).toLocaleDateString()}</Text>
       <Text style={{color:colors.textMuted}}>{t('Ao aceitar, você poderá gerenciar as escalas e a equipe desta área pelo app.')}</Text>
-      {c.estado==='pendente' ? <Button title={t('Aceitar convite')} loading={busy===c.id} disabled={!!busy} onPress={()=>aceitar(c)}/> : <Text style={{color:colors.textMuted}}>{c.estado==='aceito'?t('Convite já aceito. Acesse Montar escala em Servir.'):t('Este convite expirou ou foi cancelado. Peça um novo ao líder.')}</Text>}
+      {c.estado==='pendente' ? <Button title={t('Aceitar convite')} loading={busy===c.id} disabled={!!busy} onPress={()=>aceitar(c)}/> : <Text style={{color:colors.textMuted}}>{c.estado==='aceito'?t('Convite já aceito. Acesse Montar escala em Servir.'):t('Este convite expirou ou foi cancelado. Peça um novo ao supervisor.')}</Text>}
     </View>)}
   </View>;
 }

@@ -243,8 +243,10 @@ export default function EscalaSupervisorScreen() {
       const destino = destinoDoArraste(item, times, alvo.chave);
       const time = times.find(x => x.chave === alvo.chave);
       if (!destino || !time) return;
-      // Trocar de time zera a função: "Vocal" não existe na Integração.
-      patch = { team_name: destino.team_name, position_name: null, team_id: time.team_id, position_id: null };
+      // Trocar de time zerava a função ("Vocal" não existe na Integração). Desde a
+      // Fase 2 do Servir (01/12/2026) ninguém fica sem função: solte na função do destino.
+      Alert.alert(t("Escolha a função"), t("Solte a pessoa em cima da função do time de destino."));
+      return;
     } else {
       const time = times.find(x => x.chave === alvo.time);
       const pos = time?.posicoes.find(p => p.chave === alvo.chave);
@@ -485,6 +487,8 @@ export default function EscalaSupervisorScreen() {
     if (!servicoSel) return;
     const time = timeDoAdd;
     const funcao = outraFuncao.trim() || addPosicao;
+    // Fase 2 do Servir (01/12/2026): escala nasce com função.
+    if (!funcao) { Alert.alert(t("Escolha a função"), t("Escolha a função da pessoa neste culto antes de escalar.")); return; }
     setSalvandoId(vol.id);
     try {
       const novo = await adicionarNaEscala({
@@ -532,7 +536,8 @@ export default function EscalaSupervisorScreen() {
     // comparação faria o resumo contar 0 confirmados. Só o rótulo é traduzível.
     s === "confirmed" ? { cor: colors.success, label: t("confirmado") }
     : s === "declined" ? { cor: colors.danger, label: t("recusou") }
-    : { cor: colors.textMuted, label: t("pendente") };
+    // Pendente em AMARELO (01/12/2026 · Marcos): cinza parecia confirmado.
+    : { cor: colors.warning, label: t("pendente") };
 
   const rotuloVaga = (n: number) => `${n} ${n === 1 ? t("vaga em aberto") : t("vagas em aberto")}`;
 
@@ -578,7 +583,7 @@ export default function EscalaSupervisorScreen() {
           <View style={[styles.avisoFora, { borderColor: colors.warning + "88", backgroundColor: colors.warning + "14" }]}>
             <Text style={[styles.pequeno, { color: colors.text }]}>
               {travado
-                ? `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Só admin ou editor do culto escala quem não é do time. Vincule a pessoa ao time em Pessoas do Servir e escale de novo.")}`
+                ? `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Só admin ou supervisor do culto escala quem não é do time. Vincule a pessoa ao time em Pessoas do Servir e escale de novo.")}`
                 : `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Escalar mesmo assim?")}`}
             </Text>
             <View style={styles.avisoBotoes}>
