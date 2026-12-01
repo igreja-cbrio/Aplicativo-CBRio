@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, Pressable, View } from "react-native";
+import { Keyboard, Pressable, View } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -174,10 +175,10 @@ export default function CartaTransferencia() {
             )}
           </Text>
           {carregando && (
-            <ActivityIndicator
-              color={colors.primary}
-              accessibilityLabel={t("Carregando…")}
-            />
+            <View style={{ gap: 12, marginTop: 8 }}>
+              <SkeletonCard height={90} />
+              <SkeletonText width="70%" />
+            </View>
           )}
           {!!erro && (
             <View style={{ gap: 12 }}>

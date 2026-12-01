@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { useAuth } from '@/contexts/AuthContext';
 import { useColors } from '@/contexts/ThemeContext';
 import { useT } from '@/lib/i18n';
@@ -104,7 +105,7 @@ function Formulario() {
       {consulta.dados?.responsavel.telefone ? <Text style={{ color: c.text }}>{form.telefone}</Text> : <Input label={t('Telefone do responsável')} value={form.telefone} onChangeText={v => campo('telefone', v)} keyboardType="phone-pad" editable={!ocupado} />}
       {consulta.dados?.responsavel.email ? <Text style={{ color: c.text }}>{form.email}</Text> : <Input label={t('E-mail do responsável')} value={form.email} onChangeText={v => campo('email', v)} keyboardType="email-address" autoCapitalize="none" editable={!ocupado} />}
       {titulo(t('Data e horário do batismo'))}
-      {carregando ? <Text style={{ color: c.textMuted }}>{t('Carregando…')}</Text> : erroCarga ? <Button title={t('Tentar novamente')} onPress={carregar} /> : !datas.length ? <Text style={{ color: c.textMuted }}>{t('Não há datas de batismo abertas no momento.')}</Text> : <>
+      {carregando ? <SkeletonLista itens={2} alturaItem={90} /> : erroCarga ? <Button title={t('Tentar novamente')} onPress={carregar} /> : !datas.length ? <Text style={{ color: c.textMuted }}>{t('Não há datas de batismo abertas no momento.')}</Text> : <>
         {opcoes(datas.map(d => ({ value: d.data_batismo, label: nascimentoBR(d.data_batismo) })), data, v => { setData(v); setHora(''); })}
         {opcoes(horarios.map(h => ({ value: h.horario, label: h.label })), hora, setHora)}
         {!horarios.length ? <Text style={{ color: c.textMuted }}>{t('Não há horários disponíveis nesta data.')}</Text> : null}

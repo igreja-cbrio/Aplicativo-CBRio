@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -96,7 +97,7 @@ function FormularioParticipante({ slug }: { slug: string }) {
     </View>
     <TecladoSeguro style={{ flex: 1 }}>
       <FormularioRolavel contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        {carregando ? <ActivityIndicator color={c.primary} /> : erroCarga || !evento ? <>
+        {carregando ? <SkeletonLista itens={3} alturaItem={84} /> : erroCarga || !evento ? <>
           <Text style={s.text}>{t("Não foi possível abrir o formulário. Tente carregar novamente.")}</Text>
           <Button title={t("Tentar novamente")} onPress={() => setTentativa(v => v + 1)} />
         </> : <>

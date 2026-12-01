@@ -2,6 +2,7 @@ import { ScrollView } from '@/components/navigation/DockContent';
 import { Text } from '@/components/ui/Typography';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -60,7 +61,8 @@ export default function DevocionalKidsScreen() {
         <Pressable style={s.primary} disabled={busy} accessibilityRole="button" onPress={() => agir(i, 'abrir')}><Ionicons name="document-text-outline" size={20} color="#fff" /><Text style={s.primaryText}>{t('Ler devocional')}</Text></Pressable>
         <View style={s.actions}>{(['baixar', 'compartilhar'] as const).map(acao => <Pressable key={acao} disabled={busy} style={s.button} accessibilityRole="button" onPress={() => agir(i, acao)}><Text style={s.buttonText}>{acao === 'baixar' ? t('Baixar PDF') : t('Compartilhar')}</Text></Pressable>)}</View>
       </View>)}
-      {loading || busy ? <ActivityIndicator color={c.primary} /> : null}
+      {loading && itens.length === 0 ? <SkeletonLista itens={2} alturaItem={150} /> : null}
+      {busy || (loading && itens.length > 0) ? <ActivityIndicator color={c.primary} /> : null}
       {proxima ? <Pressable style={s.button} disabled={loading} accessibilityRole="button" onPress={() => carregar(proxima)}><Text style={s.buttonText}>{t('Semanas anteriores')}</Text></Pressable> : null}
     </ScrollView>
   </SafeAreaView>;

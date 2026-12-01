@@ -10,6 +10,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { subirUmNivel } from "@/lib/hierarquia";
@@ -224,7 +225,11 @@ export default function KidsFilhoScreen() {
         </View>
 
         {!d && !erro ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <View style={{ gap: 14, marginTop: 16 }}>
+            <SkeletonCard height={120} />
+            <SkeletonText width="60%" />
+            <SkeletonCard height={90} />
+          </View>
         ) : erro ? (
           <View style={styles.center}><Text style={styles.vazio}>{erro}</Text></View>
         ) : c ? (

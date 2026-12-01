@@ -5,6 +5,7 @@ import {
   ActivityIndicator, Alert, Linking, Platform,
   Pressable, RefreshControl, StyleSheet, View,
 } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
@@ -160,7 +161,7 @@ export default function GrupoInscricoesScreen() {
       </View>
 
       {pedidos === null ? (
-        <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>
+        <SkeletonLista itens={3} alturaItem={84} style={{ marginTop: 16 }} />
       ) : semPermissao ? (
         <View style={styles.center}>
           <Ionicons name="lock-closed-outline" size={32} color={colors.textMuted} />

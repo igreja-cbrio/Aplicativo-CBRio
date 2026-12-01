@@ -1,7 +1,8 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, View } from "react-native";
+import { Alert, Pressable, Share, StyleSheet, View } from "react-native";
+import { SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -64,7 +65,7 @@ export default function LeituraGrupo() {
   return <SafeAreaView style={s.safe} edges={["left", "right"]}><Stack.Screen options={{ headerShown: false }} />
     <View style={s.header}><Pressable onPress={() => subirUmNivel()} hitSlop={12} style={s.back} accessibilityRole="button" accessibilityLabel={t("Voltar")}><Ionicons name="chevron-back" size={24} color={c.text} /></Pressable><Text style={s.headerTitle}>{t("Leitura em grupo")}</Text>
       <Pressable onPress={convidar} hitSlop={12} style={s.back} accessibilityRole="button" accessibilityLabel={t("Convidar")}><Ionicons name="person-add-outline" size={21} color={c.text} /></Pressable></View>
-    {erro && !l ? <ErrorState texto={erro} onRetry={carregar} /> : !l ? <ActivityIndicator color={c.primary} style={{ marginTop: 40 }} /> :
+    {erro && !l ? <ErrorState texto={erro} onRetry={carregar} /> : !l ? <View style={{ gap: 12, marginTop: 40 }}><SkeletonText width="60%" height={20} /><SkeletonText width="100%" /><SkeletonText width="94%" /><SkeletonText width="70%" /></View> :
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.eyebrow}>{resumoDosLivros(livrosDaLeitura(l)).toUpperCase()}</Text>
         <Text style={s.title}>{l.titulo}</Text>

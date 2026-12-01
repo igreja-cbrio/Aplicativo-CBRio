@@ -1,7 +1,8 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -57,7 +58,11 @@ export default function ConteudoVideoScreen() {
         {sumiu ? (
           <Text style={styles.vazio}>{t("Este conteúdo não está mais disponível.")}</Text>
         ) : !video ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <View style={{ gap: 14, marginTop: 16 }}>
+            <SkeletonCard height={200} />
+            <SkeletonText width="70%" height={18} />
+            <SkeletonText width="45%" />
+          </View>
         ) : (
           <>
             <PlayerVimeo

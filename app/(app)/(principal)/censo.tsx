@@ -21,11 +21,11 @@ import { Text } from "@/components/ui/Typography";
 // ============================================================================
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -203,8 +203,10 @@ export default function CensoScreen() {
             <Button title={t("Tentar de novo")} onPress={carregar} />
           </GlassCard>
         ) : !status ? (
-          <View style={styles.centro}>
-            <ActivityIndicator color={colors.primary} />
+          <View style={{ gap: 14, marginTop: 24 }}>
+            <SkeletonCard height={120} />
+            <SkeletonText width="60%" />
+            <SkeletonCard height={52} />
           </View>
         ) : !p ? (
           <GlassCard style={styles.card}>
@@ -298,7 +300,7 @@ export default function CensoScreen() {
           </View>
 
           {carregandoForm ? (
-            <View style={styles.centro}><ActivityIndicator color={colors.primary} /></View>
+            <View style={{ gap: 12, marginTop: 16 }}><SkeletonCard height={52} /><SkeletonCard height={52} /><SkeletonCard height={52} /></View>
           ) : erroForm ? (
             <View style={styles.centro}>
               <Text style={styles.titulo}>{t("Não consegui abrir o formulário")}</Text>

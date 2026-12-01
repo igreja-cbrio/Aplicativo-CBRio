@@ -9,6 +9,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonCard } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -127,7 +128,7 @@ export default function ModoCulto() {
         <ValorHeader rotulo={t("No culto")} />
 
         {carregando ? (
-          <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>
+          <View style={{ gap: 14, marginTop: 24 }}><SkeletonCard height={140} /><SkeletonCard height={90} /></View>
         ) : (
           <>
             {/* Ao vivo */}

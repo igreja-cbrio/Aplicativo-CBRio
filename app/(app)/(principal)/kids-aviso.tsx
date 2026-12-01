@@ -2,6 +2,7 @@ import { ScrollView } from "@/components/navigation/DockContent";
 import { Text, TextInput } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -127,7 +128,7 @@ export default function KidsAvisoScreen() {
         {nome ? <Text style={styles.sub}>{nome}</Text> : null}
 
         {!cultos && !erro ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <SkeletonLista itens={3} alturaItem={84} style={{ marginTop: 16 }} />
         ) : erro ? (
           <View style={styles.center}>
             <Text style={styles.vazio}>{erro}</Text>

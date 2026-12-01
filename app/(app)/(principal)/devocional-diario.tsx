@@ -15,6 +15,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -271,7 +272,10 @@ export default function DevocionalDiarioScreen() {
         )}
 
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+          <View style={{ gap: 14, marginTop: 40 }}>
+            <SkeletonText width="40%" height={18} />
+            <SkeletonCard height={170} />
+          </View>
         ) : !itemHoje && falhou && itens.length === 0 ? (
           <ErrorState onRetry={() => load()} />
         ) : !itemHoje ? (

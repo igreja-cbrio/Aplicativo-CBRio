@@ -1,7 +1,8 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -86,13 +87,13 @@ export default function LeituraDia() {
 
   return <SafeAreaView style={s.safe} edges={["left", "right"]}><Stack.Screen options={{ headerShown: false }} />
     <View style={s.header}><Pressable onPress={() => subirUmNivel()} hitSlop={12} style={s.back} accessibilityRole="button" accessibilityLabel={t("Voltar")}><Ionicons name="chevron-back" size={24} color={c.text} /></Pressable><Text style={s.headerTitle}>{t("Dia")} {dia}{l ? ` ${t("de")} ${l.dias}` : ""}</Text><View style={s.back} /></View>
-    {erro && !l ? <ErrorState texto={erro} onRetry={carregar} /> : !l || !trechoDoDia ? <ActivityIndicator color={c.primary} style={{ marginTop: 40 }} /> :
+    {erro && !l ? <ErrorState texto={erro} onRetry={carregar} /> : !l || !trechoDoDia ? <View style={{ gap: 12, marginTop: 40 }}><SkeletonText width="50%" height={20} /><SkeletonText width="100%" /><SkeletonText width="90%" /></View> :
       <ScrollView contentContainerStyle={s.content}>
         <Text style={s.eyebrow}>{l.titulo.toUpperCase()}</Text>
         <Text style={s.title}>{referenciaDoDia(trechoDoDia, l.livro_ordem)}</Text>
         <ControleFonte passo={fonte.passo} mudar={fonte.mudar} cor={c.text} fundo={c.surface} />
         {erroTexto ? <ErrorState texto={t("Não foi possível carregar o texto.")} onRetry={() => setTentativa(n => n + 1)} />
-          : !blocos ? <ActivityIndicator color={c.primary} style={{ marginVertical: 24 }} />
+          : !blocos ? <View style={{ gap: 10, marginVertical: 24 }}><SkeletonText width="100%" /><SkeletonText width="97%" /><SkeletonText width="65%" /></View>
             : blocos.map((b, i) => <PassagemBiblica key={i} referencia={b.ref} texto={b.texto} passo={fonte.passo} />)}
 
         <Pressable onPress={alternar} disabled={!aberto || salvando} style={[s.cta, li && s.ctaFeito, (!aberto || salvando) && s.disabled]} accessibilityRole="button">
