@@ -37,7 +37,7 @@ import { useT } from "@/lib/i18n";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { SecaoRecolhivel } from "@/components/ui/SecaoRecolhivel";
-import { resumoEscalas } from "@/lib/resumoEscalas";
+import { escalaPendeResposta } from "@/lib/resumoEscalas";
 
 type EscalaApi = {
   id: string;
@@ -162,7 +162,10 @@ export default function VoluntariadoScreen() {
   }, [carregarEscalas]);
 
   // O que o cabeçalho da seção recolhida diz (régua em lib/resumoEscalas.ts).
-  const resumoEsc = resumoEscalas(escalas, new Date());
+  const [abaServir, setAbaServir] = useState<"escalas" | "disp" | "times">("escalas");
+  const agoraEsc = new Date();
+  const pendentesLista = escalas.filter((e) => escalaPendeResposta(e, agoraEsc));
+  const escalasOutras = escalas.filter((e) => !escalaPendeResposta(e, agoraEsc));
 
   // Ponto vermelho no relógio quando falta liturgia no culto (25/11/2026).
   const pendenciasLiturgia = usePendenciasLiturgia(escalas.map((e) => e.service_id));
@@ -345,6 +348,118 @@ export default function VoluntariadoScreen() {
     }
   }
 
+  // Cartão de uma escala (usado pelo bloco "Aguardam você" e pela aba Escalas).
+  const renderEscala = (e: MinhaEscala) => {
+        const confirmado = e.confirmation_status === "confirmed";
+        const passou = e.data ? new Date(e.data).getTime() < Date.now() : false;
+        const titulo = e.culto ?? e.team_name ?? t("Escala");
+        const detalhes = [
+          e.quando ?? (e.data ? fmtDataIso(e.data) : null),
+          e.team_name && e.culto ? e.team_name : null,
+          e.position_name,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        // ⚠️ Escala esperando resposta leva DOIS botões. Lado a lado com o
+        // texto, com a letra grande do aparelho, eles tomavam a largura
+        // toda e o nome do culto quebrava letra por letra (relato de um
+        // voluntário do Kids · 29/10/2026). Aqui o texto fica em cima,
+        // com a largura inteira, e os botões embaixo.
+        const aguardando = !passou && !confirmado && e.confirmation_status !== "declined";
+        // A confirmada que ainda dá pra recusar tem o mesmo aperto (o
+        // botão "Recusar" ao lado do texto) e empilha igual.
+        const empilhada = aguardando || (!passou && confirmado);
+        return (
+          <View key={e.id} style={[styles.escala, empilhada && styles.escalaEmpilhada]}>
+            <View style={empilhada ? styles.escalaInfoEmpilhada : styles.escalaInfo}>
+              <Text style={styles.escalaMin}>{titulo}</Text>
+              {!!detalhes && <Text style={styles.escalaMeta}>{detalhes}</Text>}
+              {!!e.service_id && e.tem_liturgia !== false && (
+                // Liturgia do culto, só leitura (25/11/2026). Quem
+                // decide se a pessoa vê é o servidor.
+                <Pressable
+                  onPress={() => router.push({ pathname: "/liturgia", params: { id: e.service_id as string } } as any)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={temPendencia(pendenciasLiturgia, e.service_id) ? t("Ver liturgia do culto (falta completar)") : t("Ver liturgia do culto")}
+                  style={({ pressed }) => [styles.liturgiaBtn, pressed && { opacity: 0.6 }]}
+                >
+                  <View>
+                    <Ionicons name="time-outline" size={15} color={colors.primary} />
+                    {temPendencia(pendenciasLiturgia, e.service_id) && <View style={styles.pontoPendente} />}
+                  </View>
+                  <Text style={styles.liturgiaTxt}>{t("Liturgia")}</Text>
+                </Pressable>
+              )}
+            </View>
+            {passou ? (
+              // Culto já passou: sem ações (não dá pra recusar depois).
+              confirmado ? (
+                <View style={styles.confirmado}>
+                  <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+                  <Text style={styles.confirmadoTxt}>{t("Confirmada")}</Text>
+                </View>
+              ) : e.confirmation_status === "declined" ? (
+                <View style={styles.recusadaTag}>
+                  <Ionicons name="close-circle" size={18} color={colors.danger} />
+                  <Text style={styles.recusadaTxt}>{t("Recusada")}</Text>
+                </View>
+              ) : (
+                <Text style={styles.encerradoTxt}>{t("Encerrado")}</Text>
+              )
+            ) : confirmado ? (
+              // ⚠️ "Recusar" era um link cinza sublinhado ao lado do
+              // "Confirmada" e ninguém achava (relato do Matheus ·
+              // 13/08/2026). Virou botão de verdade, na linha do
+              // status: quem não pode ir precisa avisar a coordenação,
+              // e avisar tarde custa a vaga do domingo.
+              <View style={styles.escalaAcoesConfirmada}>
+                <View style={styles.confirmado}>
+                  <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+                  <Text style={styles.confirmadoTxt}>{t("Confirmada")}</Text>
+                </View>
+                <Pressable
+                  onPress={() => setRecusaId(e.id)}
+                  hitSlop={8}
+                  disabled={recusandoId === e.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("Recusar")}
+                  style={({ pressed }) => [styles.recusarBtn, pressed && { opacity: 0.6 }]}
+                >
+                  <Ionicons name="close-circle-outline" size={15} color={colors.danger} />
+                  <Text style={styles.recusarTxt}>{t("Recusar")}</Text>
+                </Pressable>
+              </View>
+            ) : e.confirmation_status === "declined" ? (
+              <Pressable style={styles.recusadaTag} onPress={() => confirmar(e.id)} disabled={confirmandoId === e.id}>
+                <Ionicons name="close-circle" size={18} color={colors.danger} />
+                <Text style={styles.recusadaTxt}>{confirmandoId === e.id ? "..." : t("Recusada")}</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.escalaAcoes}>
+                <Pressable
+                  style={({ pressed }) => [styles.recusarBtn, styles.acaoLarga, pressed && { opacity: 0.6 }]}
+                  onPress={() => setRecusaId(e.id)}
+                  disabled={recusandoId === e.id}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="close-circle-outline" size={15} color={colors.danger} />
+                  <Text style={styles.recusarTxt}>{t("Recusar")}</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.confirmarBtn, styles.acaoLarga]}
+                  onPress={() => confirmar(e.id)}
+                  disabled={confirmandoId === e.id}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.confirmarTxt}>{confirmandoId === e.id ? "..." : t("Confirmar")}</Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        );
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right"]}>
       <TecladoSeguro        style={styles.flex}>
@@ -425,170 +540,82 @@ export default function VoluntariadoScreen() {
             </View>
           ) : integrado ? (
             <View style={styles.section}>
-              {/* ⚠️ Recolhida por padrão (pedido do Matheus · 13/08/2026). O
-                  cabeçalho avisa quantas esperam resposta — escala que pede ação
-                  não pode ficar escondida atrás do triângulo. */}
-              <SecaoRecolhivel
-                titulo={t("Minhas escalas")}
-                resumo={
-                  carregandoEscalas
-                    ? null
-                    : resumoEsc.pendentes > 0
-                      ? `${resumoEsc.pendentes} ${resumoEsc.pendentes === 1 ? t("aguarda você") : t("aguardam você")}`
-                      : String(resumoEsc.total)
-                }
-                destaque={resumoEsc.pendentes > 0}
-              >
+              {/* Aba Servir em sub-abas (pedido do Matheus · 01/12/2026, opção 1 do
+                  protótipo): o que pede resposta fica SEMPRE no topo, fora das
+                  abas; o resto (escalas, disponibilidade, times) vira aba. */}
               {carregandoEscalas ? (
                 <SkeletonLista itens={2} alturaItem={56} />
-              ) : escalas.length === 0 ? (
-                <View style={styles.emptyCard}>
-                  <Ionicons name="calendar-outline" size={28} color={colors.textMuted} />
-                  <Text style={styles.muted}>{t("Você não tem escalas futuras no momento.")}</Text>
-                </View>
               ) : (
-                escalas.map((e) => {
-                  const confirmado = e.confirmation_status === "confirmed";
-                  const passou = e.data ? new Date(e.data).getTime() < Date.now() : false;
-                  const titulo = e.culto ?? e.team_name ?? t("Escala");
-                  const detalhes = [
-                    e.quando ?? (e.data ? fmtDataIso(e.data) : null),
-                    e.team_name && e.culto ? e.team_name : null,
-                    e.position_name,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
-                  // ⚠️ Escala esperando resposta leva DOIS botões. Lado a lado com o
-                  // texto, com a letra grande do aparelho, eles tomavam a largura
-                  // toda e o nome do culto quebrava letra por letra (relato de um
-                  // voluntário do Kids · 29/10/2026). Aqui o texto fica em cima,
-                  // com a largura inteira, e os botões embaixo.
-                  const aguardando = !passou && !confirmado && e.confirmation_status !== "declined";
-                  // A confirmada que ainda dá pra recusar tem o mesmo aperto (o
-                  // botão "Recusar" ao lado do texto) e empilha igual.
-                  const empilhada = aguardando || (!passou && confirmado);
-                  return (
-                    <View key={e.id} style={[styles.escala, empilhada && styles.escalaEmpilhada]}>
-                      <View style={empilhada ? styles.escalaInfoEmpilhada : styles.escalaInfo}>
-                        <Text style={styles.escalaMin}>{titulo}</Text>
-                        {!!detalhes && <Text style={styles.escalaMeta}>{detalhes}</Text>}
-                        {!!e.service_id && e.tem_liturgia !== false && (
-                          // Liturgia do culto, só leitura (25/11/2026). Quem
-                          // decide se a pessoa vê é o servidor.
-                          <Pressable
-                            onPress={() => router.push({ pathname: "/liturgia", params: { id: e.service_id as string } } as any)}
-                            hitSlop={8}
-                            accessibilityRole="button"
-                            accessibilityLabel={temPendencia(pendenciasLiturgia, e.service_id) ? t("Ver liturgia do culto (falta completar)") : t("Ver liturgia do culto")}
-                            style={({ pressed }) => [styles.liturgiaBtn, pressed && { opacity: 0.6 }]}
-                          >
-                            <View>
-                              <Ionicons name="time-outline" size={15} color={colors.primary} />
-                              {temPendencia(pendenciasLiturgia, e.service_id) && <View style={styles.pontoPendente} />}
-                            </View>
-                            <Text style={styles.liturgiaTxt}>{t("Liturgia")}</Text>
-                          </Pressable>
-                        )}
-                      </View>
-                      {passou ? (
-                        // Culto já passou: sem ações (não dá pra recusar depois).
-                        confirmado ? (
-                          <View style={styles.confirmado}>
-                            <Ionicons name="checkmark-circle" size={18} color={colors.success} />
-                            <Text style={styles.confirmadoTxt}>{t("Confirmada")}</Text>
-                          </View>
-                        ) : e.confirmation_status === "declined" ? (
-                          <View style={styles.recusadaTag}>
-                            <Ionicons name="close-circle" size={18} color={colors.danger} />
-                            <Text style={styles.recusadaTxt}>{t("Recusada")}</Text>
-                          </View>
-                        ) : (
-                          <Text style={styles.encerradoTxt}>{t("Encerrado")}</Text>
-                        )
-                      ) : confirmado ? (
-                        // ⚠️ "Recusar" era um link cinza sublinhado ao lado do
-                        // "Confirmada" e ninguém achava (relato do Matheus ·
-                        // 13/08/2026). Virou botão de verdade, na linha do
-                        // status: quem não pode ir precisa avisar a coordenação,
-                        // e avisar tarde custa a vaga do domingo.
-                        <View style={styles.escalaAcoesConfirmada}>
-                          <View style={styles.confirmado}>
-                            <Ionicons name="checkmark-circle" size={18} color={colors.success} />
-                            <Text style={styles.confirmadoTxt}>{t("Confirmada")}</Text>
-                          </View>
-                          <Pressable
-                            onPress={() => setRecusaId(e.id)}
-                            hitSlop={8}
-                            disabled={recusandoId === e.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={t("Recusar")}
-                            style={({ pressed }) => [styles.recusarBtn, pressed && { opacity: 0.6 }]}
-                          >
-                            <Ionicons name="close-circle-outline" size={15} color={colors.danger} />
-                            <Text style={styles.recusarTxt}>{t("Recusar")}</Text>
-                          </Pressable>
-                        </View>
-                      ) : e.confirmation_status === "declined" ? (
-                        <Pressable style={styles.recusadaTag} onPress={() => confirmar(e.id)} disabled={confirmandoId === e.id}>
-                          <Ionicons name="close-circle" size={18} color={colors.danger} />
-                          <Text style={styles.recusadaTxt}>{confirmandoId === e.id ? "..." : t("Recusada")}</Text>
-                        </Pressable>
-                      ) : (
-                        <View style={styles.escalaAcoes}>
-                          <Pressable
-                            style={({ pressed }) => [styles.recusarBtn, styles.acaoLarga, pressed && { opacity: 0.6 }]}
-                            onPress={() => setRecusaId(e.id)}
-                            disabled={recusandoId === e.id}
-                            accessibilityRole="button"
-                          >
-                            <Ionicons name="close-circle-outline" size={15} color={colors.danger} />
-                            <Text style={styles.recusarTxt}>{t("Recusar")}</Text>
-                          </Pressable>
-                          <Pressable
-                            style={[styles.confirmarBtn, styles.acaoLarga]}
-                            onPress={() => confirmar(e.id)}
-                            disabled={confirmandoId === e.id}
-                            accessibilityRole="button"
-                          >
-                            <Text style={styles.confirmarTxt}>{confirmandoId === e.id ? "..." : t("Confirmar")}</Text>
-                          </Pressable>
-                        </View>
-                      )}
+                pendentesLista.length > 0 && (
+                  <View style={styles.pendentesTopo}>
+                    <Text style={styles.subTitulo}>
+                      {`${t(pendentesLista.length === 1 ? "Aguarda você" : "Aguardam você")} (${pendentesLista.length})`}
+                    </Text>
+                    {pendentesLista.map(renderEscala)}
+                  </View>
+                )
+              )}
+
+              <View style={styles.abasRow} accessibilityRole="tablist">
+                {([
+                  ["escalas", t("Escalas")],
+                  ["disp", t("Disponibilidade")],
+                  ["times", t("Meus times")],
+                ] as const).map(([k, rotulo]) => (
+                  <Pressable
+                    key={k}
+                    onPress={() => setAbaServir(k)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: abaServir === k }}
+                    style={[styles.aba, abaServir === k && styles.abaAtiva]}
+                  >
+                    <Text style={[styles.abaTxt, abaServir === k && styles.abaTxtAtiva]} numberOfLines={1}>{rotulo}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {abaServir === "escalas" && (
+                <>
+                  {carregandoEscalas ? null : escalas.length === 0 ? (
+                    <View style={styles.emptyCard}>
+                      <Ionicons name="calendar-outline" size={28} color={colors.textMuted} />
+                      <Text style={styles.muted}>{t("Você não tem escalas futuras no momento.")}</Text>
                     </View>
-                  );
-                })
+                  ) : (
+                    escalasOutras.map(renderEscala)
+                  )}
+                    {historico.length > 0 && (
+                      <SecaoRecolhivel titulo={t("Histórico de check-in")} resumo={String(historico.length)}>
+                        {historico.map((h) => {
+                          const det = [h.servico, h.data ? fmtDataIso(h.data) : null].filter(Boolean).join(" · ");
+                          return (
+                            <View key={h.id} style={styles.escala}>
+                              <View style={styles.escalaInfo}>
+                                <Text style={styles.escalaMin}>{h.servico ?? t("Culto")}</Text>
+                                {!!det && <Text style={styles.escalaMeta}>{det}</Text>}
+                              </View>
+                              <View style={styles.confirmado}>
+                                <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+                                <Text style={styles.confirmadoTxt}>{t("Presente")}</Text>
+                              </View>
+                            </View>
+                          );
+                        })}
+                      </SecaoRecolhivel>
+                    )}
+                </>
               )}
-              </SecaoRecolhivel>
 
-              {/* Ordem pedida pelo Marcos (09/11/2026): "Quando posso servir" (semanas)
-                  → "Meus times" (cultos por time + sair) → datas bloqueadas, que sem
-                  nenhuma data viram só um botão. É DISPONIBILIDADE: fora do que a
-                  pessoa marcou o automático não escala. `undefined` = servidor antigo. */}
-              {volProfileId && me?.rodizio_semanas !== undefined && (
-                <MinhaDisponibilidade semanasIniciais={me.rodizio_semanas} />
+              {/* ⚠️ `undefined` = servidor antigo (sem rodizio_semanas): não mostra. */}
+              {abaServir === "disp" && (
+                <>
+                  {volProfileId && me?.rodizio_semanas !== undefined && (
+                    <MinhaDisponibilidade semanasIniciais={me.rodizio_semanas} />
+                  )}
+                  {volProfileId && <Disponibilidade volProfileId={volProfileId} />}
+                </>
               )}
-              {volProfileId && <MeusTimes />}
-              {volProfileId && <Disponibilidade volProfileId={volProfileId} />}
-
-              {historico.length > 0 && (
-                <SecaoRecolhivel titulo={t("Histórico de check-in")} resumo={String(historico.length)}>
-                  {historico.map((h) => {
-                    const det = [h.servico, h.data ? fmtDataIso(h.data) : null].filter(Boolean).join(" · ");
-                    return (
-                      <View key={h.id} style={styles.escala}>
-                        <View style={styles.escalaInfo}>
-                          <Text style={styles.escalaMin}>{h.servico ?? t("Culto")}</Text>
-                          {!!det && <Text style={styles.escalaMeta}>{det}</Text>}
-                        </View>
-                        <View style={styles.confirmado}>
-                          <Ionicons name="checkmark-circle" size={18} color={colors.success} />
-                          <Text style={styles.confirmadoTxt}>{t("Presente")}</Text>
-                        </View>
-                      </View>
-                    );
-                  })}
-                </SecaoRecolhivel>
-              )}
+              {abaServir === "times" && volProfileId && <MeusTimes />}
             </View>
           ) : enviado ? (
             <View style={styles.emptyCard}>
@@ -810,6 +837,13 @@ const makeStyles = (colors: Palette) =>
       alignItems: "center",
       marginBottom: spacing.md,
     },
+    pendentesTopo: { gap: spacing.sm, marginBottom: spacing.sm },
+    subTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
+    abasRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: spacing.sm },
+    aba: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
+    abaAtiva: { borderBottomColor: colors.primary },
+    abaTxt: { color: colors.textMuted, fontSize: font.size.sm, fontWeight: "600" },
+    abaTxtAtiva: { color: colors.text, fontWeight: "800" },
     supervisorTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
     supervisorTxt: { color: colors.textMuted, fontSize: font.size.sm, lineHeight: 18 },
     statusTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800", marginBottom: 4 },
