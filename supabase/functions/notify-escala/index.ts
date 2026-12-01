@@ -2,6 +2,8 @@
 // Trigger SQL chama esta function com o NEW row de vol_schedules.
 // Resolve volunteer_id -> vol_profiles -> auth_user_id, e dispara
 // push + grava em app_notificacoes via helper compartilhado.
+// ⚠️ É o ÚNICO push de "você foi escalado" (01/12/2026): a rota do ERP que
+// escala pelo app mandava um segundo push igual e foi tirada.
 import { notificar, makeAdmin } from "../_shared/notify.ts";
 import { rejeitarSeNaoAutorizado } from "../_shared/segredo.ts";
 
@@ -43,7 +45,13 @@ Deno.serve(async (req) => {
       if (svc) {
         cultoNome = (svc.name as string) ?? (svc.service_type_name as string) ?? cultoNome;
         if (svc.scheduled_at) {
-          dataTxt = new Date(svc.scheduled_at as string).toLocaleDateString("pt-BR");
+          const quando = new Date(svc.scheduled_at as string);
+          // Culto que já passou não gera push (01/12/2026: 34 pushes de culto passado em 30 dias).
+          if (quando.getTime() < Date.now()) return new Response("culto passado", { status: 200 });
+          // Dia e hora em Brasília (o Deno roda em UTC: 21h no Rio já era o dia seguinte).
+          dataTxt = quando.toLocaleString("pt-BR", {
+            timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+          });
         }
       }
     }
