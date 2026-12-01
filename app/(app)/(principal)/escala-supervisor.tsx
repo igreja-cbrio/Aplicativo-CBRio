@@ -532,7 +532,8 @@ export default function EscalaSupervisorScreen() {
     // comparação faria o resumo contar 0 confirmados. Só o rótulo é traduzível.
     s === "confirmed" ? { cor: colors.success, label: t("confirmado") }
     : s === "declined" ? { cor: colors.danger, label: t("recusou") }
-    : { cor: colors.textMuted, label: t("pendente") };
+    // Pendente em AMARELO (01/12/2026 · Marcos): cinza parecia confirmado.
+    : { cor: colors.warning, label: t("pendente") };
 
   const rotuloVaga = (n: number) => `${n} ${n === 1 ? t("vaga em aberto") : t("vagas em aberto")}`;
 

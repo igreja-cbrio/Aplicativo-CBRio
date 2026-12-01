@@ -8,6 +8,10 @@ export type MinhaEscala = {
   confirmation_status: string | null;
   data: string | null;        // ISO date
   culto: string | null;
+  /** "dd/mm/aaaa HH:MM" em Brasília, já com a hora da celebração (01/12/2026). */
+  quando?: string | null;
+  /** false = culto sem liturgia (CBKIDS): o botão "Liturgia" não aparece. */
+  tem_liturgia?: boolean;
 };
 
 /**
