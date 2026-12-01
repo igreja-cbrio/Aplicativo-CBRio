@@ -2,13 +2,13 @@ import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Linking,
   Pressable,
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonCard, SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -93,7 +93,10 @@ export default function VideosScreen() {
         )}
 
         {!d ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <View style={{ gap: 18 }}>
+            <SkeletonCard height={140} />
+            <SkeletonLista itens={3} alturaItem={96} />
+          </View>
         ) : (
           <>
             {/* Séries (carrossel horizontal) */}

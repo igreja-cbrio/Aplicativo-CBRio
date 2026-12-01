@@ -3,13 +3,13 @@ import { ValorHeader } from "@/components/ui/ValorHeader";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Linking,
   Pressable,
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -260,7 +260,7 @@ export default function MeuGrupoScreen() {
             <Button title={t("Tentar de novo")} onPress={() => carregar()} />
           </View>
         ) : grupos === null ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <SkeletonLista itens={2} alturaItem={110} style={{ marginTop: spacing.md }} />
         ) : grupos.length === 0 ? (
           <View style={styles.center}>
             <Ionicons name="people-outline" size={32} color={colors.textMuted} />

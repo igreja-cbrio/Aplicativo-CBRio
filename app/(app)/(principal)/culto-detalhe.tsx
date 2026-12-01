@@ -3,12 +3,12 @@ import { ValorHeader } from "@/components/ui/ValorHeader";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Linking,
   Pressable,
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
@@ -81,7 +81,12 @@ export default function CultoDetalheScreen() {
         <ValorHeader rotulo={t("Culto")} />
 
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+          <View style={{ marginTop: spacing.xl, gap: 14 }}>
+            <SkeletonCard height={120} />
+            <SkeletonText width="55%" />
+            <SkeletonCard height={90} />
+            <SkeletonCard height={90} />
+          </View>
         ) : !culto ? (
           <Text style={styles.muted}>{t("Culto não encontrado.")}</Text>
         ) : (
