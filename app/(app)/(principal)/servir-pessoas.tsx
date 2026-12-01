@@ -460,6 +460,16 @@ export default function ServirPessoasScreen() {
                   </View>
                 ))}
 
+                {/* Líder da área (01/12/2026): só funcionário e só pelo ERP. Aqui só aparece. */}
+                {(det.lider_areas?.length ?? 0) > 0 && (
+                  <View style={[styles.liderBox, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
+                    <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
+                    <Text style={[styles.pequeno, { color: colors.text, flex: 1 }]}>
+                      {t("Líder da área")} · {det.lider_areas!.join(", ")} · {t("definido no sistema")}
+                    </Text>
+                  </View>
+                )}
+
                 {/* Supervisor de culto (só admin; a rota ainda se chama editor-culto): monta a escala de TODOS os times daquele culto. */}
                 {det.pode_editor_culto && det.opcoes_culto && (
                   <>

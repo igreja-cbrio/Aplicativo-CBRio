@@ -540,6 +540,8 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Domingo manhã": { en: "Sunday morning", es: "Domingo por la mañana" },
   "Domingo noite": { en: "Sunday evening", es: "Domingo por la noche" },
   "Supervisor do time": { en: "Team supervisor", es: "Supervisor del equipo" },
+  "Líder da área": { en: "Area leader", es: "Líder del área" },
+  "definido no sistema": { en: "set in the system", es: "definido en el sistema" },
   "Supervisor de culto": { en: "Service supervisor", es: "Supervisor de culto" },
   "Enviada ao ministério": { en: "Sent to the ministry", es: "Enviada al ministerio" },
   "Erro ao gerar o convite": { en: "Could not create the invite", es: "Error al generar la invitación" },
