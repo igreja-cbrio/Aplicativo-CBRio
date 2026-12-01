@@ -13,6 +13,7 @@ import { listarMarcacoesBiblia, registrarLeituraBiblia, removerMarcacoesBiblia, 
 import { subirUmNivel } from "@/lib/hierarquia";
 import { useMembro } from "@/lib/useMembro";
 import { useT } from "@/lib/i18n";
+import { trackEvento } from "@/lib/telemetria";
 import { useFonteLeitura } from "@/lib/useFonteLeitura";
 import { escalar } from "@/lib/fonteLeitura";
 import { FONTE_SERIF } from "@/lib/fonteSerif";
@@ -106,12 +107,20 @@ export default function Biblia() {
     if (capitulo) await abrirCapitulo(capitulo, livro, nova);
   }
   function conferirFim(rolagem: number) {
+    // ⚠️ Enquanto o próximo capítulo carrega, os versículos somem e o esqueleto
+    // cabe na tela: sem esta guarda o capítulo ANTERIOR (ainda no estado) era
+    // contado como lido mesmo pulado no meio (achado de 01/12/2026).
+    if (carregando) return;
     if (!livro || !capitulo || !versiculos.length || !membro?.membroId) return;
     const chave = livro.nome + " " + capitulo;
     if (contado.current === chave) return;
     if (!chegouAoFim({ rolagem, alturaVisivel: alturaVisivel.current, alturaConteudo: alturaConteudo.current, folgaFinal: rodape + 220 })) return;
     contado.current = chave;
-    registrarLeituraBiblia(membro.membroId, chave).catch(() => { contado.current = null; });
+    registrarLeituraBiblia(membro.membroId, chave).catch((e) => {
+      contado.current = null;
+      const err = e as { code?: unknown; message?: unknown } | null;
+      trackEvento("investir_registro_erro", { label: "biblia", reason: [err?.code, err?.message].filter((x) => typeof x === "string" && x).join(" ").slice(0, 160) || "erro" });
+    });
   }
   function alternar(numero: number) { setSelecionados(v => v.includes(numero) ? v.filter(x => x !== numero) : [...v, numero].sort((a, b) => a - b)); }
   const textoSelecionado = versiculos.filter(v => selecionados.includes(v.verse)).map(v => v.text.trim()).join(" ");
@@ -167,6 +176,9 @@ export default function Biblia() {
         }
       }}
       onScrollBeginDrag={() => { rolagemPendente.current = null; }}
+      // A rolagem por inércia pode parar no fim sem um último onScroll (throttle).
+      onMomentumScrollEnd={e => conferirFim(e.nativeEvent.contentOffset.y)}
+      onScrollEndDrag={e => conferirFim(e.nativeEvent.contentOffset.y)}
       onScroll={e => {
         const y = e.nativeEvent.contentOffset.y;
         conferirFim(y);

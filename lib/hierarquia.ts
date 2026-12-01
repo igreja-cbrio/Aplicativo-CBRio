@@ -168,6 +168,9 @@ const PAI: Record<string, string> = {
   "/next-turma": "/next",
   "/next-espera": "/next",
   "/videos": "/menu",
+  // Vídeo do YouTube tocado no app (01/12/2026 · Investir): pregação volta para
+  // Pregações; o Pense (origem=pense) volta para o Devocional (ver rotaPai).
+  "/video-youtube": "/videos",
   // Conteúdos (21/10/2026): catálogo → pasta → vídeo. A seta do vídeo sobe
   // pro CATÁLOGO (cd ..), mesmo quando se chegou por uma pasta — o mapa é
   // estático e o catálogo é o pai previsível.
@@ -200,6 +203,7 @@ export function rotaPai(rota: string, params: Record<string, unknown> = {}): str
   // perfil volta para o perfil, não para o Meu batismo.
   if (params.origem === "perfil" && limpa === "/batismo-fotos") return "/perfil";
   if (params.origem === "cuidados" && limpa === "/carta-transferencia") return "/cuidados";
+  if (params.origem === "pense" && limpa === "/video-youtube") return "/devocional-planos";
   return PAI[limpa] ?? "/";
 }
 

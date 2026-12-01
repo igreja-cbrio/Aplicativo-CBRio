@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  Linking,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -38,7 +37,8 @@ import {
   type CheckinDevocional,
 } from "@/lib/devocional";
 import { compartilharDevocional } from "@/lib/devocionalShare";
-import { mensagemDoErro, registrarConteudoVisto } from "@/lib/devocional";
+import { mensagemDoErro } from "@/lib/devocional";
+import { naoRepetir, registrarAtividade } from "@/lib/investir";
 import { useFonteLeitura } from "@/lib/useFonteLeitura";
 import { ControleFonte } from "@/components/devocional/ControleFonte";
 import { PassagemBiblica, TextoDevocional } from "@/components/devocional/TextoLeitura";
@@ -116,7 +116,8 @@ export default function DevocionalDiarioScreen() {
   function abrirPense() {
     if (!pense) return;
     trackEvento("pense_aberto", { entity_id: pense.video_id });
-    Linking.openURL(`https://www.youtube.com/watch?v=${pense.video_id}`);
+    // Toca DENTRO do app (01/12/2026): assistir conta em Investir.
+    router.navigate({ pathname: "/video-youtube", params: { id: pense.video_id, titulo: pense.titulo ?? "", origem: "pense" } });
   }
 
   async function compartilhar() {
@@ -296,7 +297,7 @@ export default function DevocionalDiarioScreen() {
               <View key={item.id} style={styles.cardDevocional}>
                 <Text style={styles.devTitulo}>{item.titulo}</Text>
                 {item.passagem && !item.passagem_texto && <Text style={styles.passagemRef}>{item.passagem}</Text>}
-                <VideoDevocional url={item.video_url} onFim={() => registrarConteudoVisto("Vídeo · " + (item.titulo ?? "devocional")).catch(() => undefined)} />
+                <VideoDevocional key={item.id} url={item.video_url} onAssistido={(ev) => registrarAtividade("video_devocional", item.id, ev).then(naoRepetir)} />
                 {/* Passagem em "papel" (estética da aba Bíblia) + texto em
                     parágrafos curtos, com o A−/A+ (24/09/2026). */}
                 {item.passagem_texto && (

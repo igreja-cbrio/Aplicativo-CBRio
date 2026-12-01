@@ -10,6 +10,7 @@ import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { trackEvento } from "@/lib/telemetria";
+import { naoRepetir, registrarAtividade } from "@/lib/investir";
 import type { ConteudoPasta, ConteudoVideo } from "@/lib/conteudos";
 import { carregarCatalogo } from "@/lib/conteudosApi";
 import { PlayerVimeo } from "@/components/conteudos/PlayerVimeo";
@@ -65,10 +66,14 @@ export default function ConteudoVideoScreen() {
           </View>
         ) : (
           <>
+            {/* `key`: a próxima parte da série reusa esta tela; sem remontar, o
+                tempo assistido de uma parte somaria na outra. */}
             <PlayerVimeo
+              key={video.id}
               vimeoId={video.vimeo_id}
               hash={video.vimeo_hash}
               onPlay={() => trackEvento("conteudo_assistido", { entity_id: video.vimeo_id })}
+              onAssistido={(ev) => registrarAtividade("conteudo_video", video.vimeo_id, ev).then(naoRepetir)}
             />
             <Text style={styles.videoTitulo}>{video.titulo}</Text>
             {pasta && idx >= 0 ? <Text style={styles.videoSub}>{t("Parte")} {idx + 1} {t("de")} {pasta.partes.length}</Text> : null}
