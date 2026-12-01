@@ -80,7 +80,7 @@ export function MeusTimes() {
     if (ocupado) return;
     const ok = await dlg.confirmar({
       titulo: t("Sair do time?"),
-      mensagem: t("Você deixa de ser escalado em {time}. Pra voltar, fale com a liderança do time.").replace("{time}", time.team_name),
+      mensagem: t("Você deixa de ser escalado em {time}. Pra voltar, fale com a supervisão do time.").replace("{time}", time.team_name),
       acao: t("Sair do time"),
       perigo: true,
     });

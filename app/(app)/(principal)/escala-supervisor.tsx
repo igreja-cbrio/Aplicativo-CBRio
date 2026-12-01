@@ -583,7 +583,7 @@ export default function EscalaSupervisorScreen() {
           <View style={[styles.avisoFora, { borderColor: colors.warning + "88", backgroundColor: colors.warning + "14" }]}>
             <Text style={[styles.pequeno, { color: colors.text }]}>
               {travado
-                ? `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Só admin ou editor do culto escala quem não é do time. Vincule a pessoa ao time em Pessoas do Servir e escale de novo.")}`
+                ? `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Só admin ou supervisor do culto escala quem não é do time. Vincule a pessoa ao time em Pessoas do Servir e escale de novo.")}`
                 : `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Escalar mesmo assim?")}`}
             </Text>
             <View style={styles.avisoBotoes}>
