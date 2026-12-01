@@ -558,6 +558,8 @@ export type AdminPessoaDetalhe = {
   /** Só admin: torna editor de culto (escala todos os times daquele culto). */
   pode_editor_culto?: boolean;
   editor_culto?: string[];
+  /** Líder da área inteira (só funcionário, dado no ERP · 01/12/2026). O app só mostra. */
+  lider_areas?: string[];
   /** `posicoes` = só as funções que a pessoa AINDA não tem no time; `todas_ocupadas` = já tem todas.
    *  `lideranca` = chaves de culto em que ela lidera o time (["todos"] ou avulsos). */
   times: { id: string; name: string; area: string | null; posicoes: { id: string; name: string }[]; todas_ocupadas?: boolean; lider?: boolean; lideranca?: string[] }[];
