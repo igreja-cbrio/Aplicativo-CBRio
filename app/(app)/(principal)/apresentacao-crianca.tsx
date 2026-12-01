@@ -18,7 +18,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useAuth } from '@/contexts/AuthContext';
 import { FilhosInscricao, useFilhosInscricao } from '@/components/kids/FilhosInscricao';
 import { detalheFilhoInscricao, nascimentoBR, type FilhoDetalhe } from '@/lib/kidsFilhosInscricao';
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { Stack, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -255,7 +256,12 @@ function ApresentacaoCriancaForm() {
           </View>
 
           {carregando ? (
-            <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+            <View style={{ gap: 14, marginTop: 24 }}>
+            <SkeletonText width="50%" height={18} />
+            <SkeletonCard height={52} />
+            <SkeletonCard height={52} />
+            <SkeletonCard height={90} />
+          </View>
           ) : pronto ? (
             <View style={styles.ok}>
               <Ionicons name="checkmark-circle" size={44} color={colors.success} />

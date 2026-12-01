@@ -1,7 +1,8 @@
 import { FlatList } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -53,7 +54,7 @@ export default function AnotacoesScreen() {
       </View>
 
       {estado === "loading" ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+        <SkeletonLista itens={4} alturaItem={72} style={{ marginTop: 24 }} />
       ) : estado === "erro" ? (
         <ErrorState onRetry={carregar} />
       ) : itens.length === 0 ? (

@@ -2,7 +2,6 @@ import { Modal, ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -10,6 +9,7 @@ import {
   Switch,
   View,
 } from "react-native";
+import { SkeletonLista, SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -368,7 +368,7 @@ export default function GrupoVisitaScreen() {
         ) : null}
 
         {roster === null && !erro ? (
-          <ActivityIndicator color={colors.brandMid} style={{ marginTop: spacing.xl }} />
+          <SkeletonLista itens={3} alturaItem={72} style={{ marginTop: 24 }} />
         ) : roster === null ? null : aba === "encontros" ? (
           <>
             {encontros === null ? (
@@ -609,7 +609,7 @@ export default function GrupoVisitaScreen() {
         <Pressable style={styles.modalFundo} onPress={() => { setDetalhe(null); setDetalheErro(null); }}>
           <Pressable style={styles.modalCartao} onPress={() => {}}>
             {carregandoDetalhe && !detalhe ? (
-              <ActivityIndicator color={colors.brandMid} style={{ paddingVertical: spacing.xl }} />
+              <View style={{ gap: 10, paddingVertical: 24 }}><SkeletonText width="70%" /><SkeletonText width="50%" /><SkeletonText width="85%" /></View>
             ) : detalhe ? (
               <>
                 <View style={styles.modalTopo}>

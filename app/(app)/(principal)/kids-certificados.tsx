@@ -6,6 +6,7 @@ import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -113,7 +114,7 @@ export default function KidsCertificadosScreen() {
         </View>
 
         {carregando ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <SkeletonLista itens={3} alturaItem={96} style={{ marginTop: 16 }} />
         ) : erro === "sem_cadastro" ? (
           <Text style={styles.vazio}>{t("Confirme seu cadastro no app para ver os certificados das suas crianças.")}</Text>
         ) : erro && !lista ? (

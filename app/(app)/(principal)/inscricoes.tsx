@@ -2,6 +2,7 @@ import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
+import { SkeletonText } from "@/components/anim/Skeleton";
 import { Stack, useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Icone, ICONE_SERVIR, type NomeIcone } from "@/components/ui/Icone";
@@ -183,7 +184,7 @@ export default function InscricoesScreen() {
           </Pressable>)}
         </View>
         {outraPessoa ? <Text style={styles.rowDesc}>{t("Escolha a inscrição e preencha os dados de quem vai participar, como seu filho. Seu cadastro permanece igual.")}</Text> : null}
-        {outraPessoa && carregandoPortas ? <Text style={styles.rowDesc}>{t("Carregando formulários...")}</Text> : null}
+        {outraPessoa && carregandoPortas ? <SkeletonText width="65%" /> : null}
         {outraPessoa && (erroPortas || erroDestino) ? <View style={styles.vazioCard}>
           <Text style={styles.vazioTxt}>{t("Não foi possível abrir o formulário. Tente carregar novamente.")}</Text>
           <Pressable accessibilityRole="button" onPress={carregarPortas} style={styles.segBtn}>

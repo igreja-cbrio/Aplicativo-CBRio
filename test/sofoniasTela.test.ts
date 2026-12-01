@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ slug: 'quarta-com-deus', navigate: vi.fn() }));
 vi.mock('react-native', () => ({ ActivityIndicator: 'Spinner', Alert: { alert: vi.fn() }, Pressable: 'Pressable', View: 'View', StyleSheet: { create: (s: unknown) => s } }));
+vi.mock('@/components/anim/Skeleton',()=>({Skeleton:'Skeleton',SkeletonText:'SkeletonText',SkeletonCard:'SkeletonCard',SkeletonLista:'SkeletonLista'}));
 vi.mock('@/components/navigation/DockContent', () => ({ ScrollView: 'ScrollView' }));
 vi.mock('@/components/ui/Typography', () => ({ Text: 'Text' }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));

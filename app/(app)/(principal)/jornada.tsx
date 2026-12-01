@@ -1,7 +1,8 @@
 import { Modal, ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { SkeletonCard, SkeletonLista, SkeletonText } from "@/components/anim/Skeleton";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -173,7 +174,11 @@ export default function JornadaScreen() {
         </View>
 
         {estado === "loading" ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+          <View style={{ marginTop: spacing.xl, gap: 14 }}>
+            <SkeletonText width="70%" />
+            <SkeletonCard height={74} />
+            <SkeletonLista itens={4} alturaItem={64} />
+          </View>
         ) : estado === "erro" ? (
           <ErrorState onRetry={carregar} />
         ) : !membro?.membroId ? (

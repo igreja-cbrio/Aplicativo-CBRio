@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Alert,
 } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -165,7 +166,10 @@ export default function ComprovanteDoacoes() {
         </View>
 
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 32 }} />
+          <View style={{ gap: 14, marginTop: 32 }}>
+            <SkeletonText width="60%" height={18} />
+            <SkeletonCard height={110} />
+          </View>
         ) : itens.length === 0 ? (
           <View style={styles.vazio}>
             <Ionicons name="receipt-outline" size={28} color={colors.textMuted} />

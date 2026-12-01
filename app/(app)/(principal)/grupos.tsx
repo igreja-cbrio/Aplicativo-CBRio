@@ -14,6 +14,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useColors } from "@/contexts/ThemeContext";
+import { Skeleton, SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { GruposMapa } from "@/components/ui/GruposMapa";
 import { useMembro } from "@/lib/useMembro";
 import { supabase } from "@/lib/supabase";
@@ -412,7 +413,31 @@ export function BuscadorGrupos({ embutido = false }: { embutido?: boolean }) {
       </View>
 
       {loading ? (
-        <Text style={styles.muted}>{t("Carregando…")}</Text>
+        <View style={{ gap: spacing.md }}>
+          <SkeletonCard height={64} />
+          {[0, 1, 2].map((i) => (
+            <View
+              key={i}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.md,
+                backgroundColor: colors.surface,
+                borderRadius: radius.lg,
+                borderWidth: 1,
+                borderColor: colors.glassBorder,
+                padding: spacing.lg,
+              }}
+            >
+              <Skeleton width={44} height={44} borderRadius={radius.md} cor={colors.background} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <SkeletonText width="55%" cor={colors.background} />
+                <SkeletonText width="75%" height={12} cor={colors.background} />
+                <SkeletonText width="40%" height={12} cor={colors.background} />
+              </View>
+            </View>
+          ))}
+        </View>
       ) : falhou ? (
         <ErrorState onRetry={carregar} />
       ) : view === "mapa" ? (

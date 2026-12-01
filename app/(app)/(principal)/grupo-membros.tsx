@@ -55,6 +55,7 @@ import {
   ActivityIndicator, Alert, Linking, Platform,
   Pressable, RefreshControl, Share, StyleSheet, View,
 } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -738,7 +739,7 @@ export default function GrupoMembrosScreen() {
       </View>
 
       {data === null ? (
-        <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>
+        <SkeletonLista itens={4} alturaItem={64} style={{ marginTop: 16 }} />
       ) : (
         <ScrollView
           keyboardShouldPersistTaps="handled"

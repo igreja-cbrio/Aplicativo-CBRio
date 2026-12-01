@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ params: { comunicado_id: 'teste:1', abrir_inscricao: '1' } as Record<string, string>, uid: 'pessoal', estados: new Set<(estado: string) => void>(), get: vi.fn(), replace: vi.fn(), setParams: vi.fn(), open: vi.fn(), avisar: vi.fn() }));
 vi.mock('react-native', () => ({ AppState: { currentState: 'active', addEventListener: (_tipo: string, fn: (estado: string) => void) => { h.estados.add(fn); return { remove: () => h.estados.delete(fn) }; } }, ActivityIndicator: 'Loading', Image: 'Image', Pressable: 'Button', RefreshControl: 'Refresh', View: 'View', Linking: { openURL: h.open }, StyleSheet: { create: (s: any) => s } }));
+vi.mock('@/components/anim/Skeleton',()=>({Skeleton:'Skeleton',SkeletonText:'SkeletonText',SkeletonCard:'SkeletonCard',SkeletonLista:'SkeletonLista'}));
 vi.mock('../components/navigation/DockContent', () => ({ ScrollView: 'Scroll' }));
 vi.mock('../components/ui/Typography', () => ({ Text: 'Text' }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'Safe' }));

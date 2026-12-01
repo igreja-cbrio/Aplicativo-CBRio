@@ -1,7 +1,8 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text, TextInput } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -158,7 +159,7 @@ export default function Mural() {
         </View>
       </View>}
 
-      {carregando || !filtro ? <ActivityIndicator color={c.primary} style={{ marginTop: 20 }} /> :
+      {carregando || !filtro ? <SkeletonLista itens={3} alturaItem={84} style={{ marginTop: 20 }} /> :
         posts.length === 0 ? <Text style={s.vazio}>{t(VAZIO[filtro])}</Text> :
         posts.map(p => {
           const textoBiblico = p.texto_biblico || textosBuscados[p.id];

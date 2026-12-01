@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { beforeEach, afterEach, it, expect, vi } from 'vitest';
 const m=vi.hoisted(()=>({get:vi.fn(),post:vi.fn(),detalhe:vi.fn(),user:'pai',t:(s:string)=>s}));
 vi.mock('react-native',()=>({View:'View',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',StyleSheet:{create:(s:any)=>s}}));
+vi.mock('@/components/anim/Skeleton',()=>({Skeleton:'Skeleton',SkeletonText:'SkeletonText',SkeletonCard:'SkeletonCard',SkeletonLista:'SkeletonLista'}));
 vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:m.user}})}));
 vi.mock('@/contexts/ThemeContext',()=>({useColors:()=>({surface:'white',border:'gray',text:'black'})}));
 vi.mock('@/lib/i18n',()=>({useT:()=>m.t}));

@@ -27,7 +27,6 @@ import { Text } from "@/components/ui/Typography";
 // ============================================================================
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   StyleSheet,
@@ -46,6 +45,7 @@ import { faltaNaFicha, podeInscrever } from "@/lib/ficha";
 import { extrasFaltando, montarPayloadInscricao } from "@/lib/inscricaoPayload";
 import { respostasParaExibir } from "@/lib/respostasInscricao";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { useMembro } from "@/lib/useMembro";
 import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
@@ -277,7 +277,12 @@ export default function EventoScreen() {
       <SafeAreaView style={styles.safe} edges={["left", "right"]}>
         <Stack.Screen options={{ headerShown: false }} />
         {cabecalho}
-        <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.primary} />
+        <View style={{ padding: spacing.lg, gap: spacing.md }}>
+          <SkeletonCard height={170} borderRadius={20} />
+          <SkeletonText width="60%" height={20} />
+          <SkeletonCard height={90} />
+          <SkeletonCard height={90} />
+        </View>
       </SafeAreaView>
     );
   }

@@ -11,6 +11,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { Ionicons } from "@expo/vector-icons";
 import { Icone, ICONE_SERVIR } from "@/components/ui/Icone";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -27,6 +28,15 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useVoluntariadoSync } from "@/lib/useVoluntariadoSync";
 import { estadoVoluntariado, volEncerrado } from "@/lib/volStatus";
 import { type MinhaEscala } from "@/lib/escalas";
+import { Disponibilidade } from "@/components/voluntariado/Disponibilidade";
+import { MinhaDisponibilidade } from "@/components/voluntariado/MinhaDisponibilidade";
+import { MeusTimes } from "@/components/voluntariado/MeusTimes";
+import { isValidCPF, maskCPF, onlyDigits } from "@/lib/validators";
+import { useT } from "@/lib/i18n";
+import { font, radius, spacing, type Palette } from "@/constants/theme";
+import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
+import { SecaoRecolhivel } from "@/components/ui/SecaoRecolhivel";
+import { resumoEscalas } from "@/lib/resumoEscalas";
 
 type EscalaApi = {
   id: string;
@@ -38,15 +48,6 @@ type EscalaApi = {
 };
 type CheckinHist = { id: string; checked_in_at: string | null; servico: string | null; data: string | null };
 type EscalasResp = { escalas: EscalaApi[]; historico: CheckinHist[]; vol_profile_id: string | null };
-import { Disponibilidade } from "@/components/voluntariado/Disponibilidade";
-import { MinhaDisponibilidade } from "@/components/voluntariado/MinhaDisponibilidade";
-import { MeusTimes } from "@/components/voluntariado/MeusTimes";
-import { isValidCPF, maskCPF, onlyDigits } from "@/lib/validators";
-import { useT } from "@/lib/i18n";
-import { font, radius, spacing, type Palette } from "@/constants/theme";
-import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
-import { SecaoRecolhivel } from "@/components/ui/SecaoRecolhivel";
-import { resumoEscalas } from "@/lib/resumoEscalas";
 
 const MAX_AREAS = 2;
 
@@ -435,7 +436,7 @@ export default function VoluntariadoScreen() {
                 destaque={resumoEsc.pendentes > 0}
               >
               {carregandoEscalas ? (
-                <Text style={styles.muted}>{t("Carregando…")}</Text>
+                <SkeletonLista itens={2} alturaItem={56} />
               ) : escalas.length === 0 ? (
                 <View style={styles.emptyCard}>
                   <Ionicons name="calendar-outline" size={28} color={colors.textMuted} />

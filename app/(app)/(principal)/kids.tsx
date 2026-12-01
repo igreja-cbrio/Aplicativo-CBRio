@@ -3,7 +3,6 @@ import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   View,
@@ -15,6 +14,7 @@ import QRCode from "react-native-qrcode-svg";
 import { Button } from "@/components/ui/Button";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { apiGet, apiPost } from "@/lib/api";
@@ -196,9 +196,7 @@ export default function KidsScreen() {
           ))}
 
         {carregando ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={colors.brandMid} />
-          </View>
+          <SkeletonLista itens={3} alturaItem={84} style={{ marginTop: spacing.md }} />
         ) : erro ? (
           <GlassCard style={styles.card}>
             <Text style={styles.cardText}>{erro}</Text>

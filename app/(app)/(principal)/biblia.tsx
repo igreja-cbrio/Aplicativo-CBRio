@@ -1,9 +1,8 @@
-import { useContext } from "react";
-import { DockInsetContext } from "@/components/navigation/DockContent";
-import { Modal, ScrollView } from "@/components/navigation/DockContent";
+import { useContext , useEffect, useMemo, useRef, useState } from "react";
+import { DockInsetContext , Modal, ScrollView } from "@/components/navigation/DockContent";
 import { Text, TextInput } from "@/components/ui/Typography";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Stack, router } from "expo-router";
@@ -176,7 +175,16 @@ export default function Biblia() {
       contentContainerStyle={[styles.content, Boolean(capitulo) && [styles.readerContent, { paddingBottom: rodape + 220 }]]} showsVerticalScrollIndicator={!capitulo}>
       {!livro && !restaurando && <BookList busca={busca} setBusca={setBusca} livros={livrosFiltrados} abrir={setLivro} ultima={ultima} continuar={() => ultima && abrirCapitulo(ultima.numero, ultima.livro)} s={styles} c={colors} t={t} />}
       {livro && !capitulo && <><Text style={styles.eyebrow}>{t("CAPÍTULOS")}</Text><Text style={styles.title}>{livro.nome}</Text><View style={styles.chapters}>{Array.from({ length: livro.capitulos }, (_, i) => <Pressable key={i + 1} style={styles.chapter} onPress={() => abrirCapitulo(i + 1)}><Text style={styles.chapterText}>{i + 1}</Text></Pressable>)}</View></>}
-      {carregando && <ActivityIndicator color={colors.primary} size="large" />}
+      {carregando && (
+        <View style={{ gap: 12, marginTop: 16 }}>
+          <SkeletonText width="25%" height={30} />
+          <SkeletonText width="100%" />
+          <SkeletonText width="96%" />
+          <SkeletonText width="88%" />
+          <SkeletonText width="100%" />
+          <SkeletonText width="72%" />
+        </View>
+      )}
       {capitulo && !carregando && <View style={styles.reading}><Text style={styles.chapterNumber}>{capitulo}</Text>{versiculos.map(v => {
         const ativo = selecionados.includes(v.verse);
         const marcada = CORES.find(x => x.nome === marcacoes[v.verse])?.cor;

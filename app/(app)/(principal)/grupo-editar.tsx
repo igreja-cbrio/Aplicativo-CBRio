@@ -16,6 +16,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { useAdminGrupo } from "@/lib/useAdminGrupo";
 import { supabase } from "@/lib/supabase";
 import { editarGrupo, enviarCapaGrupo, removerCapaGrupo } from "@/lib/api";
@@ -212,7 +213,13 @@ export default function GrupoEditarScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={["left", "right"]}>
         <Stack.Screen options={{ headerShown: false }} />
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+        <View style={{ padding: spacing.lg, gap: spacing.md }}>
+          <SkeletonCard height={140} borderRadius={20} />
+          <SkeletonText width="40%" height={18} />
+          <SkeletonCard height={52} borderRadius={12} />
+          <SkeletonCard height={52} borderRadius={12} />
+          <SkeletonCard height={100} borderRadius={12} />
+        </View>
       </SafeAreaView>
     );
   }

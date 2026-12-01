@@ -2,7 +2,6 @@ import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator,
   Linking,
   Image,
   Pressable,
@@ -10,6 +9,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/contexts/ThemeContext";
@@ -118,7 +118,7 @@ export function ListaAvisos({ comunicado_id, abrir_inscricao, topo }: { comunica
       >
         {topo}
         {carregando ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <SkeletonLista itens={3} alturaItem={76} style={{ marginTop: 16 }} />
         ) : itens.length === 0 && falhou ? (
           <ErrorState onRetry={() => { setCarregando(true); carregar(); }} />
         ) : itens.length === 0 ? (

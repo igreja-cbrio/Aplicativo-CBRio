@@ -2,6 +2,7 @@ import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
@@ -156,7 +157,7 @@ export default function PlanoScreen() {
       <Text style={s.headerTitle} numberOfLines={1}>{t("Plano de leitura")}</Text>
       <View style={s.back} />
     </View>
-    {loading ? <ActivityIndicator color={c.primary} style={{ marginTop: 40 }} />
+    {loading ? <View style={{ gap: 12, marginTop: 40 }}><SkeletonText width="55%" height={20} /><SkeletonText width="100%" /><SkeletonText width="92%" /><SkeletonCard height={120} /></View>
       : falhou ? <ErrorState onRetry={load} />
       : !plano ? <View style={s.vazio}><Ionicons name="book-outline" size={32} color={c.textMuted} /><Text style={s.vazioTxt}>{t("Plano não encontrado.")}</Text></View>
       : <ScrollView contentContainerStyle={s.content}>

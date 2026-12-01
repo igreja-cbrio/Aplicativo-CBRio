@@ -1,7 +1,8 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -54,7 +55,7 @@ export default function ConteudoPastaScreen() {
         {sumiu ? (
           <Text style={styles.vazio}>{t("Este conteúdo não está mais disponível.")}</Text>
         ) : !pasta ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <SkeletonLista itens={3} alturaItem={110} style={{ marginTop: 16 }} />
         ) : (
           <>
             {pasta.capa_url && <Image source={{ uri: pasta.capa_url }} style={styles.capa} />}

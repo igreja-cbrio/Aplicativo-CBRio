@@ -15,6 +15,7 @@ import { Text, TextInput } from "@/components/ui/Typography";
 // sem recorte · 24/09). O LÍDER vê e mexe só nos times que lidera; a trava é o servidor (403).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Image, Linking, Pressable, Share, StyleSheet, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import * as Clipboard from "expo-clipboard";
 import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
@@ -32,11 +33,11 @@ import {
   type AdminPessoa, type AdminPessoaDetalhe, type AdminVinculo,
 } from "@/lib/api";
 
+import { alternar, normalizarSemanas, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
+
 function iniciais(nome: string): string {
   return (nome || "").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? "").join("");
 }
-
-import { alternar, normalizarSemanas, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
 
 // Etapas da fila de inscrição do voluntariado (vocabulário do ERP).
 const ETAPA_INSCRICAO: Record<string, string> = {
@@ -333,7 +334,7 @@ export default function ServirPessoasScreen() {
             </View>
 
             {!det && !detErro ? (
-              <View style={styles.center}><ActivityIndicator color={colors.primary} /></View>
+              <SkeletonLista itens={3} alturaItem={84} style={{ marginTop: 16 }} />
             ) : detErro ? (
               <Pressable style={styles.center} onPress={() => aberta && carregarDet(aberta.id)} accessibilityRole="button">
                 <Text style={[styles.muted, { textAlign: "center" }]}>{detErro}</Text>

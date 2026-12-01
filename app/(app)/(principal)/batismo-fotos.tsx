@@ -38,6 +38,7 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/contexts/ThemeContext";
+import { Skeleton } from "@/components/anim/Skeleton";
 import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
@@ -899,6 +900,21 @@ export default function BatismoFotosScreen() {
   const voltarAoBatismo = () => router.navigate("/batismo");
 
   /** Tudo o que não é a grade: um ScrollView com o cabeçalho e o estado. */
+  // Grade de fotos 3x3 conhecida: skeleton espelha as células quadradas.
+  function GradeSkeleton() {
+    return (
+      <View style={{ gap: VAO, marginTop: spacing.xl }}>
+        {[0, 1, 2].map((linha) => (
+          <View key={linha} style={{ flexDirection: "row", gap: VAO }}>
+            {[0, 1, 2].map((col) => (
+              <Skeleton key={col} width="32.5%" height={118} borderRadius={8} />
+            ))}
+          </View>
+        ))}
+      </View>
+    );
+  }
+
   function corpoSemGrade(conteudo: React.ReactNode) {
     return (
       <ScrollView
@@ -913,7 +929,7 @@ export default function BatismoFotosScreen() {
 
   let corpo: React.ReactNode;
   if (tela.tipo === "carregando") {
-    corpo = corpoSemGrade(<ActivityIndicator color={colors.brandMid} style={{ marginTop: spacing.xl }} />);
+    corpo = corpoSemGrade(<GradeSkeleton />);
   } else if (tela.tipo === "erro") {
     corpo = corpoSemGrade(
       <ErrorState
@@ -957,7 +973,7 @@ export default function BatismoFotosScreen() {
       </View>,
     );
   } else if (!pag.carregou || (pag.carregando && pag.fotos.length === 0)) {
-    corpo = corpoSemGrade(<ActivityIndicator color={colors.brandMid} style={{ marginTop: spacing.xl }} />);
+    corpo = corpoSemGrade(<GradeSkeleton />);
   } else if (pag.erro && pag.fotos.length === 0) {
     corpo = corpoSemGrade(
       pag.erro.tipo === "sem_acesso" ? (

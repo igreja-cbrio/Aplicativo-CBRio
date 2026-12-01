@@ -1,7 +1,8 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text, TextInput } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Image, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -105,7 +106,7 @@ export default function ConteudosScreen() {
             </Pressable>
           </View>
         ) : !d ? (
-          <View style={styles.center}><ActivityIndicator color={colors.brandMid} /></View>
+          <SkeletonLista itens={3} alturaItem={110} style={{ marginTop: 16 }} />
         ) : (
           <>
             <View style={styles.buscaWrap}>

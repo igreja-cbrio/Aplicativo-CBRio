@@ -3,12 +3,12 @@ import { ValorHeader } from "@/components/ui/ValorHeader";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
@@ -209,7 +209,12 @@ export default function GrupoDetalheScreen() {
         <ValorHeader rotulo={t("Grupo")} />
 
         {!grupo ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+          <View style={{ marginTop: spacing.xl, gap: 14 }}>
+            <SkeletonCard height={160} />
+            <SkeletonText width="60%" height={18} />
+            <SkeletonText width="80%" />
+            <SkeletonText width="45%" />
+          </View>
         ) : (
           <>
             {grupo.foto_url ? (

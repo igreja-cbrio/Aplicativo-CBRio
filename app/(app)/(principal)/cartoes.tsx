@@ -2,7 +2,6 @@ import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Dimensions,
   Image,
   Platform,
@@ -10,6 +9,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { Stack, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -150,7 +150,7 @@ export default function CartoesScreen() {
         </View>
 
         {loading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+          <SkeletonLista itens={2} alturaItem={120} style={{ marginTop: 24 }} />
         ) : !vinculado ? (
           <View style={styles.empty}>
             <Ionicons name="card-outline" size={40} color={colors.textMuted} />

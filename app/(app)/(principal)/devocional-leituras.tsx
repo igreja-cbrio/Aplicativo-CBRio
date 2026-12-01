@@ -1,7 +1,8 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { SkeletonLista } from "@/components/anim/Skeleton";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,7 +22,7 @@ export default function Leituras() {
   const concluidos = planos.filter(p => p.concluido);
   return <SafeAreaView style={s.safe} edges={["left", "right"]}><Stack.Screen options={{ headerShown: false }} />
     <View style={s.header}><Pressable onPress={() => subirUmNivel()} hitSlop={12} style={s.back}><Ionicons name="chevron-back" size={24} color={c.text} /></Pressable><Text style={s.headerTitle}>{t("Meu histórico de leitura")}</Text><View style={s.back} /></View>
-    <ScrollView contentContainerStyle={s.content}>{loading ? <ActivityIndicator color={c.primary} /> : <>
+    <ScrollView contentContainerStyle={s.content}>{loading ? <SkeletonLista itens={3} alturaItem={96} /> : <>
       <View style={s.hero}><Text style={s.heroLabel}>{t("NESTE MÊS")}</Text><Text style={s.heroNumber}>{diasMes}</Text><Text style={s.heroText}>{diasMes === 1 ? t("dia com leitura da Bíblia") : t("dias com leitura da Bíblia")}</Text><View style={s.heroRule} /><Text style={s.total}>{dias.length} {t("dias registrados no total")}</Text></View>
       <Text style={s.section}>{t("Leituras recentes")}</Text>{leituras.length === 0 ? <Text style={s.empty}>{t("Quando você abrir um capítulo, ele aparecerá aqui.")}</Text> : leituras.slice(0, 12).map((l, i) => <View key={l.data_leitura + l.referencia + i} style={s.reading}><View style={s.readingIcon}><Ionicons name="book-outline" size={18} color={c.primary} /></View><View style={s.flex}><Text style={s.readingRef}>{l.referencia}</Text><Text style={s.readingDate}>{new Date(l.data_leitura + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}</Text></View></View>)}
       <Text style={s.section}>{t("Planos concluídos")}</Text>{concluidos.length === 0 ? <Text style={s.empty}>{t("Seus planos concluídos aparecerão aqui.")}</Text> : concluidos.map((p, i) => <View key={p.plano_titulo + p.edicao_titulo + i} style={s.plan}><View style={s.check}><Ionicons name="checkmark" size={18} color="#fff" /></View><View style={s.flex}><Text style={s.planTitle}>{p.plano_titulo}</Text><Text style={s.planEdition}>{p.edicao_titulo}</Text></View><Text style={s.planCount}>{p.itens_lidos}/{p.total_itens}</Text></View>)}

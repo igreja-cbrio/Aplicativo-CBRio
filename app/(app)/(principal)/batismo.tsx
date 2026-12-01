@@ -6,7 +6,6 @@ import { ValorHeader } from "@/components/ui/ValorHeader";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Dimensions,
   Pressable,
@@ -18,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { useColors } from "@/contexts/ThemeContext";
+import { SkeletonCard, SkeletonText } from "@/components/anim/Skeleton";
 import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { useMembro } from "@/lib/useMembro";
@@ -157,7 +157,11 @@ export default function BatismoScreen() {
         <ValorHeader rotulo={t("Meu batismo")} />
 
         {loadingMembro || carregando || podeGerenciar === null ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+          <View style={{ gap: spacing.md, marginTop: spacing.sm }}>
+            <SkeletonText width="50%" height={20} />
+            <SkeletonCard height={120} />
+            <SkeletonCard height={90} />
+          </View>
         ) : !membro?.membroId ? (
           <Vazio
             icon="link-outline"
