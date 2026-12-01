@@ -8,11 +8,14 @@ export function Skeleton({
   height,
   borderRadius = 8,
   style,
+  cor,
 }: {
   width?: number | `${number}%`;
   height: number;
   borderRadius?: number;
   style?: ViewStyle;
+  /** Cor de fundo do bloco; padrão colors.surface. Use colors.background em peças aninhadas num card surface. */
+  cor?: string;
 }) {
   const colors = useColors();
   const shimmer = useRef(new Animated.Value(0)).current;
@@ -38,7 +41,7 @@ export function Skeleton({
     <View
       style={[
         styles.base,
-        { width: width as ViewStyle["width"], height, borderRadius, backgroundColor: colors.surface },
+        { width: width as ViewStyle["width"], height, borderRadius, backgroundColor: cor ?? colors.surface },
         style,
       ]}
     >
@@ -60,12 +63,14 @@ export function SkeletonText({
   width = "60%",
   height = 14,
   style,
+  cor,
 }: {
   width?: number | `${number}%`;
   height?: number;
   style?: ViewStyle;
+  cor?: string;
 }) {
-  return <Skeleton width={width} height={height} borderRadius={6} style={style} />;
+  return <Skeleton width={width} height={height} borderRadius={6} style={style} cor={cor} />;
 }
 
 /** Cartão placeholder (padrão dos cards do app). */

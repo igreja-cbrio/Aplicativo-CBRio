@@ -429,11 +429,11 @@ export function BuscadorGrupos({ embutido = false }: { embutido?: boolean }) {
                 padding: spacing.lg,
               }}
             >
-              <Skeleton width={44} height={44} borderRadius={radius.md} />
+              <Skeleton width={44} height={44} borderRadius={radius.md} cor={colors.background} />
               <View style={{ flex: 1, gap: 6 }}>
-                <SkeletonText width="55%" />
-                <SkeletonText width="75%" height={12} />
-                <SkeletonText width="40%" height={12} />
+                <SkeletonText width="55%" cor={colors.background} />
+                <SkeletonText width="75%" height={12} cor={colors.background} />
+                <SkeletonText width="40%" height={12} cor={colors.background} />
               </View>
             </View>
           ))}
