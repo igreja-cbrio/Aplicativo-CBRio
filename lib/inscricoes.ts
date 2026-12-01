@@ -26,5 +26,5 @@ export async function criarInscricao(
   _authUserId?: string | null
 ) {
   const tipoFinal = tipo === "grupo" ? "grupos" : tipo;
-  await criarInscricaoApi({ tipo: tipoFinal, ...dados } as Record<string, unknown> & { tipo: string });
+  return await criarInscricaoApi({ tipo: tipoFinal, ...dados } as Record<string, unknown> & { tipo: string });
 }
