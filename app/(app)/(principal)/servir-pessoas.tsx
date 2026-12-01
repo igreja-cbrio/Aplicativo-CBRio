@@ -177,6 +177,8 @@ export default function ServirPessoasScreen() {
 
   function vincular() {
     if (!aberta || !timeNovo) return;
+    // Fase 2 do Servir (01/12/2026): ninguém entra no time sem função.
+    if (!funcaoNova) { void dlg.avisar(t("Escolha a função"), t("Toque na função da pessoa neste time antes de vincular.")); return; }
     void agir("vincular", async () => {
       const r = await vincularAoTime({ volunteer_profile_id: aberta.id, team_id: timeNovo, position_id: funcaoNova || undefined });
       setTimeNovo(""); setFuncaoNova("");
@@ -493,7 +495,7 @@ export default function ServirPessoasScreen() {
                 </ScrollView>
                 {timeEscolhido && (
                   <>
-                    <Text style={[styles.pequeno, { color: colors.textMuted, marginTop: 6 }]}>{t("Função (opcional)")}</Text>
+                    <Text style={[styles.pequeno, { color: colors.textMuted, marginTop: 6 }]}>{t("Função")}</Text>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
                       {timeEscolhido.posicoes.map(p => {
                         const ativo = funcaoNova === p.id;
@@ -510,7 +512,7 @@ export default function ServirPessoasScreen() {
                         </Text>
                       )}
                     </ScrollView>
-                    <Pressable style={[styles.botao, !!ocupado && { opacity: 0.6 }]} onPress={vincular} disabled={!!ocupado} accessibilityRole="button">
+                    <Pressable style={[styles.botao, (!!ocupado || !funcaoNova) && { opacity: 0.6 }]} onPress={vincular} disabled={!!ocupado || !funcaoNova} accessibilityRole="button" accessibilityState={{ disabled: !!ocupado || !funcaoNova }}>
                       {ocupado === "vincular" ? <ActivityIndicator color="#fff" /> : (
                         <>
                           <Ionicons name="person-add" size={18} color="#fff" />
