@@ -349,7 +349,7 @@ export default function VoluntariadoScreen() {
   }
 
   // Cartão de uma escala (usado pelo bloco "Aguardam você" e pela aba Escalas).
-  const renderEscala = (e: MinhaEscala) => {
+  const renderEscala = (e: MinhaEscala, compacta = false) => {
         const confirmado = e.confirmation_status === "confirmed";
         const passou = e.data ? new Date(e.data).getTime() < Date.now() : false;
         const titulo = e.culto ?? e.team_name ?? t("Escala");
@@ -370,10 +370,21 @@ export default function VoluntariadoScreen() {
         // botão "Recusar" ao lado do texto) e empilha igual.
         const empilhada = aguardando || (!passou && confirmado);
         return (
-          <View key={e.id} style={[styles.escala, empilhada && styles.escalaEmpilhada]}>
+          <View key={e.id} style={[styles.escala, empilhada && styles.escalaEmpilhada, compacta && styles.escalaCompacta]}>
             <View style={empilhada ? styles.escalaInfoEmpilhada : styles.escalaInfo}>
-              <Text style={styles.escalaMin}>{titulo}</Text>
-              {!!detalhes && <Text style={styles.escalaMeta}>{detalhes}</Text>}
+              {compacta ? (
+                // Bloco "Aguardam você": título e data na mesma linha (pedido do
+                // Matheus · 01/12/2026: topo menor, menos rolagem).
+                <Text style={styles.escalaMin} numberOfLines={2}>
+                  {titulo}
+                  {!!detalhes && <Text style={styles.escalaMeta}>{` · ${detalhes}`}</Text>}
+                </Text>
+              ) : (
+                <>
+                  <Text style={styles.escalaMin}>{titulo}</Text>
+                  {!!detalhes && <Text style={styles.escalaMeta}>{detalhes}</Text>}
+                </>
+              )}
               {!!e.service_id && e.tem_liturgia !== false && (
                 // Liturgia do culto, só leitura (25/11/2026). Quem
                 // decide se a pessoa vê é o servidor.
@@ -438,7 +449,7 @@ export default function VoluntariadoScreen() {
             ) : (
               <View style={styles.escalaAcoes}>
                 <Pressable
-                  style={({ pressed }) => [styles.recusarBtn, styles.acaoLarga, pressed && { opacity: 0.6 }]}
+                  style={({ pressed }) => [styles.recusarBtn, styles.acaoLarga, compacta && styles.btnCompacto, pressed && { opacity: 0.6 }]}
                   onPress={() => setRecusaId(e.id)}
                   disabled={recusandoId === e.id}
                   accessibilityRole="button"
@@ -447,7 +458,7 @@ export default function VoluntariadoScreen() {
                   <Text style={styles.recusarTxt}>{t("Recusar")}</Text>
                 </Pressable>
                 <Pressable
-                  style={[styles.confirmarBtn, styles.acaoLarga]}
+                  style={[styles.confirmarBtn, styles.acaoLarga, compacta && styles.btnCompacto]}
                   onPress={() => confirmar(e.id)}
                   disabled={confirmandoId === e.id}
                   accessibilityRole="button"
@@ -467,11 +478,14 @@ export default function VoluntariadoScreen() {
           automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <ValorHeader />
-          <View style={styles.header}>
-            <View style={styles.badge}>
-              <Icone name={ICONE_SERVIR} size={28} color={colors.brandPale} />
+          {/* Integrado: sem o ícone grande, a lista de escalas sobe (pedido do Matheus · 01/12/2026). */}
+          {!integrado && (
+            <View style={styles.header}>
+              <View style={styles.badge}>
+                <Icone name={ICONE_SERVIR} size={20} color={colors.brandPale} />
+              </View>
             </View>
-          </View>
+          )}
 
           <ConvitesSupervisor />
           {ehSupervisor && (
@@ -551,7 +565,7 @@ export default function VoluntariadoScreen() {
                     <Text style={styles.subTitulo}>
                       {`${t(pendentesLista.length === 1 ? "Aguarda você" : "Aguardam você")} (${pendentesLista.length})`}
                     </Text>
-                    {pendentesLista.map(renderEscala)}
+                    {pendentesLista.map((e) => renderEscala(e, true))}
                   </View>
                 )
               )}
@@ -582,7 +596,7 @@ export default function VoluntariadoScreen() {
                       <Text style={styles.muted}>{t("Você não tem escalas futuras no momento.")}</Text>
                     </View>
                   ) : (
-                    escalasOutras.map(renderEscala)
+                    escalasOutras.map((e) => renderEscala(e))
                   )}
                     {historico.length > 0 && (
                       <SecaoRecolhivel titulo={t("Histórico de check-in")} resumo={String(historico.length)}>
@@ -800,11 +814,11 @@ const makeStyles = (colors: Palette) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
-    content: { padding: spacing.lg, paddingBottom: 40, gap: spacing.lg },
-    header: { alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
+    content: { padding: spacing.lg, paddingBottom: 40, gap: spacing.md },
+    header: { alignItems: "center", gap: spacing.sm, marginTop: spacing.xs },
     badge: {
-      width: 72,
-      height: 72,
+      width: 44,
+      height: 44,
       borderRadius: radius.full,
       backgroundColor: colors.glass,
       borderWidth: 1,
@@ -837,7 +851,9 @@ const makeStyles = (colors: Palette) =>
       alignItems: "center",
       marginBottom: spacing.md,
     },
-    pendentesTopo: { gap: spacing.sm, marginBottom: spacing.sm },
+    pendentesTopo: { gap: spacing.xs, marginBottom: spacing.xs },
+    escalaCompacta: { padding: spacing.md, gap: spacing.sm },
+    btnCompacto: { paddingVertical: 6, minHeight: 32 },
     subTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
     abasRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: spacing.sm },
     aba: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
