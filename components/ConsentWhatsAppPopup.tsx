@@ -6,6 +6,7 @@ import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { apiGet, apiPost } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { useMembro } from "@/contexts/MembroContext";
+import { useCadastroReady } from "@/components/auth/CadastroGate";
 
 // ============================================================================
 // POPUP DE CONSENTIMENTO WHATSAPP (retroativo) · Matheus, 30/11/2026
@@ -39,11 +40,21 @@ export function ConsentWhatsAppPopup() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const t = useT();
   const { reload } = useMembro();
+  // 01/12/2026 (P0): com o portão de cadastro ativo a conta AINDA não tem
+  // membro confirmado, e sem membro o POST é 400 por desenho — o popup
+  // aparecia justamente onde salvar é impossível e travava a tela
+  // "Vamos confirmar quem você é" (no iOS o modal não fecha por fora).
+  // O backend passou a esconder o popup nesse caso (sentinela no GET),
+  // e aqui fica a defesa do lado do app: só perguntar depois do portão.
+  // Quando a pessoa confirma a ficha no meio da sessão, cadastroReady vira
+  // true e o efeito roda de novo — a pergunta aparece na hora certa.
+  const cadastroReady = useCadastroReady();
   const [fase, setFase] = useState<Fase>("verificando");
   const [texto, setTexto] = useState(FALLBACK);
   const [erro, setErro] = useState(false);
 
   useEffect(() => {
+    if (!cadastroReady) return;
     let vivo = true;
     (async () => {
       try {
@@ -63,7 +74,7 @@ export function ConsentWhatsAppPopup() {
       }
     })();
     return () => { vivo = false; };
-  }, []);
+  }, [cadastroReady]);
 
   const responder = useCallback(async (aceito: boolean) => {
     setErro(false);
