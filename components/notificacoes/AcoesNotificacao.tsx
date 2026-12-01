@@ -56,7 +56,7 @@ export function AcoesNotificacao({ id, tipo, data, onFeito }: Props) {
         // ⚠️ O texto NÃO promete substituto: o sistema avisa quem repõe, não
         // procura ninguém. Prometer troca automática seria a tela afirmando o
         // que o produto não faz.
-        mensagem: t("A liderança da sua área é avisada na hora pra reorganizar a escala."),
+        mensagem: t("Os supervisores da sua área são avisados na hora pra reorganizar a escala."),
         acao: t("Avisar"),
       });
     }

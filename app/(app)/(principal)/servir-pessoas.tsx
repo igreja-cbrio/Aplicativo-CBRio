@@ -207,38 +207,38 @@ export default function ServirPessoasScreen() {
     const tirar = atual.includes(chave);
     const culto = chave === "todos" ? t("todos os cultos") : rotuloCulto(chave);
     const ok = await dlg.confirmar(tirar ? {
-      titulo: t("Tirar liderança"),
-      mensagem: t("{nome} deixa de liderar {time} em {culto}.").replace("{nome}", nome).replace("{time}", tm.name).replace("{culto}", culto),
+      titulo: t("Tirar supervisor do time"),
+      mensagem: t("{nome} deixa de supervisionar {time} em {culto}.").replace("{nome}", nome).replace("{time}", tm.name).replace("{culto}", culto),
       acao: t("Tirar"),
       perigo: true,
     } : {
-      titulo: t("Tornar líder"),
+      titulo: t("Tornar supervisor do time"),
       mensagem: (chave === "todos"
         ? t("{nome} vai ver e montar a escala de {time} em todos os cultos e gerenciar as pessoas do time.")
         : t("{nome} vai ver e montar a escala de {time} em {culto}.")).replace("{nome}", nome).replace("{time}", tm.name).replace("{culto}", culto),
-      acao: t("Tornar líder"),
+      acao: t("Tornar supervisor do time"),
     });
     if (!ok) return;
     void agir(`lider:${tm.id}:${chave}`, () => (tirar ? tirarLideranca(pessoaId, tm.id, chave) : tornarLider(pessoaId, tm.id, chave)).then(() => {}),
-      tirar ? t("Erro ao tirar a liderança") : t("Erro ao tornar líder"));
+      tirar ? t("Erro ao tirar o supervisor do time") : t("Erro ao tornar supervisor do time"));
   }
   async function alternarEditor(chave: string) {
     if (!det) return;
     const pessoaId = det.pessoa.id, nome = det.pessoa.full_name;
     const tirar = (det.editor_culto ?? []).includes(chave);
     const ok = await dlg.confirmar(tirar ? {
-      titulo: t("Tirar editor de culto"),
-      mensagem: t("{nome} deixa de montar a escala dos times em {culto}.").replace("{nome}", nome).replace("{culto}", rotuloCulto(chave)),
+      titulo: t("Tirar supervisor de culto"),
+      mensagem: t("{nome} deixa de montar a escala dos times em {culto}.").replace("{nome}", nome).replace("{culto}", chave === "todos" ? t("todos os cultos") : rotuloCulto(chave)),
       acao: t("Tirar"),
       perigo: true,
     } : {
-      titulo: t("Tornar editor de culto"),
-      mensagem: t("{nome} vai ver e montar a escala de todos os times em {culto}.").replace("{nome}", nome).replace("{culto}", rotuloCulto(chave)),
+      titulo: t("Tornar supervisor de culto"),
+      mensagem: t("{nome} vai ver e montar a escala de todos os times em {culto}.").replace("{nome}", nome).replace("{culto}", chave === "todos" ? t("todos os cultos") : rotuloCulto(chave)),
       acao: t("Confirmar"),
     });
     if (!ok) return;
     void agir(`editor:${chave}`, () => (tirar ? tirarEditorDeCulto(pessoaId, chave) : tornarEditorDeCulto(pessoaId, chave)).then(() => {}),
-      t("Erro ao salvar o editor de culto"));
+      t("Erro ao salvar o supervisor de culto"));
   }
 
   // Semanas da PESSOA (09/11/2026, 1..5, várias): as mesmas que ela marca no
@@ -262,7 +262,7 @@ export default function ServirPessoasScreen() {
       </View>
 
       <View style={{ paddingHorizontal: spacing.md }}>
-        <Text style={styles.muted}>{t("Busque alguém pra ver os times dela nos times que você lidera, vincular e dizer em quais cultos ela serve.")}</Text>
+        <Text style={styles.muted}>{t("Busque alguém pra ver os times dela nos times que você supervisiona, vincular e dizer em quais cultos ela serve.")}</Text>
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput style={styles.searchInput} placeholder={t("Buscar pessoa pelo nome…")} placeholderTextColor={colors.textMuted}
@@ -383,7 +383,7 @@ export default function ServirPessoasScreen() {
                     sumir em silêncio pareceria "ela não serve em mais nada". */}
                 {(det.vinculos_fora ?? 0) > 0 && (
                   <Text style={[styles.pequeno, { color: colors.textMuted, marginBottom: 6 }]}>
-                    {(det.vinculos_fora === 1 ? t("Serve também em 1 função de outro time, que você não lidera.") : t("Serve também em {n} funções de outros times, que você não lidera.")).replace("{n}", String(det.vinculos_fora))}
+                    {(det.vinculos_fora === 1 ? t("Serve também em 1 função de outro time, que você não supervisiona.") : t("Serve também em {n} funções de outros times, que você não supervisiona.")).replace("{n}", String(det.vinculos_fora))}
                   </Text>
                 )}
                 {porTime.map(g => (
@@ -426,15 +426,15 @@ export default function ServirPessoasScreen() {
                           <Pressable style={styles.funcaoLinha} onPress={() => setLiderAberto(aberto ? null : g.team_id)} accessibilityRole="button" accessibilityState={{ expanded: aberto }}>
                             <Ionicons name={lid.length ? "star" : "star-outline"} size={16} color={lid.length ? colors.primary : colors.textMuted} />
                             <Text style={[styles.pequeno, { color: lid.length ? colors.primary : colors.text, flex: 1, fontWeight: "700" }]}>
-                              {lid.length ? `${t("Líder")} · ${lid.includes("todos") ? t("todos os cultos") : lid.map(rotuloCulto).join(", ")}` : t("Tornar líder")}
+                              {lid.length ? `${t("Supervisor do time")} · ${lid.includes("todos") ? t("todos os cultos") : lid.map(rotuloCulto).join(", ")}` : t("Tornar supervisor do time")}
                             </Text>
                             <Ionicons name={aberto ? "chevron-up" : "chevron-down"} size={16} color={colors.textMuted} />
                           </Pressable>
                           {aberto && (!det.tem_cadastro ? (
-                            <Text style={styles.muted}>{t("Ainda não tem o cadastro da igreja ligado ao perfil de voluntário. Ligue em Voluntariado › Supervisores, no sistema, para poder torná-la líder.")}</Text>
+                            <Text style={styles.muted}>{t("Ainda não tem o cadastro da igreja ligado ao perfil de voluntário. Ligue em Voluntariado › Supervisores, no sistema, para poder dar a supervisão.")}</Text>
                           ) : (
                             <>
-                              <Text style={[styles.pequeno, { color: colors.textMuted, marginBottom: 4 }]}>{t("Líder em quais cultos? Toque de novo para tirar.")}</Text>
+                              <Text style={[styles.pequeno, { color: colors.textMuted, marginBottom: 4 }]}>{t("Supervisor em quais cultos? Toque de novo para tirar.")}</Text>
                               <View style={styles.chips}>
                                 {det.opcoes_culto.map(o => {
                                   const marcado = lid.includes(o.chave);
@@ -458,19 +458,23 @@ export default function ServirPessoasScreen() {
                   </View>
                 ))}
 
-                {/* Editor de culto (só admin): monta a escala de TODOS os times daquele culto. */}
+                {/* Supervisor de culto (só admin; a rota ainda se chama editor-culto): monta a escala de TODOS os times daquele culto. */}
                 {det.pode_editor_culto && det.opcoes_culto && (
                   <>
-                    <Text style={styles.secao}>{t("Editor de culto")}</Text>
+                    <Text style={styles.secao}>{t("Supervisor de culto")}</Text>
                     <Text style={[styles.pequeno, { color: colors.textMuted, marginBottom: 6 }]}>{t("Monta a escala de todos os times no culto marcado.")}</Text>
                     <View style={styles.chips}>
-                      {det.opcoes_culto.filter(o => o.chave !== "todos").map(o => {
-                        const marcado = (det.editor_culto ?? []).includes(o.chave);
+                      {det.opcoes_culto.map(o => {
+                        const ed = det.editor_culto ?? [];
+                        const marcado = ed.includes(o.chave);
+                        // "Todos os cultos" (01/12): o servidor grava um por culto e devolve ["todos"];
+                        // os avulsos ficam apagados enquanto ele estiver marcado, como no supervisor de time.
+                        const coberto = o.chave !== "todos" && ed.includes("todos");
                         return (
-                          <Pressable key={o.chave} onPress={() => alternarEditor(o.chave)} disabled={!!ocupado} accessibilityRole="checkbox" accessibilityState={{ checked: marcado }}
-                            style={[styles.chip, marcado && styles.chipAtivo]}>
+                          <Pressable key={o.chave} onPress={() => alternarEditor(o.chave)} disabled={!!ocupado || coberto} accessibilityRole="checkbox" accessibilityState={{ checked: marcado || coberto, disabled: coberto }}
+                            style={[styles.chip, (marcado || coberto) && styles.chipAtivo, coberto && { opacity: 0.45 }]}>
                             {ocupado === `editor:${o.chave}` ? <ActivityIndicator size="small" color={colors.primary} />
-                              : <Text style={[styles.chipTxt, marcado && styles.chipTxtAtivo]}>{t(o.rotulo)}</Text>}
+                              : <Text style={[styles.chipTxt, (marcado || coberto) && styles.chipTxtAtivo]}>{t(o.rotulo)}</Text>}
                           </Pressable>
                         );
                       })}
