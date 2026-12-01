@@ -372,19 +372,8 @@ export default function VoluntariadoScreen() {
         return (
           <View key={e.id} style={[styles.escala, empilhada && styles.escalaEmpilhada, compacta && styles.escalaCompacta]}>
             <View style={empilhada ? styles.escalaInfoEmpilhada : styles.escalaInfo}>
-              {compacta ? (
-                // Bloco "Aguardam você": título e data na mesma linha (pedido do
-                // Matheus · 01/12/2026: topo menor, menos rolagem).
-                <Text style={styles.escalaMin} numberOfLines={2}>
-                  {titulo}
-                  {!!detalhes && <Text style={styles.escalaMeta}>{` · ${detalhes}`}</Text>}
-                </Text>
-              ) : (
-                <>
-                  <Text style={styles.escalaMin}>{titulo}</Text>
-                  {!!detalhes && <Text style={styles.escalaMeta}>{detalhes}</Text>}
-                </>
-              )}
+              <Text style={styles.escalaMin}>{titulo}</Text>
+              {!!detalhes && <Text style={styles.escalaMeta}>{detalhes}</Text>}
               {!!e.service_id && e.tem_liturgia !== false && (
                 // Liturgia do culto, só leitura (25/11/2026). Quem
                 // decide se a pessoa vê é o servidor.
@@ -851,9 +840,9 @@ const makeStyles = (colors: Palette) =>
       alignItems: "center",
       marginBottom: spacing.md,
     },
-    pendentesTopo: { gap: spacing.xs, marginBottom: spacing.xs },
-    escalaCompacta: { padding: spacing.md, gap: spacing.sm },
-    btnCompacto: { paddingVertical: 6, minHeight: 32 },
+    pendentesTopo: { gap: spacing.sm, marginBottom: spacing.xs },
+    escalaCompacta: { padding: 14, gap: 10 },
+    btnCompacto: { paddingVertical: 9, minHeight: 40 },
     subTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
     abasRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: spacing.sm },
     aba: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
