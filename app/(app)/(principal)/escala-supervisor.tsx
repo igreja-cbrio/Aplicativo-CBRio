@@ -361,13 +361,20 @@ export default function EscalaSupervisorScreen() {
   const rotuloTime = (nome: string) => (nome === SEM_EQUIPE ? t("Sem equipe") : nome);
   const rotuloTipo = (tipo: string) => (tipo === SEM_TIPO ? t("Culto") : tipo);
 
-  // Já escalados NO TIME destino (permite a mesma pessoa em outro time).
+  // Já escalados NA FUNÇÃO escolhida (01/12/2026 · Marcos): a mesma pessoa pode ter
+  // duas funções no culto (Vocal + Guitarra), nunca a mesma duas vezes. Sem função
+  // escolhida ninguém fica apagado (escalar já exige a função).
   const timeDoAdd = times.find(x => x.chave === addTime);
   const jaNoTime = useMemo(() => {
     const set = new Set<string>();
-    for (const p of timeDoAdd?.posicoes ?? []) for (const e of p.pessoas) if (e.volunteer_id) set.add(e.volunteer_id);
+    const nomeFuncao = (outraFuncao.trim() || addPosicao).trim().toLowerCase();
+    if (!nomeFuncao) return set;
+    for (const p of timeDoAdd?.posicoes ?? []) {
+      if ((p.nome ?? "").trim().toLowerCase() !== nomeFuncao) continue;
+      for (const e of p.pessoas) if (e.volunteer_id) set.add(e.volunteer_id);
+    }
     return set;
-  }, [timeDoAdd]);
+  }, [timeDoAdd, addPosicao, outraFuncao]);
   // No TIME: lista do servidor (ordem = preferência) filtrada pelo que foi
   // digitado, mais quem NÃO é do time (servidor, 2+ letras). Time sem id (ou
   // "Sem equipe"): a busca geral de sempre.
