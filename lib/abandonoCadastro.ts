@@ -81,3 +81,17 @@ export function primeiroCampoVazio(campos: readonly (readonly [string, unknown])
   }
   return "nenhum";
 }
+
+// ETAPAS QUE NÃO SÃO CAMPO (02/12/2026 · Fase 5). A régua só contava toque em
+// campo: quem preenchia tudo, apertava o botão, levava um erro e saía aparecia
+// como "parou no último campo da tela". Foi assim que a pergunta AMI/Bridge, a
+// última antes do botão, pareceu a maior perda (15 aparelhos) sem ser.
+// O botão entra como "enviar"; o erro da tela como "erro_<campo>"; a recusa do
+// servidor como "recusa_<motivo>". Continuam sendo nomes nossos, sem dado.
+const SO_NOME = /[^a-z0-9_]/g;
+export function etapaErro(campo: string): string {
+  return `erro_${String(campo || "nenhum").toLowerCase().replace(SO_NOME, "")}`;
+}
+export function etapaRecusa(motivo: string): string {
+  return `recusa_${String(motivo || "outro").toLowerCase().replace(SO_NOME, "")}`;
+}

@@ -32,8 +32,10 @@ import { useDialogo } from "@/components/ui/Dialogo";
 import { codigoErroAuth, mensagemErroAuth } from "@/lib/erroAuth";
 import { erroNomeCompleto } from "@/lib/nomeCompleto";
 import { guardarFichaPendente, guardarRecusaCadastro, pedeConfirmacaoPorCodigo, recusaDoErro, type FichaPendente } from "@/lib/recusaCadastro";
-import { trackEventoJa } from "@/lib/telemetria";
-import { DicaSenha } from "@/components/auth/DicaSenha";
+import { trackEvento, trackEventoJa } from "@/lib/telemetria";
+import { ForcaSenha } from "@/components/auth/ForcaSenha";
+import { avaliarSenha, chaveMensagemSenha } from "@/lib/forcaSenha";
+import { useSenhaVazada } from "@/lib/useSenhaVazada";
 import { consumirCpfSemConta } from "@/lib/recuperarSenhaRegra";
 import { primeiroCampoVazio } from "@/lib/abandonoCadastro";
 import { useAbandonoCadastro } from "@/lib/useAbandonoCadastro";
@@ -70,9 +72,13 @@ export default function CadastroScreen() {
   // ⚠️ Sexo OBRIGATÓRIO (Matheus · 05/08: "em todos os formulários"). Canônico
   // `masculino|feminino`, NUNCA "outro" — lei do Contrato de Inscrição.
   const [sexo, setSexo] = useState<"masculino" | "feminino" | null>(null);
-  const [frequentaArea, setFrequentaArea] = useState<"ami" | "bridge" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Barra de força (02/12/2026): vermelho não passa. A consulta de senha vazada
+  // roda enquanto a pessoa digita; a senha não sai do aparelho (lib/senhaVazada).
+  const { vazada, conferir } = useSenhaVazada(password, 6);
+  const dadosSenha = { minimo: 6, nome, email, nascimento, cpf };
+  const forca = avaliarSenha(password, { ...dadosSenha, vazada });
   // Veio do "Esqueci a senha" com CPF que nunca teve conta (27/11/2026): o CPF
   // chega preenchido e a tela diz por que a pessoa está aqui.
   const [veioSemConta, setVeioSemConta] = useState(false);
@@ -86,6 +92,9 @@ export default function CadastroScreen() {
 
   async function handleSignUp() {
     setError(null);
+    // O toque no botão é etapa própria (02/12/2026): sem isto, quem preenchia
+    // tudo e parava no erro aparecia como parado no último campo da tela.
+    abandono.tocar("enviar");
     if (!nome || !cpf || !nascimento || !phone || !email || !password) {
       abandono.invalido(primeiroCampoVazio([
         ["nome", nome], ["cpf", cpf], ["nascimento", nascimento], ["telefone", phone], ["email", email], ["senha", password],
@@ -123,6 +132,17 @@ export default function CadastroScreen() {
       return;
     }
     setLoading(true);
+    // Espera a resposta da senha que VAI SER enviada (curta, e "não sei" deixa
+    // seguir): assim a recusa aparece aqui, antes de criar a conta, e não depois.
+    const forcaNoEnvio = avaliarSenha(password, { ...dadosSenha, vazada: await conferir(password) });
+    if (!forcaNoEnvio.passa) {
+      setLoading(false);
+      abandono.invalido("senha");
+      // Só o NOME do motivo (enum nosso); nunca a senha nem o tamanho dela.
+      trackEvento("senha_barrada", { reason: forcaNoEnvio.motivos[0], label: "cadastro" });
+      setError(t(chaveMensagemSenha(forcaNoEnvio.motivos)));
+      return;
+    }
     // ⚠️ Levanta a bandeira ANTES do signUp: a sessão nasce lá dentro e o
     // `CadastroGate` monta na mesma hora. Sem isto ele pergunta o status
     // enquanto o carimbo ainda está sendo gravado e rebate a pessoa pra tela de
@@ -138,7 +158,6 @@ export default function CadastroScreen() {
         dataNascimento: dateBRToISO(nascimento)!,
         telefone: `+${country.dial}${onlyDigits(phone)}`,
         sexo,
-        frequentaArea,
       });
       if (needsEmailConfirmation) {
         // Diálogo da casa (23/09). Sem sessão nova não há redirect automático,
@@ -220,6 +239,7 @@ export default function CadastroScreen() {
       setError(t(mensagemErroAuth(e, "Não foi possível criar a conta.")));
       // A conta não foi criada: a pessoa continua no formulário.
       abandono.reabrir();
+      abandono.recusado(motivo);
     } finally {
       // Baixa a bandeira SEMPRE — inclusive quando deu erro. Aí o portão volta
       // a decidir normalmente (e é ele quem manda pra tela de cadastro, com
@@ -298,10 +318,10 @@ export default function CadastroScreen() {
                 onChangeText={setPassword}
                 onFocus={() => abandono.tocar("senha")}
                 placeholder={t("Crie sua senha")}
-                ajuda={t("Pelo menos 6 caracteres. Senhas fáceis, como 123456, são recusadas.")}
+                ajuda={t("Pelo menos 6 caracteres, com letra maiúscula, minúscula e número.")}
                 secure
               />
-              <DicaSenha senha={password} minimo={6} />
+              <ForcaSenha avaliacao={forca} minimo={6} />
 
               <View style={styles.areaBlock}>
                 <Text style={styles.areaLabel}>{t("Sexo")}</Text>
@@ -315,30 +335,6 @@ export default function CadastroScreen() {
                       <Pressable
                         key={opt.v}
                         onPress={() => { abandono.tocar("sexo"); setSexo(opt.v); }}
-                        style={[styles.areaPill, ativo && styles.areaPillOn]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: ativo }}
-                      >
-                        <Text style={[styles.areaPillTxt, ativo && styles.areaPillTxtOn]}>{opt.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.areaBlock}>
-                <Text style={styles.areaLabel}>{t("Você frequenta o AMI ou o Bridge?")}</Text>
-                <View style={styles.areaRow}>
-                  {([
-                    { v: "ami", label: "AMI" },
-                    { v: "bridge", label: "Bridge" },
-                    { v: null, label: t("Não frequento") },
-                  ] as const).map((opt) => {
-                    const ativo = frequentaArea === opt.v;
-                    return (
-                      <Pressable
-                        key={opt.label}
-                        onPress={() => { abandono.tocar("area"); setFrequentaArea(opt.v); }}
                         style={[styles.areaPill, ativo && styles.areaPillOn]}
                         accessibilityRole="button"
                         accessibilityState={{ selected: ativo }}

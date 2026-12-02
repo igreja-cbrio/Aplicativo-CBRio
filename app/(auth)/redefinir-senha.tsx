@@ -10,7 +10,11 @@ import { createRecoveryClient } from "@/lib/supabase";
 import { preparePasswordRecovery } from "@/lib/passwordRecovery";
 import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
-import { mensagemErroAuth } from "@/lib/erroAuth";
+import { codigoErroAuth, mensagemErroAuth } from "@/lib/erroAuth";
+import { ForcaSenha } from "@/components/auth/ForcaSenha";
+import { avaliarSenha, chaveMensagemSenha } from "@/lib/forcaSenha";
+import { useSenhaVazada } from "@/lib/useSenhaVazada";
+import { trackEvento, trackEventoJa } from "@/lib/telemetria";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CbrioHeart } from "@/components/brand/CbrioHeart";
@@ -54,6 +58,10 @@ export default function RedefinirSenha() {
     return () => clearTimeout(timer);
   }, [estado]);
 
+  // Mesma barra do cadastro (02/12/2026): vermelho não passa.
+  const { vazada, conferir } = useSenhaVazada(senha, 8);
+  const forca = avaliarSenha(senha, { minimo: 8, vazada });
+
   async function salvar() {
     if (estado !== "pronto" || !attempt.current || salvando) return;
     if (senha.length < 8) {
@@ -66,6 +74,13 @@ export default function RedefinirSenha() {
     }
     const currentAttempt = attempt.current;
     setSalvando(true);
+    const forcaNoEnvio = avaliarSenha(senha, { minimo: 8, vazada: await conferir(senha) });
+    if (!forcaNoEnvio.passa) {
+      setSalvando(false);
+      trackEvento("senha_barrada", { reason: forcaNoEnvio.motivos[0], label: "redefinir" });
+      Alert.alert(t("Senha fraca"), t(chaveMensagemSenha(forcaNoEnvio.motivos)));
+      return;
+    }
     try {
       await currentAttempt.save(senha);
       if (attempt.current !== currentAttempt) return;
@@ -81,6 +96,8 @@ export default function RedefinirSenha() {
     } catch (e) {
       // "Link de recuperação inválido." já vem em português de lib/passwordRecovery
       // (link vencido ou trocado): mantém, para a pessoa saber que precisa de outro link.
+      // Até 02/12/2026 a recusa por senha fraca nesta tela não era contada.
+      if (codigoErroAuth(e) === "senha_fraca") trackEventoJa("senha_fraca", { reason: "senha_fraca", label: "redefinir" });
       const propria = e instanceof Error && e.message === "Link de recuperação inválido." ? e.message : null;
       Alert.alert(t("Erro"), t(propria ?? mensagemErroAuth(e, "Não foi possível redefinir.")));
     }
@@ -124,11 +141,12 @@ export default function RedefinirSenha() {
                 label={t("Nova senha")}
                 value={senha}
                 onChangeText={setSenha}
-                ajuda={t("Pelo menos 8 caracteres. Senhas fáceis, como 12345678, são recusadas.")}
+                ajuda={t("Pelo menos 8 caracteres, com letra maiúscula, minúscula e número.")}
                 secureTextEntry
                 autoCapitalize="none"
                 textContentType="newPassword"
               />
+              <ForcaSenha avaliacao={forca} minimo={8} />
               <Input
                 label={t("Confirmar nova senha")}
                 value={confirma}
