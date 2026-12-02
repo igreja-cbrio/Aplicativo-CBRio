@@ -40,8 +40,10 @@ export function codigoErroAuth(e: unknown): CodigoErroAuth {
 }
 
 export const MENSAGENS_ERRO_AUTH: Record<Exclude<CodigoErroAuth, "outro">, string> = {
+  // 02/12/2026: o texto antigo mandava "misturar letras e números", que a pessoa
+  // já tinha feito (`igreja123`). A recusa do servidor é por senha VAZADA.
   senha_fraca:
-    "Essa senha é muito comum e fácil de adivinhar. Crie outra misturando letras e números (não use 123456 nem sua data de nascimento).",
+    "Essa senha aparece em listas de senhas vazadas na internet. Crie outra bem diferente: trocar ou acrescentar um número não resolve.",
   ja_tem_conta: "Já existe uma conta com este e-mail. Toque em Entrar ou em Esqueci minha senha.",
   limite: "Muitos acessos agora. Tente de novo em instantes.",
   email_invalido: "E-mail inválido.",

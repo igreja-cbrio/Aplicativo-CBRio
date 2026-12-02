@@ -1291,6 +1291,37 @@ const MUTANTES = [
     de: '{erro && fase !== "enviando" && (',
     para: "{false && (",
   },
+  {
+    // 02/12/2026: `igreja123` cumpria a regra, a tela dizia que estava bom e o
+    // servidor recusava. Se a barra voltar a ignorar a resposta, volta a mentir.
+    nome: "força da senha: senha vazada volta a passar",
+    arq: "lib/forcaSenha.ts",
+    de: '  if (ctx.vazada === true) motivos.push("vazada");',
+    para: "  if (false) motivos.push(\"vazada\");",
+  },
+  {
+    nome: "força da senha: maiúscula deixa de ser exigida",
+    arq: "lib/forcaSenha.ts",
+    de: '  if (!/[A-ZÀ-Ý]/.test(senha)) motivos.push("maiuscula");',
+    para: "",
+  },
+  {
+    // A senha não sai do aparelho: só os 5 primeiros caracteres do hash.
+    nome: "senha vazada: o hash inteiro vai na rede",
+    arq: "lib/senhaVazada.ts",
+    de: "  return { prefixo: h.slice(0, 5), sufixo: h.slice(5) };",
+    para: "  return { prefixo: h, sufixo: h.slice(5) };",
+  },
+  {
+    nome: "senha vazada: falha de rede passa a bloquear o cadastro",
+    arq: "lib/senhaVazada.ts",
+    de: "  } catch {
+    return null;
+  } finally {",
+    para: "  } catch {
+    return true;
+  } finally {",
+  },
 ];
 
 // ⚠️ O working tree deste repo tem arquivos com CRLF (Windows), então casar a

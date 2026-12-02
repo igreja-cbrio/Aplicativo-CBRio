@@ -6,11 +6,22 @@
 export type Traducao = { en: string; es: string };
 
 export const TRANSLATIONS: Record<string, Traducao> = {
-  "Como criar sua senha": { en: "How to create your password", es: "Cómo crear tu contraseña" },
+  // Barra de força da senha (02/12/2026 · lib/forcaSenha.ts).
+  "Força da senha": { en: "Password strength", es: "Fuerza de la contraseña" },
+  "Senha fraca": { en: "Weak password", es: "Contraseña débil" },
+  "Senha boa": { en: "Good password", es: "Contraseña buena" },
+  "Senha forte": { en: "Strong password", es: "Contraseña fuerte" },
+  "Uma letra maiúscula": { en: "One uppercase letter", es: "Una letra mayúscula" },
+  "Uma letra minúscula": { en: "One lowercase letter", es: "Una letra minúscula" },
+  "Um número": { en: "One number", es: "Un número" },
+  "Evite sequências como 1234, abcd ou a palavra senha.": { en: "Avoid sequences like 1234, abcd or the word password.", es: "Evita secuencias como 1234, abcd o la palabra contraseña." },
+  "Evite repetir o mesmo caractere várias vezes.": { en: "Avoid repeating the same character many times.", es: "Evita repetir el mismo carácter muchas veces." },
+  "Não use seu nome, seu e-mail nem sua data de nascimento na senha.": { en: "Don't use your name, your email or your birth date in the password.", es: "No uses tu nombre, tu correo ni tu fecha de nacimiento en la contraseña." },
+  "Essa senha aparece em listas de senhas vazadas na internet. Crie outra bem diferente: trocar ou acrescentar um número não resolve.": { en: "This password appears in lists of passwords leaked on the internet. Create a very different one: changing or adding a number won't fix it.", es: "Esta contraseña aparece en listas de contraseñas filtradas en internet. Crea otra muy diferente: cambiar o añadir un número no lo resuelve." },
+  "A senha precisa ter letra maiúscula, letra minúscula e número.": { en: "The password needs an uppercase letter, a lowercase letter and a number.", es: "La contraseña necesita una letra mayúscula, una minúscula y un número." },
+  "Pelo menos 6 caracteres, com letra maiúscula, minúscula e número.": { en: "At least 6 characters, with an uppercase letter, a lowercase letter and a number.", es: "Al menos 6 caracteres, con mayúscula, minúscula y número." },
+  "Pelo menos 8 caracteres, com letra maiúscula, minúscula e número.": { en: "At least 8 characters, with an uppercase letter, a lowercase letter and a number.", es: "Al menos 8 caracteres, con mayúscula, minúscula y número." },
   "Pelo menos {n} caracteres": { en: "At least {n} characters", es: "Al menos {n} caracteres" },
-  "Letras e números misturados": { en: "Letters and numbers mixed", es: "Letras y números mezclados" },
-  "Sem sequência fácil (123456, senha, qwerty)": { en: "No easy sequence (123456, password, qwerty)", es: "Sin secuencia fácil (123456, contraseña, qwerty)" },
-  "Dica: junte duas palavras que você lembra com um número que só você sabe. Não use seu nome nem sua data de nascimento.": { en: "Tip: join two words you remember with a number only you know. Don't use your name or birth date.", es: "Consejo: une dos palabras que recuerdes con un número que solo tú sepas. No uses tu nombre ni tu fecha de nacimiento." },
   "Caixinha de sugestões": { en: "Suggestion box", es: "Buzón de sugerencias" },
   "Conta pra gente como melhorar": { en: "Tell us how we can improve", es: "Cuéntanos cómo mejorar" },
   "Descartar sua sugestão?": { en: "Discard your suggestion?", es: "¿Descartar tu sugerencia?" },
@@ -928,7 +939,6 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Enviamos um link de confirmação para o seu e-mail. Confirme para entrar.": { en: "We sent a confirmation link to your email. Confirm to sign in.", es: "Enviamos un enlace de confirmación a tu correo. Confírmalo para entrar." },
   "Não foi possível criar a conta.": { en: "Couldn't create the account.", es: "No se pudo crear la cuenta." },
   // Erros do Supabase Auth em português (24/11/2026 · lib/erroAuth.ts)
-  "Essa senha é muito comum e fácil de adivinhar. Crie outra misturando letras e números (não use 123456 nem sua data de nascimento).": { en: "That password is too common and easy to guess. Create another one mixing letters and numbers (don't use 123456 or your birth date).", es: "Esa contraseña es muy común y fácil de adivinar. Crea otra mezclando letras y números (no uses 123456 ni tu fecha de nacimiento)." },
   "Já existe uma conta com este e-mail. Toque em Entrar ou em Esqueci minha senha.": { en: "There's already an account with this email. Tap Sign in or Forgot my password.", es: "Ya existe una cuenta con este correo. Toca Entrar u Olvidé mi contraseña." },
   "E-mail inválido.": { en: "Invalid email.", es: "Correo inválido." },
   "Link de recuperação inválido.": { en: "Invalid recovery link. Request a new one.", es: "Enlace de recuperación inválido. Pide uno nuevo." },
@@ -954,7 +964,6 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   // Fase 3 da entrada (27/11/2026)
   "já tenho conta": { en: "I already have an account", es: "ya tengo cuenta" },
   "Crie sua senha": { en: "Create your password", es: "Crea tu contraseña" },
-  "Pelo menos 6 caracteres. Senhas fáceis, como 123456, são recusadas.": { en: "At least 6 characters. Easy passwords, like 123456, are rejected.", es: "Al menos 6 caracteres. Las contraseñas fáciles, como 123456, se rechazan." },
   "Pelo menos 8 caracteres. Senhas fáceis, como 12345678, são recusadas.": { en: "At least 8 characters. Easy passwords, like 12345678, are rejected.", es: "Al menos 8 caracteres. Las contraseñas fáciles, como 12345678, se rechazan." },
   "Este CPF ainda não tem conta no app.": { en: "This CPF doesn't have an account in the app yet.", es: "Este CPF todavía no tiene cuenta en la app." },
   "Este CPF ainda não tem conta no app. Preencha seus dados e crie sua senha aqui.": { en: "This CPF doesn't have an account in the app yet. Fill in your details and create your password here.", es: "Este CPF todavía no tiene cuenta en la app. Completa tus datos y crea tu contraseña aquí." },
