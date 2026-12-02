@@ -1315,12 +1315,8 @@ const MUTANTES = [
   {
     nome: "senha vazada: falha de rede passa a bloquear o cadastro",
     arq: "lib/senhaVazada.ts",
-    de: "  } catch {
-    return null;
-  } finally {",
-    para: "  } catch {
-    return true;
-  } finally {",
+    de: "    if (!res.ok) return null;",
+    para: "    if (!res.ok) return true;",
   },
 ];
 
