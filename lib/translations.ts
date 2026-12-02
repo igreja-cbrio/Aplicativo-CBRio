@@ -193,6 +193,8 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Não foi possível carregar os convites. Tente novamente.": {"en": "Could not load invitations. Try again.", "es": "No se pudieron cargar las invitaciones. Inténtalo de nuevo."},
   "Não foi possível aceitar o convite.": {"en": "Could not accept the invitation.", "es": "No se pudo aceptar la invitación."},
   "Ao aceitar, você poderá gerenciar as escalas e a equipe desta área pelo app.": {"en": "By accepting, you can manage schedules and the team for this area in the app.", "es": "Al aceptar, podrás gestionar los turnos y el equipo de esta área en la app."},
+  "Ao aceitar, você poderá montar e gerenciar as escalas deste time pelo app.": {"en": "By accepting, you can build and manage this team's schedules in the app.", "es": "Al aceptar, podrás armar y gestionar los turnos de este equipo en la app."},
+  "Convite do formato antigo, sem time. Peça um convite novo ao supervisor.": {"en": "Old-format invite with no team. Ask the supervisor for a new invite.", "es": "Invitación en formato antiguo, sin equipo. Pide una nueva invitación al supervisor."},
   "Convite já aceito. Acesse Montar escala em Servir.": {"en": "Invitation already accepted. Open Schedule management under Serve.", "es": "Invitación ya aceptada. Abre Montar turnos en Servir."},
   "Este convite expirou ou foi cancelado. Peça um novo ao supervisor.": {"en": "This invitation expired or was canceled. Ask your supervisor for a new one.", "es": "Esta invitación venció o fue cancelada. Pide una nueva a tu supervisor."},
   "Ver todos os meus convites": {"en": "See all my invitations", "es": "Ver todas mis invitaciones"},

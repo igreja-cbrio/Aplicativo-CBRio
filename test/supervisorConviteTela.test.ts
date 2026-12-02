@@ -14,7 +14,7 @@ import {ConvitesSupervisor} from '../components/voluntariado/ConvitesSupervisor'
 let tree:ReactTestRenderer|undefined;
 const flush=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
 async function montar(){await act(async()=>{tree=create(React.createElement(ConvitesSupervisor));});await act(async()=>{m.focus();await flush();});}
-beforeEach(()=>{(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;vi.clearAllMocks();m.params={};m.get.mockResolvedValue([{id:'c',nome_area:'Kids',estado:'pendente',expires_at:'2026-11-30'}]);m.post.mockResolvedValue({ok:true});m.limpar.mockResolvedValue(undefined);});
+beforeEach(()=>{(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;vi.clearAllMocks();m.params={};m.get.mockResolvedValue([{id:'c',nome_area:'Kids',nome_time:'Baby Kids',team_id:'t',estado:'pendente',expires_at:'2026-11-30'}]);m.post.mockResolvedValue({ok:true});m.limpar.mockResolvedValue(undefined);});
 afterEach(async()=>{if(tree)await act(async()=>tree!.unmount());tree=undefined;});
 it('mostra convite recebido sem link e só aceita após clique',async()=>{
  await montar();expect(m.get).toHaveBeenCalledWith('/app/voluntariado/supervisor-convites');expect(m.post).not.toHaveBeenCalled();
@@ -36,4 +36,8 @@ it('convite terminal limpa intenção e permite ver outros convites',async()=>{
  expect(m.limpar).toHaveBeenCalled();expect(tree!.root.findAllByProps({title:'Aceitar convite'})).toHaveLength(0);
  await act(async()=>{tree!.root.findByProps({title:'Ver todos os meus convites'}).props.onPress();await flush();});
  expect(m.replace).toHaveBeenCalledWith('/voluntariado');
+});
+it('Fase 3: mostra o TIME do convite e fala em escalas do time', async()=>{
+ await montar();const txt=JSON.stringify(tree!.toJSON());
+ expect(txt).toContain('Baby Kids · Kids');expect(txt).toContain('escalas deste time');expect(txt).not.toContain('desta área');
 });
