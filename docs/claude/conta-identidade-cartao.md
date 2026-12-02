@@ -351,7 +351,18 @@ saber em que campo. Agora as duas telas (`cadastro.tsx` e o passo `form` do
     com o formulário aberto; uma por saída).
   - `cadastro_campo_invalido`: `source` + `label` = campo em que a validação da tela parou.
 - ⚠️ **Só o NOME do campo** (`nome`, `cpf`, `nascimento`, `telefone`, `email`, `senha`,
-  `sexo`, `area`). Nunca o valor nem o tamanho dele. O teste cobra argumento fixo.
+  `sexo`). Nunca o valor nem o tamanho dele. O teste cobra argumento fixo.
+- ⚠️ **02/12/2026 (Fase 5): o botão e o erro são etapas próprias.** Até aqui a régua só
+  contava toque em campo, então quem preenchia tudo, apertava "Criar conta", levava um
+  erro e saía aparecia como parado no ÚLTIMO campo da tela. Foi assim que a pergunta
+  AMI/Bridge pareceu a maior perda (15 aparelhos; 14 tinham tocado em todos os campos).
+  Agora `label` também pode ser `enviar` (apertou o botão), `erro_<campo>` (a validação
+  da tela parou ali) ou `recusa_<motivo>` (o servidor recusou: `senha_fraca`,
+  `ja_tem_conta`...). **Data de corte: retratos anteriores ao OTA desta mudança não se
+  comparam com os de depois.**
+- **A pergunta AMI/Bridge saiu do cadastro** (decisão do Marcos, 02/12/2026: informação
+  passageira e de nicho). O app não manda mais `frequenta_area` no signup; a coluna
+  `mem_membros.frequenta_area` segue alimentada pelo censo.
 - ⚠️ No `cadastro.tsx` o envio é marcado ANTES do `signUp`: com a sessão criada a tela
   desmonta sozinha, e sem isso todo cadastro que deu certo contaria como abandono.
 - ⚠️ **Limite**: se o sistema mata o app em segundo plano, só a `pausa` tem chance de

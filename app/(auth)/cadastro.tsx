@@ -70,7 +70,6 @@ export default function CadastroScreen() {
   // ⚠️ Sexo OBRIGATÓRIO (Matheus · 05/08: "em todos os formulários"). Canônico
   // `masculino|feminino`, NUNCA "outro" — lei do Contrato de Inscrição.
   const [sexo, setSexo] = useState<"masculino" | "feminino" | null>(null);
-  const [frequentaArea, setFrequentaArea] = useState<"ami" | "bridge" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Veio do "Esqueci a senha" com CPF que nunca teve conta (27/11/2026): o CPF
@@ -86,6 +85,9 @@ export default function CadastroScreen() {
 
   async function handleSignUp() {
     setError(null);
+    // O toque no botão é etapa própria (02/12/2026): sem isto, quem preenchia
+    // tudo e parava no erro aparecia como parado no último campo da tela.
+    abandono.tocar("enviar");
     if (!nome || !cpf || !nascimento || !phone || !email || !password) {
       abandono.invalido(primeiroCampoVazio([
         ["nome", nome], ["cpf", cpf], ["nascimento", nascimento], ["telefone", phone], ["email", email], ["senha", password],
@@ -138,7 +140,6 @@ export default function CadastroScreen() {
         dataNascimento: dateBRToISO(nascimento)!,
         telefone: `+${country.dial}${onlyDigits(phone)}`,
         sexo,
-        frequentaArea,
       });
       if (needsEmailConfirmation) {
         // Diálogo da casa (23/09). Sem sessão nova não há redirect automático,
@@ -220,6 +221,7 @@ export default function CadastroScreen() {
       setError(t(mensagemErroAuth(e, "Não foi possível criar a conta.")));
       // A conta não foi criada: a pessoa continua no formulário.
       abandono.reabrir();
+      abandono.recusado(motivo);
     } finally {
       // Baixa a bandeira SEMPRE — inclusive quando deu erro. Aí o portão volta
       // a decidir normalmente (e é ele quem manda pra tela de cadastro, com
@@ -315,30 +317,6 @@ export default function CadastroScreen() {
                       <Pressable
                         key={opt.v}
                         onPress={() => { abandono.tocar("sexo"); setSexo(opt.v); }}
-                        style={[styles.areaPill, ativo && styles.areaPillOn]}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: ativo }}
-                      >
-                        <Text style={[styles.areaPillTxt, ativo && styles.areaPillTxtOn]}>{opt.label}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.areaBlock}>
-                <Text style={styles.areaLabel}>{t("Você frequenta o AMI ou o Bridge?")}</Text>
-                <View style={styles.areaRow}>
-                  {([
-                    { v: "ami", label: "AMI" },
-                    { v: "bridge", label: "Bridge" },
-                    { v: null, label: t("Não frequento") },
-                  ] as const).map((opt) => {
-                    const ativo = frequentaArea === opt.v;
-                    return (
-                      <Pressable
-                        key={opt.label}
-                        onPress={() => { abandono.tocar("area"); setFrequentaArea(opt.v); }}
                         style={[styles.areaPill, ativo && styles.areaPillOn]}
                         accessibilityRole="button"
                         accessibilityState={{ selected: ativo }}

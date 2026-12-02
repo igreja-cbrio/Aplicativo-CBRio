@@ -9,7 +9,7 @@
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import {
-  EVENTO_ABANDONO, EVENTO_CAMPO_INVALIDO, criarMedidorAbandono,
+  EVENTO_ABANDONO, EVENTO_CAMPO_INVALIDO, criarMedidorAbandono, etapaErro, etapaRecusa,
   type FormularioMedido, type MedidorAbandono,
 } from "@/lib/abandonoCadastro";
 import { trackEvento, trackEventoJa } from "@/lib/telemetria";
@@ -17,6 +17,8 @@ import { trackEvento, trackEventoJa } from "@/lib/telemetria";
 export type AbandonoCadastro = Pick<MedidorAbandono, "tocar" | "enviar" | "reabrir"> & {
   /** A validação da tela parou neste campo. */
   invalido(campo: string): void;
+  /** O servidor recusou o envio (enum nosso: senha_fraca, ja_tem_conta...). */
+  recusado(motivo: string): void;
 };
 
 /** @param ativo `false` enquanto o formulário não está na tela (outro passo). */
@@ -45,7 +47,14 @@ export function useAbandonoCadastro(source: FormularioMedido, ativo: boolean = t
       tocar: (campo) => m.tocar(campo),
       enviar: () => m.enviar(),
       reabrir: () => m.reabrir(),
-      invalido: (campo) => trackEvento(EVENTO_CAMPO_INVALIDO, { source, label: campo }),
+      // O erro vira a etapa em que a pessoa está (02/12/2026): se ela sair
+      // daqui, o retrato diz "parou no erro do campo X", não no último campo
+      // que tocou. Tocar em outro campo depois volta a valer o campo.
+      invalido: (campo) => {
+        m.tocar(etapaErro(campo));
+        trackEvento(EVENTO_CAMPO_INVALIDO, { source, label: campo });
+      },
+      recusado: (motivo) => m.tocar(etapaRecusa(motivo)),
     };
   }
   return api.current;

@@ -1166,8 +1166,6 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Nenhum aviso por enquanto.": { en: "No announcements yet.", es: "Ningún aviso por ahora." },
   "Receber mensagens no WhatsApp": { en: "Receive WhatsApp messages", es: "Recibir mensajes por WhatsApp" },
   "Lembretes, confirmações e avisos da CBRio pelo WhatsApp. Você pode desativar quando quiser.": { en: "Reminders, confirmations and notices from CBRio via WhatsApp. You can turn it off anytime.", es: "Recordatorios, confirmaciones y avisos de CBRio por WhatsApp. Puedes desactivarlo cuando quieras." },
-  "Você frequenta o AMI ou o Bridge?": { en: "Do you attend AMI or Bridge?", es: "¿Asistes al AMI o al Bridge?" },
-  "Não frequento": { en: "I don't attend", es: "No asisto" },
   "Nome da criança": { en: "Child's name", es: "Nombre del niño" },
   "Seu parentesco": { en: "Your relationship", es: "Tu parentesco" },
   "Mãe": { en: "Mother", es: "Madre" },
