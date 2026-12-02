@@ -139,15 +139,16 @@ export function CalendarioBR({
     return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
   }, [valor]);
 
-  const { celulas, rotuloMes } = useMemo(() => {
+  const { semanas, rotuloMes } = useMemo(() => {
     const primeiroDiaSemana = new Date(cursor.ano, cursor.mes, 1).getDay();
     // Dia 0 do mês seguinte é o último dia deste — cobre bissexto sem tabela.
     const diasNoMes = new Date(cursor.ano, cursor.mes + 1, 0).getDate();
     const lista: (number | null)[] = [];
     for (let i = 0; i < primeiroDiaSemana; i++) lista.push(null);
     for (let d = 1; d <= diasNoMes; d++) lista.push(d);
+    while (lista.length % 7 !== 0) lista.push(null);
     return {
-      celulas: lista,
+      semanas: Array.from({ length: lista.length / 7 }, (_, i) => lista.slice(i * 7, i * 7 + 7)),
       rotuloMes: `${t(MESES[cursor.mes])} ${cursor.ano}`,
     };
   }, [cursor, t]);
@@ -204,10 +205,10 @@ export function CalendarioBR({
 
   const cartao = (
     /* Toque dentro do cartão não fecha o modal. */
-    <Pressable style={styles.cartao} onPress={() => {}}>
+    <Pressable style={styles.cartao} onPress={() => {}} accessible={false}>
           <View style={styles.topo}>
             <Text style={styles.titulo}>{titulo}</Text>
-            <Pressable onPress={onFechar} hitSlop={10} accessibilityLabel={t("Fechar")}>
+            <Pressable onPress={onFechar} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Fechar")}>
               <Ionicons name="close" size={22} color={colors.textMuted} />
             </Pressable>
           </View>
@@ -217,6 +218,7 @@ export function CalendarioBR({
               onPress={() => (modoAno ? andarPaginaAno(-1) : andarMes(-1))}
               hitSlop={10}
               style={styles.navBtn}
+              accessibilityRole="button"
               accessibilityLabel={modoAno ? t("Anos anteriores") : t("Mês anterior")}
             >
               <Ionicons name="chevron-back" size={20} color={colors.text} />
@@ -244,6 +246,7 @@ export function CalendarioBR({
               onPress={() => (modoAno ? andarPaginaAno(1) : andarMes(1))}
               hitSlop={10}
               style={styles.navBtn}
+              accessibilityRole="button"
               accessibilityLabel={modoAno ? t("Próximos anos") : t("Próximo mês")}
             >
               <Ionicons name="chevron-forward" size={20} color={colors.text} />
@@ -287,46 +290,51 @@ export function CalendarioBR({
             ))}
           </View>
 
-          <View style={styles.grade}>
-            {celulas.map((dia, i) => {
-              if (dia === null) return <View key={`v${i}`} style={styles.celula} />;
-              const iso = isoDe(cursor.ano, cursor.mes, dia);
-              const bloqueado =
-                (!!minimoISO && iso < minimoISO) ||
-                (!!maximoISO && iso > maximoISO) ||
-                indisponiveis.has(iso);
-              const selecionado = iso === selecionadoISO;
-              const ehHoje = iso === hojeISO;
-              return (
-                <Pressable
-                  key={iso}
-                  style={styles.celula}
-                  disabled={bloqueado}
-                  onPress={() => escolher(dia)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${dia} ${t(MESES[cursor.mes])} ${cursor.ano}`}
-                  accessibilityState={{ disabled: bloqueado, selected: selecionado }}
-                >
-                  <View
-                    style={[
-                      styles.diaBolha,
-                      selecionado && styles.diaSelecionado,
-                      !selecionado && ehHoje && styles.diaHoje,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.diaTexto,
-                        bloqueado && styles.diaBloqueado,
-                        selecionado && styles.diaTextoSelecionado,
-                      ]}
+          <View>
+            {semanas.map((semana, linha) => (
+              <View key={linha} style={styles.linhaDias}>
+                {semana.map((dia, i) => {
+                  if (dia === null) return <View key={`v${i}`} style={styles.celula} />;
+                  const iso = isoDe(cursor.ano, cursor.mes, dia);
+                  const bloqueado =
+                    (!!minimoISO && iso < minimoISO) ||
+                    (!!maximoISO && iso > maximoISO) ||
+                    indisponiveis.has(iso);
+                  const selecionado = iso === selecionadoISO;
+                  const ehHoje = iso === hojeISO;
+                  return (
+                    <Pressable
+                      key={iso}
+                      style={styles.celula}
+                      disabled={bloqueado}
+                      onPress={() => escolher(dia)}
+                      accessible
+                      accessibilityRole="button"
+                      accessibilityLabel={`${dia} ${t(MESES[cursor.mes])} ${cursor.ano}`}
+                      accessibilityState={{ disabled: bloqueado, selected: selecionado }}
                     >
-                      {dia}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
+                      <View
+                        style={[
+                          styles.diaBolha,
+                          selecionado && styles.diaSelecionado,
+                          !selecionado && ehHoje && styles.diaHoje,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.diaTexto,
+                            bloqueado && styles.diaBloqueado,
+                            selecionado && styles.diaTextoSelecionado,
+                          ]}
+                        >
+                          {dia}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
           </View>
           </>
           )}
@@ -343,7 +351,7 @@ export function CalendarioBR({
       onRequestClose={onFechar}
       statusBarTranslucent
     >
-      <Pressable style={styles.fundo} onPress={onFechar}>{cartao}</Pressable>
+      <Pressable style={styles.fundo} onPress={onFechar} accessible={false}>{cartao}</Pressable>
     </Modal>
   );
 }
@@ -412,10 +420,11 @@ const makeStyles = (colors: Palette) =>
       fontSize: 12,
       fontWeight: "700",
     },
-    grade: { flexDirection: "row", flexWrap: "wrap" },
-    // 7 colunas: 100/7 dá dízima, e arredondar pra cima estoura a linha.
+    // Linhas explícitas evitam que o arredondamento do Yoga empurre o sábado
+    // para a linha seguinte, desalinhando os dias com o cabeçalho.
+    linhaDias: { flexDirection: "row" },
     celula: {
-      width: `${100 / 7}%`,
+      flex: 1,
       aspectRatio: 1,
       alignItems: "center",
       justifyContent: "center",

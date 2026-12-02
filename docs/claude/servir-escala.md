@@ -603,3 +603,7 @@ serviços simulados: salvar, trocar de sub-aba e salvar novamente; pedido em voo
 rejeição enquanto oculto; acessibilidade e desmontagem do formulário de datas.
 Os títulos singular/plural das pendências usam chamadas de tradução literais,
 com entradas EN/ES. Esta correção não altera dependências nem runtime.
+
+O ensaio nativo com a fonte ampliada revelou corte no rótulo da sub-aba
+Disponibilidade. As três sub-abas agora aceitam duas linhas centralizadas e
+mantêm o nome completo na acessibilidade; a altura acompanha o texto.

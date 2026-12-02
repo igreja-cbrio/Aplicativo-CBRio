@@ -569,10 +569,11 @@ export default function VoluntariadoScreen() {
                     key={k}
                     onPress={() => setAbaServir(k)}
                     accessibilityRole="tab"
+                    accessibilityLabel={rotulo}
                     accessibilityState={{ selected: abaServir === k }}
                     style={[styles.aba, abaServir === k && styles.abaAtiva]}
                   >
-                    <Text style={[styles.abaTxt, abaServir === k && styles.abaTxtAtiva]} numberOfLines={1}>{rotulo}</Text>
+                    <Text style={[styles.abaTxt, abaServir === k && styles.abaTxtAtiva]} numberOfLines={2}>{rotulo}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -852,9 +853,9 @@ const makeStyles = (colors: Palette) =>
     btnCompacto: { paddingVertical: 9, minHeight: 40 },
     subTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
     abasRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: spacing.sm },
-    aba: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
+    aba: { flex: 1, minHeight: 44, paddingHorizontal: spacing.xs, paddingVertical: spacing.xs, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
     abaAtiva: { borderBottomColor: colors.primary },
-    abaTxt: { color: colors.textMuted, fontSize: font.size.sm, fontWeight: "600" },
+    abaTxt: { color: colors.textMuted, fontSize: font.size.sm, fontWeight: "600", textAlign: "center" },
     abaTxtAtiva: { color: colors.text, fontWeight: "800" },
     supervisorTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
     supervisorTxt: { color: colors.textMuted, fontSize: font.size.sm, lineHeight: 18 },
