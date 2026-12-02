@@ -6,6 +6,8 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Calendário · sete colunas e dias acessíveis no iPhone (02/12/2026)
+
 - ⚠️⚠️ Aviso por cima da tela NUNCA sem saída · o caso do aceite do WhatsApp (02/12/2026)
 - ⚠️⚠️ Memória por aba · `navigate` empilha cópia nova · seta com `dismissTo` · Bíblia reabre onde parou (27/11/2026)
 - ⚠️⚠️ Barra sempre com 5, teto da letra, Bíblia sem casca, capacete em Servir (27/11/2026)
@@ -812,6 +814,26 @@ StackRouter real), `test/bibliaPosicao.test.ts`, seta com `dismissTo` em
 `test/reguas.test.ts`, barra em `test/quickLinksLetraGrande.test.ts`. Mutantes
 novos: seta voltando a `navigate` e troca de aba sem o galho vivo. A reordenação
 nativa precisa de conferência em aparelho (iOS e Android).
+
+## Calendário · sete colunas e dias acessíveis no iPhone (02/12/2026)
+
+O ensaio nativo da aba Servir encontrou seis colunas no calendário, embora o
+cabeçalho mostrasse sete dias. `width: 100 / 7 %` com `flexWrap` sofre
+arredondamento no Yoga e pode empurrar o sábado para outra linha. A grade agora
+usa linhas explícitas de sete células `flex: 1`, preenchendo os espaços antes
+do primeiro dia e depois do último. Mínimo, máximo, datas bloqueadas, seleção,
+ano bissexto e navegação de mês/ano mantêm a mesma regra.
+
+O cartão e o fundo continuam interceptando seus respectivos toques, mas têm
+`accessible={false}` para não agrupar todos os dias em um único elemento de
+acessibilidade. Cada dia permanece botão individual com data completa,
+seleção e estado desabilitado. O modo embutido continua sem criar outro Modal.
+
+`test/calendarioBRTela.test.ts` monta o componente real com serviços visuais
+simulados. Confere alinhamento por dia da semana em meses com quatro, cinco
+e seis linhas, limites inclusivos, bloqueadas, fevereiro bissexto, troca de
+ano/mês e separação de botões na acessibilidade. O teste de código complementa
+a validação nativa da grade e do toque; não a substitui.
 
 ## ⚠️⚠️ Aviso por cima da tela NUNCA sem saída · o caso do aceite do WhatsApp (02/12/2026)
 

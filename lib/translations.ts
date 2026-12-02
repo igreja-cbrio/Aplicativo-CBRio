@@ -1612,6 +1612,8 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   // Resumo do cabeçalho das seções recolhidas da aba Servir (13/08/2026).
   "aguarda você": { en: "awaiting you", es: "te espera" },
   "aguardam você": { en: "awaiting you", es: "te esperan" },
+  "Aguarda você": { en: "Awaiting you", es: "Te espera" },
+  "Aguardam você": { en: "Awaiting you", es: "Te esperan" },
   "Inscrição enviada!": { en: "Registration sent!", es: "¡Inscripción enviada!" },
   "Recebemos sua inscrição de voluntariado. Em breve a equipe fala com você. 💙": { en: "We received your volunteer registration. The team will reach out soon. 💙", es: "Recibimos tu inscripción de voluntariado. El equipo te contactará pronto. 💙" },
   "Você já tem uma inscrição": { en: "You already have a registration", es: "Ya tienes una inscripción" },

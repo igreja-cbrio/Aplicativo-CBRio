@@ -550,12 +550,13 @@ export default function VoluntariadoScreen() {
                 <SkeletonLista itens={2} alturaItem={56} />
               ) : (
                 pendentesLista.length > 0 && (
-                  <View style={styles.pendentesTopo}>
-                    <Text style={styles.subTitulo}>
-                      {`${t(pendentesLista.length === 1 ? "Aguarda você" : "Aguardam você")} (${pendentesLista.length})`}
-                    </Text>
+                  <SecaoRecolhivel
+                    titulo={pendentesLista.length === 1 ? t("Aguarda você") : t("Aguardam você")}
+                    resumo={String(pendentesLista.length)}
+                    destaque
+                  >
                     {pendentesLista.map((e) => renderEscala(e, true))}
-                  </View>
+                  </SecaoRecolhivel>
                 )
               )}
 
@@ -569,10 +570,11 @@ export default function VoluntariadoScreen() {
                     key={k}
                     onPress={() => setAbaServir(k)}
                     accessibilityRole="tab"
+                    accessibilityLabel={rotulo}
                     accessibilityState={{ selected: abaServir === k }}
                     style={[styles.aba, abaServir === k && styles.abaAtiva]}
                   >
-                    <Text style={[styles.abaTxt, abaServir === k && styles.abaTxtAtiva]} numberOfLines={1}>{rotulo}</Text>
+                    <Text style={[styles.abaTxt, abaServir === k && styles.abaTxtAtiva]} numberOfLines={2}>{rotulo}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -609,15 +611,20 @@ export default function VoluntariadoScreen() {
                 </>
               )}
 
-              {/* ⚠️ `undefined` = servidor antigo (sem rodizio_semanas): não mostra. */}
-              {abaServir === "disp" && (
-                <>
-                  {volProfileId && me?.rodizio_semanas !== undefined && (
-                    <MinhaDisponibilidade semanasIniciais={me.rodizio_semanas} />
-                  )}
-                  {volProfileId && <Disponibilidade volProfileId={volProfileId} />}
-                </>
-              )}
+              {/* Preserva seleção, envio e erro das semanas entre sub-abas.
+                  O sincronismo do pai não recarrega ao trocar só esta aba.
+                  `undefined` = servidor antigo, sem rodizio_semanas. */}
+              <View
+                style={abaServir === "disp" ? styles.painelDisponibilidade : styles.painelOculto}
+                accessibilityElementsHidden={abaServir !== "disp"}
+                importantForAccessibility={abaServir === "disp" ? "auto" : "no-hide-descendants"}
+              >
+                {volProfileId && me?.rodizio_semanas !== undefined && (
+                  <MinhaDisponibilidade semanasIniciais={me.rodizio_semanas} />
+                )}
+                {/* O formulário tem Modal nativo: desmonta ao ocultar o painel. */}
+                {abaServir === "disp" && volProfileId && <Disponibilidade volProfileId={volProfileId} />}
+              </View>
               {abaServir === "times" && volProfileId && <MeusTimes />}
             </View>
           ) : enviado ? (
@@ -840,14 +847,14 @@ const makeStyles = (colors: Palette) =>
       alignItems: "center",
       marginBottom: spacing.md,
     },
-    pendentesTopo: { gap: spacing.sm, marginBottom: spacing.xs },
+    painelDisponibilidade: { gap: spacing.md },
+    painelOculto: { display: "none" },
     escalaCompacta: { padding: 14, gap: 10 },
     btnCompacto: { paddingVertical: 9, minHeight: 40 },
-    subTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
     abasRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: spacing.sm },
-    aba: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
+    aba: { flex: 1, minHeight: 44, paddingHorizontal: spacing.xs, paddingVertical: spacing.xs, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
     abaAtiva: { borderBottomColor: colors.primary },
-    abaTxt: { color: colors.textMuted, fontSize: font.size.sm, fontWeight: "600" },
+    abaTxt: { color: colors.textMuted, fontSize: font.size.sm, fontWeight: "600", textAlign: "center" },
     abaTxtAtiva: { color: colors.text, fontWeight: "800" },
     supervisorTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
     supervisorTxt: { color: colors.textMuted, fontSize: font.size.sm, lineHeight: 18 },
