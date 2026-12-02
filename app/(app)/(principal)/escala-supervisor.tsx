@@ -48,7 +48,7 @@ import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { Linking } from "react-native";
 import {
   getEscalaServicos, getEscala, buscarEscalaPool, adicionarNaEscala, removerDaEscala, moverNaEscala,
-  getVoluntarioDetalhe,
+  getVoluntarioDetalhe, definirHorarioNaEscala,
   type EscalaServico, type EscalaItem, type ComposicaoItem, type PoolVoluntario, type VoluntarioDetalhe,
 } from "@/lib/api";
 import {
@@ -56,6 +56,11 @@ import {
   filtrarPool, dividirPorVaga, separarBuscaDoTime,
   SEM_EQUIPE, SEM_FUNCAO, SEM_TIPO, type Time, type PosicaoDoTime,
 } from "@/lib/escalaTimes";
+import {
+  temHorarios, apareceNoHorario, contarPorHorario, rotuloDoHorario, horaCurta, cultoIdDoPedido,
+  HORARIO_TODOS, type Celebracao,
+} from "@/lib/escalaHorario";
+import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato } from "@/lib/erroEscalar";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { useT } from "@/lib/i18n";
 import { fundoDaFolha } from "@/lib/folha";
@@ -127,6 +132,17 @@ export default function EscalaSupervisorScreen() {
   const pendenciasLiturgia = usePendenciasLiturgia([servicoSel?.id]);
   const [escala, setEscala] = useState<EscalaItem[]>([]);
   const [composicao, setComposicao] = useState<ComposicaoItem[]>([]);
+  // HORÁRIO (Fase 4, 02/12/2026): a manhã de domingo tem 9:30 e 11:30. O servidor
+  // manda as celebrações do culto; `horarioSel` null = manhã toda. A régua é
+  // `lib/escalaHorario`.
+  const [celebracoes, setCelebracoes] = useState<Celebracao[]>([]);
+  const [horarioSel, setHorarioSel] = useState<string | null>(null);
+  const [addHorario, setAddHorario] = useState<string>("");   // "" = não informado
+  const [horarioEditId, setHorarioEditId] = useState<string | null>(null);
+  const [salvandoHorarioId, setSalvandoHorarioId] = useState<string | null>(null);
+  // Recusa do servidor que dá para insistir (ausência registrada ou outro culto
+  // no mesmo horário): o aviso abre na própria linha, com "Escalar mesmo assim".
+  const [travaServidor, setTravaServidor] = useState<{ id: string; texto: string } | null>(null);
   const [ocultos, setOcultos] = useState(0);
   // LEITOR (24/09): todas as concessões desta pessoa são só de leitura. A tela
   // esconde o que escreve (adicionar, remover, arrastar, check-in); a trava de
@@ -199,7 +215,9 @@ export default function EscalaSupervisorScreen() {
   // ── A árvore: tipos → cultos · times → posições → pessoas ──
   const grupos = useMemo(() => agruparCultosPorTipo(servicos), [servicos]);
   const cultosDoTipo = useMemo(() => grupos.find(g => g.tipo === tipoSel)?.cultos ?? [], [grupos, tipoSel]);
-  const times = useMemo(() => montarTimes(composicao, escala), [composicao, escala]);
+  const escalaVisivel = useMemo(() => escala.filter(e => apareceNoHorario(e, celebracoes, horarioSel)), [escala, celebracoes, horarioSel]);
+  const contagemHorario = useMemo(() => contarPorHorario(escala, celebracoes), [escala, celebracoes]);
+  const times = useMemo(() => montarTimes(composicao, escalaVisivel), [composicao, escalaVisivel]);
   const resumo = useMemo(() => resumoDoCulto(times), [times]);
   const timeAberto: Time | undefined = times[Math.min(timeIdx, Math.max(0, times.length - 1))];
   timeAbertoRef.current = timeAberto?.chave ?? null;
@@ -267,6 +285,7 @@ export default function EscalaSupervisorScreen() {
     try {
       const resposta = await getEscala(serviceId);
       setEscala(resposta.escalas || []);
+      setCelebracoes(resposta.celebracoes || []);
       setComposicao(resposta.composicao || []);
       setOcultos(resposta.ocultos || 0);
       if (typeof resposta.somente_leitura === "boolean") setSomenteLeitura(resposta.somente_leitura);
@@ -277,7 +296,7 @@ export default function EscalaSupervisorScreen() {
   }, []);
 
   function selecionar(s: EscalaServico) {
-    setServicoSel(s);
+    setServicoSel(s); setHorarioSel(null); setCelebracoes([]); setHorarioEditId(null);
     setTimeIdx(0);
     pagerRef.current?.scrollTo({ x: 0, animated: false });
     carregarEscala(s.id);
@@ -326,6 +345,7 @@ export default function EscalaSupervisorScreen() {
     try {
       const resposta = await getEscala(servicoSel.id);
       setEscala(resposta.escalas || []);
+      setCelebracoes(resposta.celebracoes || []);
       setComposicao(resposta.composicao || []);
       setOcultos(resposta.ocultos || 0);
       if (typeof resposta.somente_leitura === "boolean") setSomenteLeitura(resposta.somente_leitura);
@@ -481,6 +501,8 @@ export default function EscalaSupervisorScreen() {
     // (no Android o Modal desmonta na hora): sem isto a próxima abertura nascia
     // "compacta" e escondia o "…ou outra função" enquanto a pessoa digitava nele.
     setBuscaFocada(false);
+    // Quem abre o "Adicionar" olhando um horário já escala naquele horário.
+    setAddHorario(horarioSel ?? ""); setTravaServidor(null);
     setAddOpen(true);
     void carregarPoolDoTime(alvo?.team_id);
   }
@@ -490,7 +512,7 @@ export default function EscalaSupervisorScreen() {
     setBuscaFocada(false);
   }
 
-  async function adicionar(vol: PoolVoluntario) {
+  async function adicionar(vol: PoolVoluntario, forcar = false) {
     if (!servicoSel) return;
     const time = timeDoAdd;
     const funcao = outraFuncao.trim() || addPosicao;
@@ -502,14 +524,20 @@ export default function EscalaSupervisorScreen() {
         service_id: servicoSel.id, volunteer_id: vol.id,
         team_name: time && time.nome !== SEM_EQUIPE ? time.nome : undefined,
         position_name: funcao || undefined,
+        culto_id: cultoIdDoPedido(addHorario, celebracoes),
+        ...(forcar ? { forcar: true } : {}),
       });
+      setTravaServidor(null);
       // Otimista: usa a resposta, sem refetch bloqueante. O servidor ainda não
       // devolve `team_id`/`position_id` — a régua resolve pelo NOME.
       setEscala(prev => [...prev, { ...novo, team_id: novo.team_id ?? time?.team_id ?? null }]);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       limparBusca();
     } catch (e: any) {
-      Alert.alert(t("Erro"), e?.message || t("Erro ao escalar"));
+      // Ausência registrada ou outro culto no mesmo horário: o servidor diz quem
+      // e por quê, e o supervisor decide na própria linha se insiste.
+      if (!forcar && podeEscalarMesmoAssim(e?.corpo)) setTravaServidor({ id: vol.id, texto: motivoDaRecusa(e?.corpo) });
+      else Alert.alert(t("Erro"), e?.message || t("Erro ao escalar"));
     } finally { setSalvandoId(null); }
   }
 
@@ -560,17 +588,22 @@ export default function EscalaSupervisorScreen() {
     const escalado = v.id ? jaNoTime.has(v.id) : false;
     const pref = rotuloPreferencia(v);
     const travado = fora && v.pode_escalar === false;
-    const confirmando = fora && confirmarId === v.id;
+    // Marcada pelo servidor (ausência registrada ou outro culto no horário), ou
+    // recusada agora: o toque abre o aviso em vez de escalar.
+    const motivoTrava = travaServidor?.id === v.id ? travaServidor.texto : (avisoDoCandidato(v) ? `${v.full_name} ${avisoDoCandidato(v)}` : "");
+    const comAviso = fora || !!motivoTrava;
+    const confirmando = comAviso && (confirmarId === v.id || travaServidor?.id === v.id);
+    const fecharAviso = () => { setConfirmarId(null); if (travaServidor?.id === v.id) setTravaServidor(null); };
     const times = v.times ?? [];
     const ondeServe = times.length
       ? `${t("serve em")} ${times.slice(0, 2).join(", ")}${times.length > 2 ? ` +${times.length - 2}` : ""}`
       : t("não serve em nenhum time");
-    const cor = fora ? colors.warning : colors.primary;
+    const cor = comAviso ? colors.warning : colors.primary;
     return (
       <View key={v.id}>
         <Pressable style={styles.resultado} disabled={!!salvandoId || escalado}
-          onPress={() => (fora ? setConfirmarId(confirmando ? null : v.id) : adicionar(v))}
-          accessibilityRole="button" accessibilityState={fora ? { expanded: confirmando } : undefined}
+          onPress={() => (comAviso ? (confirmando ? fecharAviso() : setConfirmarId(v.id)) : adicionar(v))}
+          accessibilityRole="button" accessibilityState={comAviso ? { expanded: confirmando } : undefined}
           accessibilityLabel={fora ? `${v.full_name}, ${t("Não é do time")} ${nomeDoTimeAdd}, ${ondeServe}` : `${t("Adicionar")} ${v.full_name}`}>
           <View style={[styles.avatar, { backgroundColor: cor + "22" }]}>
             <Text style={[styles.avatarTxt, { color: cor }]}>{iniciais(v.full_name)}</Text>
@@ -579,11 +612,13 @@ export default function EscalaSupervisorScreen() {
             <Text style={styles.pessoaNome} numberOfLines={1}>{v.full_name}</Text>
             {fora ? (
               <Text style={[styles.pequeno, { color: colors.warning }]} numberOfLines={2}>{`${t("Não é do time")} ${nomeDoTimeAdd} · ${ondeServe}`}</Text>
+            ) : avisoDoCandidato(v) ? (
+              <Text style={[styles.pequeno, { color: colors.warning }]} numberOfLines={2}>{avisoDoCandidato(v)}</Text>
             ) : pref && <Text style={[styles.pequeno, { color: pref.fora ? colors.warning : colors.success }]} numberOfLines={1}>{pref.txt}</Text>}
           </View>
           {salvandoId === v.id ? <ActivityIndicator color={colors.primary} />
             : escalado ? <Text style={[styles.pequeno, { color: colors.textMuted }]}>{t("nesta equipe")}</Text>
-            : fora ? <Ionicons name={travado ? "lock-closed" : "alert-circle"} size={22} color={colors.warning} />
+            : comAviso ? <Ionicons name={travado ? "lock-closed" : "alert-circle"} size={22} color={colors.warning} />
             : <Ionicons name="add-circle" size={24} color={colors.primary} />}
         </Pressable>
         {confirmando && (
@@ -591,14 +626,14 @@ export default function EscalaSupervisorScreen() {
             <Text style={[styles.pequeno, { color: colors.text }]}>
               {travado
                 ? `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Só admin ou supervisor do culto escala quem não é do time. Vincule a pessoa ao time em Pessoas do Servir e escale de novo.")}`
-                : `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Escalar mesmo assim?")}`}
+                : `${[fora ? `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}` : "", motivoTrava].filter(Boolean).join(". ")}. ${t("Escalar mesmo assim?")}`}
             </Text>
             <View style={styles.avisoBotoes}>
-              <Pressable onPress={() => setConfirmarId(null)} style={[styles.avisoBtn, { borderColor: colors.border }]} accessibilityRole="button">
+              <Pressable onPress={fecharAviso} style={[styles.avisoBtn, { borderColor: colors.border }]} accessibilityRole="button">
                 <Text style={[styles.pequeno, { color: colors.text, fontWeight: "700" }]}>{travado ? t("Entendi") : t("Cancelar")}</Text>
               </Pressable>
               {!travado && (
-                <Pressable onPress={() => { setConfirmarId(null); void adicionar(v); }} disabled={!!salvandoId}
+                <Pressable onPress={() => { fecharAviso(); if (motivoTrava) void adicionar(v, true); else void adicionar(v); }} disabled={!!salvandoId}
                   style={[styles.avisoBtn, { borderColor: colors.warning, backgroundColor: colors.warning }]} accessibilityRole="button">
                   <Text style={[styles.pequeno, { color: "#fff", fontWeight: "800" }]}>{t("Escalar mesmo assim")}</Text>
                 </Pressable>
@@ -610,6 +645,17 @@ export default function EscalaSupervisorScreen() {
     );
   }
 
+  async function trocarHorario(item: EscalaItem, cultoId: string | null) {
+    setHorarioEditId(null);
+    setSalvandoHorarioId(item.id);
+    try {
+      const novo = await definirHorarioNaEscala(item.id, cultoId);
+      setEscala(prev => prev.map(e => e.id === item.id ? { ...e, culto_id: novo.culto_id ?? null, horario_fonte: novo.horario_fonte ?? null } : e));
+    } catch (e: any) {
+      Alert.alert(t("Erro"), e?.message || t("Erro ao trocar o horário"));
+    } finally { setSalvandoHorarioId(null); }
+  }
+
   // ── Uma linha de pessoa (com o arraste) ──
   function renderPessoa(item: EscalaItem) {
     const si = statusInfo(item.confirmation_status);
@@ -618,8 +664,12 @@ export default function EscalaSupervisorScreen() {
       .onUpdate(e => { ghostX.value = e.absoluteX; ghostY.value = e.absoluteY; runOnJS(atualizarHover)(e.absoluteX, e.absoluteY); })
       .onFinalize(() => { runOnJS(soltarDrag)(); });
     const detalheTxt = item.confirmation_status === "declined" && item.recusa_motivo ? ` · ${item.recusa_motivo}` : "";
+    // Selo do horário (só em culto com 9:30 e 11:30). Tocar abre a troca na própria linha.
+    const selo = rotuloDoHorario(item, celebracoes, { todos: t("os dois"), semHorario: t("definir horário"), aConferir: t("horário a conferir") });
+    const editandoHorario = horarioEditId === item.id;
     return (
       <GestureDetector key={item.id} gesture={pan}>
+       <View>
         <View style={[styles.pessoa, dragItem?.id === item.id && { opacity: 0.35 }]}>
           {!somenteLeitura && <Ionicons name="reorder-three" size={18} color={colors.textMuted} />}
           <Pressable style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }} onPress={() => abrirDetalhe(item.volunteer_id)} accessibilityRole="button" accessibilityLabel={`${t("Ver ficha de")} ${item.volunteer_name}`}>
@@ -635,11 +685,33 @@ export default function EscalaSupervisorScreen() {
               <Text style={[styles.pequeno, { color: si.cor }]} numberOfLines={1}>{si.label}{detalheTxt}</Text>
             </View>
           </Pressable>
+          {selo !== null && (
+            salvandoHorarioId === item.id ? <ActivityIndicator color={colors.primary} />
+              : <Pressable disabled={somenteLeitura} onPress={() => setHorarioEditId(editandoHorario ? null : item.id)} hitSlop={8}
+                  accessibilityRole="button" accessibilityState={{ expanded: editandoHorario }}
+                  accessibilityLabel={`${t("Horário de")} ${item.volunteer_name}: ${selo}`}
+                  style={[styles.seloHorario, { borderColor: item.culto_id || item.horario_fonte ? colors.border : colors.warning }]}>
+                  <Text style={[styles.pequeno, { color: item.culto_id || item.horario_fonte ? colors.text : colors.warning, fontWeight: "700" }]}>{selo}</Text>
+                </Pressable>
+          )}
           {removendoId === item.id ? <ActivityIndicator color={colors.textMuted} />
             : somenteLeitura ? null : <Pressable onPress={() => remover(item)} hitSlop={14} accessibilityRole="button" accessibilityLabel={`${t("Remover")} ${item.volunteer_name} ${t("da escala")}`}>
                 <Ionicons name="close-circle" size={22} color={colors.textMuted} />
               </Pressable>}
         </View>
+        {editandoHorario && !somenteLeitura && (
+          <View style={styles.horarioLinha}>
+            {[...celebracoes.map(c => ({ chave: c.culto_id, rotulo: horaCurta(c.hora), valor: c.culto_id as string | null })),
+              { chave: HORARIO_TODOS, rotulo: t("os dois"), valor: null as string | null }].map(op => (
+              <Pressable key={op.chave} onPress={() => trocarHorario(item, op.valor)} accessibilityRole="button"
+                accessibilityLabel={`${t("Horário de")} ${item.volunteer_name}: ${op.rotulo}`}
+                style={[styles.teamPick, { borderColor: colors.primary }]}>
+                <Text style={[styles.pequeno, { color: colors.primary, fontWeight: "700" }]}>{op.rotulo}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+       </View>
       </GestureDetector>
     );
   }
@@ -731,7 +803,8 @@ export default function EscalaSupervisorScreen() {
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
         <Text style={styles.title}>{t("Montar escala")}</Text>
-        {servicoSel ? (
+        {servicoSel && servicoSel.tem_liturgia !== false ? (
+          // Culto sem liturgia (CBKIDS) não mostra o relógio: quem diz é o servidor.
           // Relógio = liturgia do culto escolhido (quem edita a Produção edita
           // por lá). Ponto vermelho = falta liturgia (régua do servidor).
           <Pressable
@@ -813,6 +886,33 @@ export default function EscalaSupervisorScreen() {
                 {resumo.faltam > 0 && <Text style={[styles.resumoTxt, { color: colors.danger, fontWeight: "800" }]}>{t("faltam")} {resumo.faltam}</Text>}
                 {ocultos > 0 && <Text style={styles.resumoTxt}>{ocultos} {t("de outras áreas")}</Text>}
               </View>
+              {/* Horário (Fase 4): manhã toda, só 9:30 ou só 11:30, com a contagem de cada um */}
+              {temHorarios(celebracoes) && (
+                <View style={styles.horarios}>
+                  <View style={styles.horarioLinha}>
+                    <Pressable onPress={() => setHorarioSel(null)} accessibilityRole="button" accessibilityState={{ selected: horarioSel === null }}
+                      style={[styles.teamPick, horarioSel === null && { borderColor: colors.primary, backgroundColor: colors.primary + "18" }]}>
+                      <Text style={[styles.pequeno, { color: horarioSel === null ? colors.primary : colors.text, fontWeight: "700" }]}>{t("Manhã toda")}</Text>
+                    </Pressable>
+                    {celebracoes.map(c => {
+                      const ativo = horarioSel === c.culto_id;
+                      return (
+                        <Pressable key={c.culto_id} onPress={() => setHorarioSel(c.culto_id)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                          accessibilityLabel={`${horaCurta(c.hora)}, ${contagemHorario.porHorario[c.culto_id] ?? 0} ${t("escalados")}`}
+                          style={[styles.teamPick, ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "18" }]}>
+                          <Text style={[styles.pequeno, { color: ativo ? colors.primary : colors.text, fontWeight: "700" }]}>{horaCurta(c.hora)} · {contagemHorario.porHorario[c.culto_id] ?? 0}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  {contagemHorario.semHorario > 0 && (
+                    <Text style={[styles.pequeno, { color: colors.warning }]}>{contagemHorario.semHorario} {t("sem horário definido")}</Text>
+                  )}
+                  {contagemHorario.aConferir > 0 && (
+                    <Text style={[styles.pequeno, { color: colors.warning }]}>{contagemHorario.aConferir} {t("com horário a conferir")}</Text>
+                  )}
+                </View>
+              )}
               {somenteLeitura && (
                 <View style={styles.leituraBanner}>
                   <Ionicons name="eye-outline" size={16} color={colors.textMuted} />
@@ -999,6 +1099,23 @@ export default function EscalaSupervisorScreen() {
                 <TextInput style={[styles.input, { marginTop: 6 }]} placeholder={t("…ou outra função (opcional)")} placeholderTextColor={colors.textMuted}
                   value={outraFuncao} onChangeText={setOutraFuncao} />
 
+                {temHorarios(celebracoes) && (
+                  <>
+                    <Text style={[styles.sheetLabel, { marginTop: 6 }]}>{t("Horário")}</Text>
+                    <View style={styles.horarioLinha}>
+                      {[...celebracoes.map(c => ({ chave: c.culto_id, rotulo: horaCurta(c.hora) })), { chave: HORARIO_TODOS, rotulo: t("os dois") }].map(op => {
+                        const ativo = addHorario === op.chave;
+                        return (
+                          <Pressable key={op.chave} onPress={() => setAddHorario(ativo ? "" : op.chave)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                            style={[styles.teamPick, ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "18" }]}>
+                            <Text style={[styles.pequeno, { color: ativo ? colors.primary : colors.text }]}>{op.rotulo}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
+                )}
+
                 {/* Lista do TIME (24/09): o servidor manda quem pode neste culto
                     primeiro. Preferência ORDENA, nunca filtra. */}
                 {noTime && !buscaAtiva && (
@@ -1165,6 +1282,9 @@ function makeStyles(c: Palette) {
     resumoAdd: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceAlt },
     avisoFora: { borderWidth: 1, borderRadius: radius.md, padding: spacing.sm, marginBottom: 6, gap: 8 },
     avisoBotoes: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 },
+    horarios: { paddingHorizontal: spacing.md, paddingBottom: 6, gap: 4 },
+    horarioLinha: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 0, paddingVertical: 4 },
+    seloHorario: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1 },
     avisoBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1 },
     sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
     sheetTitle: { color: c.text, fontSize: font.size.lg, fontWeight: "800" },

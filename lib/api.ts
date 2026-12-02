@@ -202,7 +202,11 @@ export type SupervisorInfo = {
   /** Gerencia a estrutura de algum time (admin ou líder de time/área sem recorte) — acende "Pessoas do Servir". */
   gere_pessoas?: boolean;
 };
-export type EscalaServico = { id: string; service_type_name: string | null; scheduled_at: string | null; escalados?: number };
+export type EscalaServico = {
+  id: string; service_type_name: string | null; scheduled_at: string | null; escalados?: number;
+  /** O servidor diz se o culto tem liturgia (CBKIDS não tem). Ausente = tem (servidor antigo). */
+  tem_liturgia?: boolean;
+};
 export type EscalaItem = {
   id: string;
   volunteer_id: string | null;
@@ -224,6 +228,10 @@ export type EscalaItem = {
   // "equipes" de uma pessoa. A régua que resolve isso é `lib/escalaTimes`.
   team_id?: string | null;
   position_id?: string | null;
+  // Horário dentro do culto (Fase 4, 02/12/2026): a manhã de domingo tem 9:30 e
+  // 11:30. A leitura é de `lib/escalaHorario` (só 9:30, só 11:30, os dois, sem horário).
+  culto_id?: string | null;
+  horario_fonte?: string | null;
 };
 /** Um item da composição do culto: o ALVO (equipe × posição × quantas). */
 export type ComposicaoItem = {
@@ -239,6 +247,8 @@ export type ComposicaoItem = {
 // apareceu no app. Ver `GET /app/voluntariado/escala/:serviceId` no ERP.
 export type EscalaResposta = {
   escalas: EscalaItem[];
+  /** As celebrações do culto (9:30 e 11:30 na manhã de domingo). Vazio = um horário só. */
+  celebracoes?: { culto_id: string; hora: string; nome?: string | null }[];
   composicao?: ComposicaoItem[];
   areas_supervisionadas?: string[];
   /** Itens da composição escondidos por não serem da área desta pessoa. */
@@ -270,6 +280,13 @@ export type PoolVoluntario = {
   pode_escalar?: boolean;
   /** Times ativos em que a pessoa de fora serve (contexto do aviso). */
   times?: string[];
+  /**
+   * O servidor marcou que a pessoa tem ausência registrada neste culto ou já
+   * serve em outro culto no mesmo horário (Fase 4, 02/12/2026). Continua
+   * escalável: o toque pede a confirmação e vai com `forcar`.
+   */
+  indisponivel?: boolean;
+  indisponivel_motivo?: string | null;
 };
 
 export function getSupervisorInfo() {
@@ -323,8 +340,17 @@ export function buscarEscalaPool(q: string, opts?: { service_id?: string; team_i
   if (opts?.incluir_fora) qs.set("incluir_fora", "1");
   return apiGet<PoolVoluntario[]>(`/app/voluntariado/escala-pool?${qs.toString()}`);
 }
-export function adicionarNaEscala(body: { service_id: string; volunteer_id: string; team_name?: string; position_name?: string }) {
+/**
+ * `culto_id` (Fase 4): `undefined` não afirma horário, `null` = os dois, id = só
+ * aquele. `forcar` = "Escalar mesmo assim" depois de o servidor recusar por
+ * ausência registrada ou por outro culto no mesmo horário.
+ */
+export function adicionarNaEscala(body: { service_id: string; volunteer_id: string; team_name?: string; position_name?: string; culto_id?: string | null; forcar?: boolean }) {
   return apiPost<EscalaItem>("/app/voluntariado/escala", body);
+}
+/** Troca o horário da pessoa no culto: `null` = os dois, id = só aquela celebração. */
+export function definirHorarioNaEscala(id: string, culto_id: string | null) {
+  return apiPatch<EscalaItem>(`/app/voluntariado/escala/${id}`, { culto_id });
 }
 export function removerDaEscala(id: string) {
   return apiDelete<{ ok: boolean }>(`/app/voluntariado/escala/${id}`);
