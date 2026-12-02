@@ -32,8 +32,10 @@ import { useDialogo } from "@/components/ui/Dialogo";
 import { codigoErroAuth, mensagemErroAuth } from "@/lib/erroAuth";
 import { erroNomeCompleto } from "@/lib/nomeCompleto";
 import { guardarFichaPendente, guardarRecusaCadastro, pedeConfirmacaoPorCodigo, recusaDoErro, type FichaPendente } from "@/lib/recusaCadastro";
-import { trackEventoJa } from "@/lib/telemetria";
-import { DicaSenha } from "@/components/auth/DicaSenha";
+import { trackEvento, trackEventoJa } from "@/lib/telemetria";
+import { ForcaSenha } from "@/components/auth/ForcaSenha";
+import { avaliarSenha, chaveMensagemSenha } from "@/lib/forcaSenha";
+import { useSenhaVazada } from "@/lib/useSenhaVazada";
 import { consumirCpfSemConta } from "@/lib/recuperarSenhaRegra";
 import { primeiroCampoVazio } from "@/lib/abandonoCadastro";
 import { useAbandonoCadastro } from "@/lib/useAbandonoCadastro";
@@ -72,6 +74,11 @@ export default function CadastroScreen() {
   const [sexo, setSexo] = useState<"masculino" | "feminino" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Barra de força (02/12/2026): vermelho não passa. A consulta de senha vazada
+  // roda enquanto a pessoa digita; a senha não sai do aparelho (lib/senhaVazada).
+  const { vazada, conferir } = useSenhaVazada(password, 6);
+  const dadosSenha = { minimo: 6, nome, email, nascimento, cpf };
+  const forca = avaliarSenha(password, { ...dadosSenha, vazada });
   // Veio do "Esqueci a senha" com CPF que nunca teve conta (27/11/2026): o CPF
   // chega preenchido e a tela diz por que a pessoa está aqui.
   const [veioSemConta, setVeioSemConta] = useState(false);
@@ -125,6 +132,17 @@ export default function CadastroScreen() {
       return;
     }
     setLoading(true);
+    // Espera a resposta da senha que VAI SER enviada (curta, e "não sei" deixa
+    // seguir): assim a recusa aparece aqui, antes de criar a conta, e não depois.
+    const forcaNoEnvio = avaliarSenha(password, { ...dadosSenha, vazada: await conferir(password) });
+    if (!forcaNoEnvio.passa) {
+      setLoading(false);
+      abandono.invalido("senha");
+      // Só o NOME do motivo (enum nosso); nunca a senha nem o tamanho dela.
+      trackEvento("senha_barrada", { reason: forcaNoEnvio.motivos[0], label: "cadastro" });
+      setError(t(chaveMensagemSenha(forcaNoEnvio.motivos)));
+      return;
+    }
     // ⚠️ Levanta a bandeira ANTES do signUp: a sessão nasce lá dentro e o
     // `CadastroGate` monta na mesma hora. Sem isto ele pergunta o status
     // enquanto o carimbo ainda está sendo gravado e rebate a pessoa pra tela de
@@ -300,10 +318,10 @@ export default function CadastroScreen() {
                 onChangeText={setPassword}
                 onFocus={() => abandono.tocar("senha")}
                 placeholder={t("Crie sua senha")}
-                ajuda={t("Pelo menos 6 caracteres. Senhas fáceis, como 123456, são recusadas.")}
+                ajuda={t("Pelo menos 6 caracteres, com letra maiúscula, minúscula e número.")}
                 secure
               />
-              <DicaSenha senha={password} minimo={6} />
+              <ForcaSenha avaliacao={forca} minimo={6} />
 
               <View style={styles.areaBlock}>
                 <Text style={styles.areaLabel}>{t("Sexo")}</Text>

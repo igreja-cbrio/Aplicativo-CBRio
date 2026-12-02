@@ -14,6 +14,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - ⚠️⚠️ ENTRADA · Fase 3: telas (Primeiro acesso, esqueci a senha sem conta, regra da senha) (2026-11-27)
 - ⚠️⚠️ ENTRADA · Fase 3: aviso "confirme seu nascimento" por cima da Home (2026-11-27)
 - ⚠️⚠️ ENTRADA · Fase 3: abandono do formulário de cadastro por campo (2026-11-27)
+- ⚠️⚠️ ENTRADA · Fase 5: barra de força da senha e consulta de senha vazada (2026-12-02)
 
 ---
 
@@ -381,3 +382,45 @@ select distinct on (installation_id) installation_id, props->>'source' formulari
 ```
 
 Teste: `test/abandonoCadastro.test.ts`.
+
+## ⚠️⚠️ ENTRADA · Fase 5: barra de força da senha e consulta de senha vazada (2026-12-02)
+
+De 28/11 a 02/12 o Supabase recusou 103 cadastros por senha fraca (51 aparelhos, 2 nunca
+entraram). Todas as recusas são da proteção de senha vazada, que fica LIGADA. O quadro
+"Como criar sua senha" (#308) dava três marcas verdes para `igreja123` e o servidor
+recusava em seguida. Pedido do Marcos (02/12): barra vermelho / amarelo / verde; amarelo e
+verde passam; vermelho não.
+
+- **Régua** `lib/forcaSenha.ts` (pura). Vermelho = menor que o mínimo da tela, sem
+  maiúscula, minúscula ou número, sequência de 4 ou mais (1234, abcd, `senha`, `qwerty`),
+  repetição, pedaço do nome, do e-mail, do nascimento ou o CPF, ou senha vazada. Amarelo =
+  cumpre a regra. Verde = cumpre e tem 10+ caracteres, ou 8+ com símbolo.
+- ⚠️ **O mínimo de caracteres não mudou** (6 no cadastro, 8 em redefinir): decisão do Marcos.
+- **Senha vazada** `lib/senhaVazada.ts` + `lib/useSenhaVazada.ts`: o app consulta a mesma
+  base que o Supabase usa (Have I Been Pwned), pelo protocolo de k-anonimato.
+  ⚠️⚠️ **A senha não sai do aparelho**: o SHA-1 é calculado aqui (`expo-crypto`, que já
+  está no binário), vão na rede só os 5 primeiros caracteres do hash, com `Add-Padding`, e
+  a comparação é local. ⚠️ **Falha aberta**: sem rede, demora (2,5 s) ou erro ⇒ "não sei"
+  e o envio segue; o servidor continua sendo a régua final.
+- **Telas**: `cadastro.tsx` e `redefinir-senha.tsx` mostram `components/auth/ForcaSenha.tsx`
+  e conferem a senha ANTES de enviar. `trocar-senha.tsx` ficou de fora: nenhuma tela navega
+  para ela (Configurações manda para `recuperar-senha`).
+- **Texto da recusa do servidor** (`lib/erroAuth.ts`): fala em senha vazada e avisa que
+  trocar ou acrescentar um número não resolve. O texto antigo mandava "misturar letras e
+  números", que a pessoa já tinha feito.
+- **Telemetria** (só nomes nossos, nunca a senha nem o tamanho dela):
+  `senha_barrada` {`reason` = primeiro motivo, `label` = `cadastro` | `redefinir`} quando a
+  tela barra antes de enviar; `senha_fraca` (recusa do servidor) agora também sai de
+  redefinir, com `label: "redefinir"`.
+- **Como medir**: `senha_fraca` com `label = 'signup'` deve cair para perto de zero nos
+  aparelhos com o pacote novo; `senha_barrada` mostra qual regra mais barra.
+
+```sql
+select nome, props->>'label' tela, props->>'reason' motivo, count(*) vezes,
+       count(distinct installation_id) aparelhos
+  from app_eventos
+ where nome in ('senha_barrada', 'senha_fraca') and created_at >= current_date - 7
+ group by 1, 2, 3 order by 4 desc;
+```
+
+Teste: `test/forcaSenha.test.ts` (+ 4 mutantes). Não testado em aparelho.

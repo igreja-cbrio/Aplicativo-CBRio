@@ -99,7 +99,7 @@ describe("a regra da senha fica visível antes de digitar", () => {
     ["app/(auth)/redefinir-senha.tsx"],
     ["app/(app)/(principal)/trocar-senha.tsx"],
   ])("%s usa a ajuda fixa do campo", (p) => {
-    expect(ler(p)).toMatch(/ajuda=\{t\("Pelo menos \d caracteres\. Senhas fáceis/);
+    expect(ler(p)).toMatch(/ajuda=\{t\("Pelo menos \d caracteres[.,] /);
   });
   it("o cadastro não deixa mais a regra no placeholder", () => {
     expect(ler("app/(auth)/cadastro.tsx")).not.toContain('placeholder={t("Mínimo 6 caracteres');
