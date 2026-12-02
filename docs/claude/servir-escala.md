@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Servir em sub-abas · preservar disponibilidade ao navegar (2026-12-02)
 - ⚠️⚠️ ADICIONAR VOLUNTÁRIO · a folha subia por baixo da barra de status (iOS) + busca acha quem não é do time, com aviso (2026-11-16)
 - Minhas escalas · escala aguardando resposta fica EMPILHADA (texto em cima, botões embaixo) (2026-11-12)
 - ⚠️⚠️ SERVIR · "Meus times": a pessoa escolhe os cultos de CADA time e sai do time · datas viram botão (2026-11-09 tarde)
@@ -581,3 +582,24 @@ de um culto, o relógio fica com um ponto vermelho"*.
   ("Sem música escolhida: Música 2." / "A Produção ainda não montou a liturgia deste culto.").
 - Culto fora da Produção (CBKIDS, AMI) nunca acende (decisão de produto: o ponto não pode ficar aceso
   onde ninguém resolve).
+
+## Servir em sub-abas · preservar disponibilidade ao navegar (2026-12-02)
+
+A reorganização do #318 mantém as escalas pendentes acima de Escalas,
+Disponibilidade e Meus times. O bloco de semanas de `MinhaDisponibilidade`
+precisa permanecer montado ao trocar a sub-aba: salvar atualiza seu estado local,
+enquanto `me.rodizio_semanas` só é renovado pelo sincronismo da tela. Desmontá-lo
+restaurava as semanas antigas e o próximo toque podia sobrescrever a escolha
+recém-salva no servidor.
+
+O painel das semanas fica oculto com `display: none` e fora da acessibilidade
+quando outra sub-aba está ativa. Preserva também o bloqueio durante envio e a
+mensagem/seleção restaurada se a API recusar. O componente de datas bloqueadas
+continua montado apenas na sub-aba ativa, para que seu Modal nativo não permaneça
+aberto dentro de um painel oculto. Meus times continua recarregando ao montar.
+
+`test/servirAbasTela.test.ts` monta a tela e o componente real de semanas com
+serviços simulados: salvar, trocar de sub-aba e salvar novamente; pedido em voo;
+rejeição enquanto oculto; acessibilidade e desmontagem do formulário de datas.
+Os títulos singular/plural das pendências usam chamadas de tradução literais,
+com entradas EN/ES. Esta correção não altera dependências nem runtime.
