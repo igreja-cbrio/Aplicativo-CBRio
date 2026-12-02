@@ -8,7 +8,8 @@ import { useT } from '@/lib/i18n';
 import { apiGet, apiPost } from '@/lib/api';
 import { tokenSupervisor } from '@/lib/supervisorConvite';
 import { limparConviteSupervisor } from '@/lib/supervisorConvitePendente';
-type Convite = { id:string; nome_area:string; estado:string; expires_at:string };
+// Servir · Fase 3 (02/12/2026): convite é de Supervisor de TIME (nome_time); sem time = formato antigo.
+type Convite = { id:string; nome_area:string; nome_time?:string|null; team_id?:string|null; estado:string; expires_at:string };
 export function ConvitesSupervisor() {
   const { convite } = useLocalSearchParams<{convite?:string}>();
   const token = tokenSupervisor(convite);
@@ -41,9 +42,9 @@ export function ConvitesSupervisor() {
     {erro ? <><Text style={{color:colors.textMuted}}>{erro}</Text><Button title={t('Tentar novamente')} onPress={()=>setVersao(v=>v+1)}/></> : null}
     {token ? <Button title={t('Ver todos os meus convites')} variant="ghost" onPress={() => { void limparConviteSupervisor().catch(()=>{}); router.replace('/voluntariado'); }} /> : null}
     {rows.map(c=><View key={c.id} style={styles.item}>
-      <Text style={{color:colors.text,fontWeight:'700'}}>{c.nome_area}</Text>
+      <Text style={{color:colors.text,fontWeight:'700'}}>{c.nome_time ? `${c.nome_time} · ${c.nome_area}` : c.nome_area}</Text>
       <Text style={{color:colors.textMuted}}>{t('Válido até')} {new Date(c.expires_at).toLocaleDateString()}</Text>
-      <Text style={{color:colors.textMuted}}>{t('Ao aceitar, você poderá gerenciar as escalas e a equipe desta área pelo app.')}</Text>
+      <Text style={{color:colors.textMuted}}>{c.nome_time ? t('Ao aceitar, você poderá montar e gerenciar as escalas deste time pelo app.') : t('Convite do formato antigo, sem time. Peça um convite novo ao supervisor.')}</Text>
       {c.estado==='pendente' ? <Button title={t('Aceitar convite')} loading={busy===c.id} disabled={!!busy} onPress={()=>aceitar(c)}/> : <Text style={{color:colors.textMuted}}>{c.estado==='aceito'?t('Convite já aceito. Acesse Montar escala em Servir.'):t('Este convite expirou ou foi cancelado. Peça um novo ao supervisor.')}</Text>}
     </View>)}
   </View>;
