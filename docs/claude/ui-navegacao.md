@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- ⚠️⚠️ Aviso por cima da tela NUNCA sem saída · o caso do aceite do WhatsApp (02/12/2026)
 - ⚠️⚠️ Memória por aba · `navigate` empilha cópia nova · seta com `dismissTo` · Bíblia reabre onde parou (27/11/2026)
 - ⚠️⚠️ Barra sempre com 5, teto da letra, Bíblia sem casca, capacete em Servir (27/11/2026)
 
@@ -811,3 +812,26 @@ StackRouter real), `test/bibliaPosicao.test.ts`, seta com `dismissTo` em
 `test/reguas.test.ts`, barra em `test/quickLinksLetraGrande.test.ts`. Mutantes
 novos: seta voltando a `navigate` e troca de aba sem o galho vivo. A reordenação
 nativa precisa de conferência em aparelho (iOS e Android).
+
+## ⚠️⚠️ Aviso por cima da tela NUNCA sem saída · o caso do aceite do WhatsApp (02/12/2026)
+
+De 30/11 18h35 a 01/12 9h, o `ConsentWhatsAppPopup` (montado no layout das telas
+principais, #309) apareceu para contas ainda no portão de cadastro. Sem membro, o
+`POST /app/whatsapp-optin` responde 400 por desenho, então "Aceito" e "Não autorizo"
+davam erro para sempre. No Android a pessoa saía pelo botão de voltar; no iPhone
+`onRequestClose` não existe e não havia como fechar. Medido na Fase 4 da entrada:
+31 contas criadas pelo iPhone na janela, 16 presas; Android 16 de 16 liberadas.
+O backend corrigiu primeiro (sentinela na leitura, ERP #4090). O app passou a se
+proteger sozinho:
+
+1. sem `membro.membroId` o aviso nem consulta o servidor;
+2. `sem_cadastro: true` na leitura esconde o aviso;
+3. se salvar falha, aparece "Agora não", que fecha sem gravar (pergunta de novo na
+   próxima abertura).
+
+**Regra para todo `<Modal>` novo:** tem de existir um caminho de saída que não dependa
+de a chamada ao servidor dar certo, e `onRequestClose` não conta (é só Android). Aviso
+que grava em cadastro só é montado quando o cadastro existe.
+
+Testes: `test/consentWhatsAppPopup.test.ts` (6 casos) e 3 mutantes em
+`scripts/mutantes.mjs`. Não conferido em aparelho.
