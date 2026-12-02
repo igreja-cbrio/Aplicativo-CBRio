@@ -113,7 +113,7 @@ describe("as telas", () => {
   it("pedir o código guarda o passo; ao abrir, a tela volta nele", () => {
     expect(completar).toContain("void guardarCodigoAberto(user?.id, montarCodigoAberto(r, cpfUsado));");
     expect(completar).toContain("lerCodigoAberto(user?.id).then((aberto) => {");
-    expect(completar).toContain('setPasso((atual) => (atual === "escolha" ? "codigo" : atual));');
+    expect(completar).toContain('setPasso((atual) => (atual === "cpf" ? "codigo" : atual));');
   });
   it("o botão do CPF não passa o evento do toque como se fosse CPF", () => {
     expect(completar).toContain("onPress={() => buscarPorCpf()}");

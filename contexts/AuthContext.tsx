@@ -21,6 +21,7 @@ import {
 import { limparCache } from "@/lib/cache";
 import { apagarTodosResultados } from "@/lib/resultadoBuscaMemoria";
 import { trackEvento } from "@/lib/telemetria";
+import { EVENTO_LOGIN_OK, nomeDaApple } from "@/lib/entradaSocial";
 import { erroProprio } from "@/lib/erroAuth";
 import { definirBiometriaAtiva } from "@/lib/biometria";
 import { unregisterPush } from "@/lib/push";
@@ -250,6 +251,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             refresh_token,
           });
           if (sessErr) throw sessErr;
+          trackEvento(EVENTO_LOGIN_OK, { label: "google" });
           return;
         }
 
@@ -259,6 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (code) {
           const { error: codeErr } = await supabase.auth.exchangeCodeForSession(code);
           if (codeErr) throw codeErr;
+          trackEvento(EVENTO_LOGIN_OK, { label: "google" });
           return;
         }
 
@@ -285,6 +288,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           token: credential.identityToken,
         });
         if (error) throw error;
+        trackEvento(EVENTO_LOGIN_OK, { label: "apple" });
+        // ⚠️ A Apple só entrega o nome na PRIMEIRA autorização da conta, e o token
+        // não o carrega. Sem guardar aqui ele se perdia: 33 das 34 contas Apple de
+        // 28/11 a 02/12 ficaram com o pedaço do e-mail no lugar do nome. Vai para
+        // os dados da própria conta; falhar não impede a entrada.
+        const nomeApple = nomeDaApple(credential.fullName);
+        if (nomeApple) void supabase.auth.updateUser({ data: { full_name: nomeApple } }).catch(() => {});
       },
       async resetPassword(email) {
         // redirectTo deep link: sem ele o Supabase usa a site_url do projeto
