@@ -1330,6 +1330,43 @@ const MUTANTES = [
     de: '  return p === "google" || p === "apple" ? p : "email";',
     para: '  return "email";',
   },
+  {
+    // Servir · Fase 4 (02/12/2026). Na visão do 9:30, quem é SÓ do 11:30 tem de
+    // sumir: sem isto o seletor de horário não separa nada.
+    nome: "escalaHorario: a visão de um horário mostra quem é só do outro",
+    arq: "lib/escalaHorario.ts",
+    de: "  return String(linha.culto_id) === String(sel);",
+    para: "  return true;",
+  },
+  {
+    // Quem recusou não serve em horário nenhum: contar inflaria o "9:30 · N".
+    nome: "escalaHorario: quem recusou entra na contagem do horário",
+    arq: "lib/escalaHorario.ts",
+    de: '    if (!l || l.confirmation_status === "declined") continue;',
+    para: "    if (!l) continue;",
+  },
+  {
+    // Nada escolhido não pode virar "os dois": seria afirmar o que ninguém disse.
+    nome: "escalaHorario: horário não escolhido vira 'os dois' ao escalar",
+    arq: "lib/escalaHorario.ts",
+    de: "  if (!temHorarios(celebracoes) || !escolha) return undefined;",
+    para: "  if (!temHorarios(celebracoes)) return undefined;\n  if (!escolha) return null;",
+  },
+  {
+    // "Escalar mesmo assim" só existe quando o servidor disse quem e por quê.
+    nome: "erroEscalar: oferece insistir sem o servidor ter dito quem foi recusado",
+    arq: "lib/erroEscalar.ts",
+    de: " && Array.isArray(corpo.pulados) && corpo.pulados.length > 0;",
+    para: ";",
+  },
+  {
+    // A linha só avisa quando o servidor MARCOU a pessoa: texto que sobrou no
+    // campo não pode pintar de amarelo quem está livre.
+    nome: "erroEscalar: avisa ausência de quem o servidor não marcou",
+    arq: "lib/erroEscalar.ts",
+    de: '  if (!v || v.indisponivel !== true) return "";',
+    para: '  if (!v) return "";',
+  },
 ];
 
 // ⚠️ O working tree deste repo tem arquivos com CRLF (Windows), então casar a

@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Fase 4 · horário 9:30/11:30, ausência com "Escalar mesmo assim", relógio sem liturgia (2026-12-02)
 - Pendências de Servir agrupadas e recolhidas (2026-12-02)
 - Servir em sub-abas · preservar disponibilidade ao navegar (2026-12-02)
 - ⚠️⚠️ ADICIONAR VOLUNTÁRIO · a folha subia por baixo da barra de status (iOS) + busca acha quem não é do time, com aviso (2026-11-16)
@@ -625,3 +626,13 @@ o envio preserva o bloqueio do botão e a atualização da contagem.
 `test/servirAbasTela.test.ts` usa a seção real para cobrir lista longa,
 abrir/recolher, confirmação, recusa com motivo, contagem singular/zero, envio
 em andamento e tentativa após erro. Os rótulos usam as traduções existentes.
+
+## Fase 4 · horário 9:30/11:30, ausência com "Escalar mesmo assim", relógio sem liturgia (2026-12-02)
+
+Pedido do Marcos em 01/12 (toggle) e decisões de 02/12. Par no ERP: `docs/claude/voluntariado.md`, seção da Fase 4.
+
+- **Horário**: a manhã de domingo é um culto com duas celebrações. O servidor manda `celebracoes` no `GET /escala/:serviceId` e `culto_id` + `horario_fonte` em cada escala. Régua em `lib/escalaHorario.ts` (espelho de `backend/utils/escalaHorario.js` do ERP): só 9:30, só 11:30, os dois, sem horário, a conferir.
+- **Tela** (`escala-supervisor.tsx`): seletor "Manhã toda | 9:30 · N | 11:30 · N" abaixo do resumo, só em culto com dois horários; o filtro entra antes de `montarTimes`. Selo de horário em cada pessoa; tocar abre a troca na própria linha (`definirHorarioNaEscala`). Na folha "Adicionar", o chip de horário é opcional: nada escolhido não manda `culto_id` (a pessoa fica "definir horário"), e abrir a folha olhando um horário já deixa esse horário escolhido.
+- **Ausência e outro culto no mesmo horário**: a lista do "Adicionar" já vem marcada pelo servidor (`indisponivel` + `indisponivel_motivo`). O toque abre o aviso na linha, com "Escalar mesmo assim", que reenvia com `forcar`. Se a lista estava velha e o servidor recusar (409 `indisponivel` com `pulados`), o mesmo aviso abre com o texto do servidor. Régua em `lib/erroEscalar.ts`. Aviso na linha, não diálogo: a folha é um `<Modal>`.
+- **Relógio da liturgia** no cabeçalho só aparece quando `servicoSel.tem_liturgia !== false` (campo novo de `escala/servicos`; ausente conta como "tem", para servidor antigo).
+- Teste: `test/escalaHorario.test.ts` (réguas + leitura da tela). 5 mutantes novos em `scripts/mutantes.mjs`.
