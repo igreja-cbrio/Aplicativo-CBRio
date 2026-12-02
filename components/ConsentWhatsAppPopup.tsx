@@ -25,6 +25,16 @@ import { useMembro } from "@/contexts/MembroContext";
 // - O texto é o canônico do backend (mesmo snapshot gravado como prova), com
 //   fallback fixo idêntico ao do formulário público se a leitura falhar.
 //
+// ⚠️⚠️ NUNCA SEM SAÍDA (30/11 a 01/12/2026: 16 pessoas presas no iPhone).
+// Conta ainda no portão de cadastro não tem membro: o POST responde 400 por
+// desenho, e no iPhone o modal não fecha por fora (`onRequestClose` é só do
+// Android). Três travas, todas com teste em test/consentWhatsAppPopup.test.ts:
+//   1. sem `membro.membroId` o popup nem consulta o servidor;
+//   2. `sem_cadastro` na resposta esconde o popup;
+//   3. se salvar falhar, aparece "Agora não", que fecha sem gravar nada.
+// O backend também protege (sentinela em utils/appWhatsappOptin.js, ERP #4090),
+// mas esta tela não pode depender só dele.
+//
 // ⚠️ Irmão do <Stack> no _layout das telas principais (padrão do repo, ver
 // components/ui/Dialogo.tsx): não é provider acima dos modais de tela.
 // ============================================================================
@@ -38,18 +48,21 @@ export function ConsentWhatsAppPopup() {
   const colors = useColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const t = useT();
-  const { reload } = useMembro();
+  const { membro, reload } = useMembro();
+  const membroId = membro?.membroId ?? null;
   const [fase, setFase] = useState<Fase>("verificando");
   const [texto, setTexto] = useState(FALLBACK);
   const [erro, setErro] = useState(false);
 
   useEffect(() => {
+    // Sem cadastro ligado não há onde gravar a resposta: não pergunta.
+    if (!membroId) { setFase("fechado"); return; }
     let vivo = true;
     (async () => {
       try {
-        const r = await apiGet<{ optin: boolean; optin_em: string | null }>("/app/whatsapp-optin");
+        const r = await apiGet<{ optin: boolean; optin_em: string | null; sem_cadastro?: boolean }>("/app/whatsapp-optin");
         if (!vivo) return;
-        if (!r?.optin && !r?.optin_em) {
+        if (!r?.sem_cadastro && !r?.optin && !r?.optin_em) {
           setFase("pergunta");
           apiGet<{ aviso_optin?: string }>("/public/voluntariado/textos", { auth: false })
             .then((tx) => { if (vivo && tx?.aviso_optin) setTexto(tx.aviso_optin); })
@@ -63,7 +76,7 @@ export function ConsentWhatsAppPopup() {
       }
     })();
     return () => { vivo = false; };
-  }, []);
+  }, [membroId]);
 
   const responder = useCallback(async (aceito: boolean) => {
     setErro(false);
@@ -109,6 +122,16 @@ export function ConsentWhatsAppPopup() {
               </Pressable>
             </View>
           )}
+          {erro && fase !== "enviando" && (
+            <Pressable
+              style={styles.sair}
+              accessibilityRole="button"
+              accessibilityLabel={t("Agora não")}
+              onPress={() => setFase("fechado")}
+            >
+              <Text style={styles.sairTxt}>{t("Agora não")}</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </Modal>
@@ -151,6 +174,8 @@ const makeStyles = (c: Palette) =>
       paddingHorizontal: spacing.md,
       paddingVertical: 6,
     },
+    sair: { minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
+    sairTxt: { color: c.textMuted, fontSize: font.size.md, fontWeight: "700" },
     botaoPrimario: { backgroundColor: c.primary },
     botaoPrimarioTxt: { color: "#fff", fontSize: font.size.md, fontWeight: "800", textAlign: "center" },
     botaoSecundario: { borderWidth: 1, borderColor: c.glassBorder },

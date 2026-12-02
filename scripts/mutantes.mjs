@@ -1272,6 +1272,25 @@ const MUTANTES = [
     de: '    router.navigate({ pathname: "/video-youtube", params: { id: pense.video_id, titulo: pense.titulo ?? "", origem: "pense" } });',
     para: '    Linking.openURL("https://www.youtube.com/watch?v=" + pense.video_id);',
   },
+  {
+    // 30/11 a 01/12/2026: 16 pessoas presas no iPhone atrás deste aviso.
+    nome: "aviso do WhatsApp: volta a perguntar a conta sem cadastro ligado",
+    arq: "components/ConsentWhatsAppPopup.tsx",
+    de: '    if (!membroId) { setFase("fechado"); return; }\n',
+    para: "",
+  },
+  {
+    nome: "aviso do WhatsApp: ignora o sem_cadastro do servidor",
+    arq: "components/ConsentWhatsAppPopup.tsx",
+    de: "if (!r?.sem_cadastro && !r?.optin && !r?.optin_em) {",
+    para: "if (!r?.optin && !r?.optin_em) {",
+  },
+  {
+    nome: "aviso do WhatsApp: falha ao salvar volta a não ter saída",
+    arq: "components/ConsentWhatsAppPopup.tsx",
+    de: '{erro && fase !== "enviando" && (',
+    para: "{false && (",
+  },
 ];
 
 // ⚠️ O working tree deste repo tem arquivos com CRLF (Windows), então casar a
