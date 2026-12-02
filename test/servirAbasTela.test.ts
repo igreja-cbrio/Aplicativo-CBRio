@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   salvar: vi.fn(),
   get: vi.fn(),
   post: vi.fn(),
+  escalas: [] as Record<string, unknown>[],
   t: (texto: string) => texto,
   membro: { membroId: "membro-teste", nome: "Teste", telefone: "", email: "", cpf: "", whatsappOptin: true },
   me: { inscricao: null, voluntario_ativo: true, rodizio_semanas: [1] },
@@ -20,7 +21,6 @@ vi.mock("@/components/ui/Typography", () => ({ Text: "Text" }));
 vi.mock("@/components/navigation/DockContent", () => ({ ScrollView: "ScrollView", Modal: "Modal" }));
 vi.mock("@/components/ui/ValorHeader", () => ({ ValorHeader: () => null }));
 vi.mock("@/components/ui/TecladoSeguro", () => ({ TecladoSeguro: "TecladoSeguro" }));
-vi.mock("@/components/ui/SecaoRecolhivel", () => ({ SecaoRecolhivel: "SecaoRecolhivel" }));
 vi.mock("@/components/ui/Button", () => ({ Button: "Button" }));
 vi.mock("@/components/ui/Input", () => ({ Input: "Input" }));
 vi.mock("@/components/ui/Checkbox", () => ({ Checkbox: "Checkbox" }));
@@ -56,9 +56,11 @@ beforeEach(() => {
   vi.stubGlobal("React", React);
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   m.salvar.mockReset().mockResolvedValue(undefined);
+  m.post.mockReset().mockResolvedValue({ ok: true });
+  m.escalas = [];
   m.get.mockReset().mockImplementation((path: string) => Promise.resolve(
     path === "/app/voluntariado/escalas"
-      ? { escalas: [], historico: [], vol_profile_id: "perfil-teste" }
+      ? { escalas: m.escalas, historico: [], vol_profile_id: "perfil-teste" }
       : { termos_lgpd: "", aviso_optin: "" },
   ));
 });
@@ -148,4 +150,93 @@ it("oculta as semanas da acessibilidade e desmonta o formulário de datas ao sai
   expect(painelOculto!.props.style).toMatchObject({ display: "none" });
   await aba("Disponibilidade");
   expect(semana(1).props.accessibilityState.checked).toBe(true);
+});
+
+function escalasPendentes(quantidade: number) {
+  return Array.from({ length: quantidade }, (_, i) => ({
+    id: `escala-${i + 1}`, team_name: "Recepção", position_name: "Acolher",
+    confirmation_status: "pending",
+    service: { name: `Culto futuro ${i + 1}`, scheduled_at: `2099-12-${String(i + 1).padStart(2, "0")}T12:00:00Z` },
+  }));
+}
+const resumoPendencias = (quantidade: number) => tree!.root.findByProps({
+  accessibilityLabel: `${quantidade === 1 ? "Aguarda você" : "Aguardam você"} — ${quantidade}`,
+});
+async function alternarPendencias(quantidade: number) {
+  await act(async () => resumoPendencias(quantidade).props.onPress());
+}
+const botoesComTexto = (texto: string) => tree!.root.findAllByType("Pressable" as any)
+  .filter((node) => node.findAllByType("Text" as any).some((text) => text.props.children === texto));
+const cartaoCulto = (nome: string) => tree!.root.findByProps({ children: nome }).parent!.parent!;
+const acaoDoCulto = (nome: string, texto: string) => cartaoCulto(nome).findAllByType("Pressable" as any)
+  .find((node) => node.findAllByType("Text" as any).some((text) => text.props.children === texto))!;
+
+it("agrupa muitas pendências recolhidas, conta somente as que esperam resposta e abre todas com um toque", async () => {
+  m.escalas = [
+    ...escalasPendentes(12),
+    { ...escalasPendentes(1)[0], id: "confirmada", confirmation_status: "confirmed" },
+    { ...escalasPendentes(1)[0], id: "passada", service: { name: "Culto passado", scheduled_at: "2000-01-01T12:00:00Z" } },
+  ];
+  await montar();
+  expect(resumoPendencias(12).props.accessibilityState.expanded).toBe(false);
+  expect(botoesComTexto("Confirmar")).toHaveLength(0);
+  expect(tree!.root.findAllByProps({ accessibilityRole: "tab" })).toHaveLength(3);
+  await alternarPendencias(12);
+  expect(resumoPendencias(12).props.accessibilityState.expanded).toBe(true);
+  expect(botoesComTexto("Confirmar")).toHaveLength(12);
+  await alternarPendencias(12);
+  expect(botoesComTexto("Confirmar")).toHaveLength(0);
+  await aba("Meus times");
+  expect(resumoPendencias(12).props.accessibilityState.expanded).toBe(false);
+});
+
+it("atualiza a contagem ao confirmar ou recusar e mantém as ações individuais na aba Escalas", async () => {
+  m.escalas = escalasPendentes(2);
+  await montar();
+  await alternarPendencias(2);
+  await act(async () => { await acaoDoCulto("Culto futuro 1", "Confirmar").props.onPress(); });
+  expect(m.post).toHaveBeenLastCalledWith("/app/voluntariado/escalas/escala-1/responder", { status: "confirmed" });
+  expect(resumoPendencias(1).props.accessibilityState.expanded).toBe(true);
+  expect(botoesComTexto("Confirmar")).toHaveLength(1);
+  expect(acaoDoCulto("Culto futuro 1", "Recusar")).toBeDefined();
+
+  await act(async () => acaoDoCulto("Culto futuro 2", "Recusar").props.onPress());
+  expect(tree!.root.findByType("Modal" as any).props.visible).toBe(true);
+  await act(async () => { await botoesComTexto("Viagem")[0].props.onPress(); });
+  expect(m.post).toHaveBeenLastCalledWith("/app/voluntariado/escalas/escala-2/responder", { status: "declined", motivo: "Viagem" });
+  expect(tree!.root.findByType("Modal" as any).props.visible).toBe(false);
+  expect(tree!.root.findAllByType("Pressable" as any).filter((node) => /^Aguard(a|am) você —/.test(node.props.accessibilityLabel || ""))).toHaveLength(0);
+  expect(botoesComTexto("Confirmar")).toHaveLength(0);
+  expect(acaoDoCulto("Culto futuro 2", "Recusada")).toBeDefined();
+  await act(async () => { await acaoDoCulto("Culto futuro 2", "Recusada").props.onPress(); });
+  expect(m.post).toHaveBeenLastCalledWith("/app/voluntariado/escalas/escala-2/responder", { status: "confirmed" });
+});
+
+it("mantém envio e contagem corretos quando as pendências são recolhidas durante a confirmação", async () => {
+  m.escalas = escalasPendentes(2);
+  let concluir!: () => void;
+  m.post.mockReturnValueOnce(new Promise<void>((resolve) => { concluir = resolve; }));
+  await montar();
+  await alternarPendencias(2);
+  await act(async () => { void acaoDoCulto("Culto futuro 1", "Confirmar").props.onPress(); });
+  await alternarPendencias(2);
+  expect(resumoPendencias(2).props.accessibilityState.expanded).toBe(false);
+  await alternarPendencias(2);
+  expect(acaoDoCulto("Culto futuro 1", "...").props.disabled).toBe(true);
+  await act(async () => concluir());
+  expect(resumoPendencias(1).props.accessibilityState.expanded).toBe(true);
+  expect(acaoDoCulto("Culto futuro 2", "Confirmar").props.disabled).toBe(false);
+});
+
+it("falha ao confirmar mantém a pendência contada e disponível para tentar de novo", async () => {
+  m.escalas = escalasPendentes(1);
+  m.post.mockRejectedValueOnce(new Error("Falha simulada"));
+  await montar();
+  await alternarPendencias(1);
+  await act(async () => { await acaoDoCulto("Culto futuro 1", "Confirmar").props.onPress(); });
+  expect(resumoPendencias(1).props.accessibilityState.expanded).toBe(true);
+  expect(acaoDoCulto("Culto futuro 1", "Confirmar").props.disabled).toBe(false);
+  await alternarPendencias(1);
+  await alternarPendencias(1);
+  expect(acaoDoCulto("Culto futuro 1", "Recusar")).toBeDefined();
 });

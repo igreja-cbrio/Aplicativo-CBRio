@@ -550,12 +550,13 @@ export default function VoluntariadoScreen() {
                 <SkeletonLista itens={2} alturaItem={56} />
               ) : (
                 pendentesLista.length > 0 && (
-                  <View style={styles.pendentesTopo}>
-                    <Text style={styles.subTitulo}>
-                      {`${pendentesLista.length === 1 ? t("Aguarda você") : t("Aguardam você")} (${pendentesLista.length})`}
-                    </Text>
+                  <SecaoRecolhivel
+                    titulo={pendentesLista.length === 1 ? t("Aguarda você") : t("Aguardam você")}
+                    resumo={String(pendentesLista.length)}
+                    destaque
+                  >
                     {pendentesLista.map((e) => renderEscala(e, true))}
-                  </View>
+                  </SecaoRecolhivel>
                 )
               )}
 
@@ -846,12 +847,10 @@ const makeStyles = (colors: Palette) =>
       alignItems: "center",
       marginBottom: spacing.md,
     },
-    pendentesTopo: { gap: spacing.sm, marginBottom: spacing.xs },
     painelDisponibilidade: { gap: spacing.md },
     painelOculto: { display: "none" },
     escalaCompacta: { padding: 14, gap: 10 },
     btnCompacto: { paddingVertical: 9, minHeight: 40 },
-    subTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
     abasRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: spacing.sm },
     aba: { flex: 1, minHeight: 44, paddingHorizontal: spacing.xs, paddingVertical: spacing.xs, alignItems: "center", justifyContent: "center", borderBottomWidth: 3, borderBottomColor: "transparent" },
     abaAtiva: { borderBottomColor: colors.primary },
