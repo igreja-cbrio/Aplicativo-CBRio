@@ -14,6 +14,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - ⚠️⚠️ ENTRADA · Fase 3: telas (Primeiro acesso, esqueci a senha sem conta, regra da senha) (2026-11-27)
 - ⚠️⚠️ ENTRADA · Fase 3: aviso "confirme seu nascimento" por cima da Home (2026-11-27)
 - ⚠️⚠️ ENTRADA · Fase 3: abandono do formulário de cadastro por campo (2026-11-27)
+- ⚠️⚠️ ENTRADA · Fase 5: Google e Apple em um fluxo só (2026-12-02)
 
 ---
 
@@ -370,3 +371,49 @@ select distinct on (installation_id) installation_id, props->>'source' formulari
 ```
 
 Teste: `test/abandonoCadastro.test.ts`.
+
+## ⚠️⚠️ ENTRADA · Fase 5: Google e Apple em um fluxo só (2026-12-02)
+
+Medido de 28/11 a 02/12: e-mail 162 contas, 146 liberadas (90%); Google 55 e 51 (93%);
+Apple 34 e 27 (79%). Quem entra por Google ou Apple cria a conta ANTES de qualquer campo
+e caía numa tela que não dizia que o login tinha dado certo, pedia para escolher entre
+"Já sou cadastrado" e "É meu primeiro cadastro", e na Apple abria o nome com o pedaço do
+e-mail (33 das 34 contas Apple com nome de uma palavra só). Pedido do Marcos (02/12): um
+fluxo só, que passe pelos campos que precisamos e pela busca da pessoa no cadastro.
+
+- **A tela começa pelo CPF.** O passo `escolha` deixou de existir. O servidor procura o
+  CPF e a tela segue sozinha: achou → código no contato do cadastro (regra de 27/11, sem
+  mudança); não achou → formulário com o CPF já preenchido. "Prefiro preencher meus dados"
+  continua no passo do CPF (é a saída de quem não tem CPF, como a conta de revisão da loja).
+- **O topo diz o que aconteceu**: "Falta um passo para entrar" e, no passo do CPF, "Você
+  entrou com o Google (e-mail)…" ou "Você entrou com a Apple…". Na Apple o e-mail não
+  aparece (pode ser o endereço oculto).
+- **Nome**: régua `nomeParaPreencher` (`lib/entradaSocial.ts`). Nunca e-mail nem pedaço de
+  e-mail em palavra única; prefere nome com sobrenome. O nome que a Apple entrega (só na
+  PRIMEIRA autorização da conta) passa a ser gravado em `user_metadata.full_name` logo
+  depois do login (`AuthContext.signInWithApple`); falhar não impede a entrada.
+  ⚠️ Quem já tinha autorizado o app na Apple antes desta mudança não é corrigido: a Apple
+  não manda o nome de novo.
+- **Medição** (só nomes nossos):
+  - `login_provedor_ok` {`label` = `google` | `apple`}: o login deu certo.
+  - `identidade_passo` {`label` = `cpf` | `canal` | `codigo` | `form`, `source` = provedor}:
+    cada passo que aparece na tela.
+  - `identidade_saiu` {mesmas props}: tocou "Sair da conta" naquele passo.
+- **Não mudou**: nada no servidor; quem já tem cadastro continua confirmando pelo código no
+  contato antigo; o convite de notificações ainda pode aparecer por cima desta tela
+  (segurá-lo exige mexer na ordem tutorial → convite → cadastro, que ficou fora).
+- **Beco conhecido**: quem não acessa mais o contato do cadastro continua sem saída pelo
+  app no passo do código. A saída segura é fila humana em Entradas, ainda não feita.
+
+Até onde cada conta foi (último passo por conta não liberada):
+
+```sql
+select distinct on (e.user_id) e.user_id, e.props->>'source' entrou_por,
+       e.props->>'label' ultimo_passo, e.nome, e.created_at
+  from app_eventos e join profiles p on p.id = e.user_id
+ where e.nome in ('identidade_passo', 'identidade_saiu')
+   and p.app_ficha_confirmada_em is null and e.created_at >= current_date - 7
+ order by e.user_id, e.created_at desc;
+```
+
+Teste: `test/entradaSocial.test.ts` (+ 2 mutantes). Não testado em aparelho.

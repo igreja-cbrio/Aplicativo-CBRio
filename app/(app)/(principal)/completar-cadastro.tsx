@@ -54,6 +54,7 @@ import { isValidCPF, mascaraDataBR, nascimentoBRParaISO } from "@/lib/validators
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { abrirFichaCadastro, fecharFichaCadastro } from "@/lib/cadastroAberto";
 import { mascararCpf } from "@/lib/cpf";
+import { EVENTO_PASSO, EVENTO_SAIU, nomeDoProvedor, nomeParaPreencher, propsDoPasso, provedorDaConta, textoDeEntrada } from "@/lib/entradaSocial";
 import { FormularioRolavel } from "@/components/ui/FormularioRolavel";
 
 const soDigitos = (s: string) => s.replace(/\D/g, "");
@@ -83,7 +84,9 @@ const mascaraData = mascaraDataBR;
 // servidor, na porta que todo mundo atravessa pra entrar no app.
 const dataParaIso = (br: string) => nascimentoBRParaISO(br);
 
-type Passo = "escolha" | "cpf" | "canal" | "codigo" | "form";
+// ⚠️ Não existe mais o passo "escolha" (02/12/2026 · Fase 5): a tela começa pelo
+// CPF e o servidor decide o caminho. Ver lib/entradaSocial.ts.
+type Passo = "cpf" | "canal" | "codigo" | "form";
 
 /** O servidor manda CHAVES em `falta` ('nascimento', 'sexo'…). Mostrar a chave
  *  crua faria a tela dizer "falta sexo" com cara de erro de sistema. */
@@ -114,7 +117,15 @@ export default function CompletarCadastroScreen() {
     return () => { fecharFichaCadastro(); };
   }, []);
 
-  const [passo, setPasso] = useState<Passo>("escolha");
+  const [passo, setPasso] = useState<Passo>("cpf");
+  // Por onde a pessoa entrou (Google, Apple ou e-mail): muda o texto do topo e
+  // vai na medição de cada passo.
+  const provedor = provedorDaConta(user);
+  const entrada = textoDeEntrada(provedor, !!user?.email);
+  // Cada passo que aparece na tela deixa rastro (antes só o formulário deixava).
+  useEffect(() => {
+    trackEvento(EVENTO_PASSO, propsDoPasso(passo, provedor));
+  }, [passo, provedor]);
   // Em que campo a pessoa parou quando largou o formulário (27/11/2026). Só
   // conta enquanto o passo do formulário está na tela.
   const abandono = useAbandonoCadastro("completar", passo === "form");
@@ -165,7 +176,7 @@ export default function CompletarCadastroScreen() {
         encontrado: true, pode_confirmar: true, verificacao_id: aberto.verificacaoId,
         canal: aberto.canal, destino_mascarado: aberto.destino, nome_mascarado: aberto.nome,
       });
-      setPasso((atual) => (atual === "escolha" ? "codigo" : atual));
+      setPasso((atual) => (atual === "cpf" ? "codigo" : atual));
     });
     return () => { vivo = false; };
   }, [user?.id]);
@@ -201,7 +212,9 @@ export default function CompletarCadastroScreen() {
   useEffect(() => {
     if (prefilled.current || !membro || podeUsarVinculo === null) return;
     prefilled.current = true;
-    if (membro.nome && !membro.nome.includes("@")) setNome(membro.nome);
+    // Nunca o pedaço do e-mail: era o que abria aqui para quem entra pela Apple.
+    const nomeInicial = nomeParaPreencher({ nomeProvedor: nomeDoProvedor(user), nomePerfil: membro.nome, email: user?.email });
+    if (nomeInicial) setNome(nomeInicial);
     if (!podeUsarVinculo) return; // 1ª confirmação: só o nome
     if (membro.telefone) setTelefone(mascaraTelefone(membro.telefone));
     if (membro.cpf) setCpfForm(mascaraCpf(membro.cpf));
@@ -209,7 +222,14 @@ export default function CompletarCadastroScreen() {
       const [a, m, d] = String(membro.dataNascimento).slice(0, 10).split("-");
       if (a && m && d) setNascimento(`${d}/${m}/${a}`);
     }
-  }, [membro, podeUsarVinculo]);
+  }, [membro, podeUsarVinculo, user]);
+
+  // O nome da Apple chega um instante DEPOIS do login (é gravado na conta em
+  // seguida). Se o campo ainda está vazio quando ele chega, preenche.
+  useEffect(() => {
+    const doProvedor = nomeParaPreencher({ nomeProvedor: nomeDoProvedor(user), email: user?.email });
+    if (doProvedor) setNome((atual) => atual || doProvedor);
+  }, [user]);
 
   // ⚠️ Quem decide se o CPF é obrigatório é o SERVIDOR (`exige_cpf`). Falha de
   // rede mantém o default TRUE (fail-closed): sem isso, ficar offline viraria
@@ -463,38 +483,19 @@ export default function CompletarCadastroScreen() {
         contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <Ionicons name="person-circle-outline" size={44} color={colors.brandMid} />
-          <Text style={styles.titulo}>{t("Vamos confirmar quem você é")}</Text>
-          <Text style={styles.sub}>
-            {t("É uma vez só. Assim seu grupo, suas inscrições e seus dados aparecem certos aqui — e a igreja não fica com dois cadastros seus.")}
-          </Text>
+          <Text style={styles.titulo}>{t(entrada.titulo)}</Text>
+          {/* A explicação fala do CPF: só faz sentido no passo do CPF. */}
+          {passo === "cpf" && (
+            <Text style={styles.sub}>
+              {t(entrada.explicacao).replace("{email}", user?.email ?? "")}
+            </Text>
+          )}
         </View>
 
         {!!aviso && (
           <View style={styles.avisoBox}>
             <Ionicons name="information-circle-outline" size={16} color={colors.brandMid} />
             <Text style={styles.avisoTxt}>{aviso}</Text>
-          </View>
-        )}
-
-        {passo === "escolha" && (
-          <View style={styles.bloco}>
-            <Pressable style={styles.opcao} onPress={() => { setPasso("cpf"); setAviso(null); }} accessibilityRole="button">
-              <Ionicons name="flash-outline" size={22} color={colors.brandMid} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.opcaoTitulo}>{t("Já sou cadastrado")}</Text>
-                <Text style={styles.opcaoSub}>{t("Digite seu CPF — a gente acha seus dados e confirma com um código.")}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </Pressable>
-
-            <Pressable style={styles.opcao} onPress={() => { setPasso("form"); setAviso(null); }} accessibilityRole="button">
-              <Ionicons name="create-outline" size={22} color={colors.brandMid} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.opcaoTitulo}>{t("É meu primeiro cadastro")}</Text>
-                <Text style={styles.opcaoSub}>{t("Preencher nome, telefone, nascimento e sexo.")}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </Pressable>
           </View>
         )}
 
@@ -641,7 +642,7 @@ export default function CompletarCadastroScreen() {
 
             {!!erro && <Text style={styles.erro}>{erro}</Text>}
             <Button title={t("Salvar e entrar")} onPress={salvarForm} disabled={enviando} />
-            <Pressable onPress={() => { setPasso("escolha"); setErro(null); }}>
+            <Pressable onPress={() => { setPasso("cpf"); setErro(null); }}>
               <Text style={styles.link}>{t("Voltar")}</Text>
             </Pressable>
           </View>
@@ -649,7 +650,14 @@ export default function CompletarCadastroScreen() {
 
         {enviando && <ActivityIndicator color={colors.brandMid} style={{ marginTop: spacing.md }} />}
 
-        <Pressable onPress={() => signOut()} style={styles.sair}>
+        <Pressable
+          onPress={() => {
+            // Sair daqui deixa a conta criada e sem liberar: precisa aparecer na medição.
+            trackEventoJa(EVENTO_SAIU, propsDoPasso(passo, provedor));
+            signOut();
+          }}
+          style={styles.sair}
+        >
           <Text style={styles.sairTxt}>{t("Sair da conta")}</Text>
         </Pressable>
       </FormularioRolavel>

@@ -1291,6 +1291,20 @@ const MUTANTES = [
     de: '{erro && fase !== "enviando" && (',
     para: "{false && (",
   },
+  {
+    // 02/12/2026: 33 das 34 contas Apple abriam o formulário com o pedaço do
+    // e-mail no campo do nome.
+    nome: "entrada social: o pedaço do e-mail volta a servir de nome",
+    arq: "lib/entradaSocial.ts",
+    de: '  return !(usuario && !nome.includes(" ") && soLetrasENumeros(nome) === usuario);',
+    para: "  return true;",
+  },
+  {
+    nome: "entrada social: conta do Google lida como e-mail (texto e medição errados)",
+    arq: "lib/entradaSocial.ts",
+    de: '  return p === "google" || p === "apple" ? p : "email";',
+    para: '  return "email";',
+  },
 ];
 
 // ⚠️ O working tree deste repo tem arquivos com CRLF (Windows), então casar a
