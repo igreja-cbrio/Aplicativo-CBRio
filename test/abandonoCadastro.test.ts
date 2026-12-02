@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { criarMedidorAbandono, primeiroCampoVazio } from "../lib/abandonoCadastro";
+import { criarMedidorAbandono, etapaErro, etapaRecusa, primeiroCampoVazio } from "../lib/abandonoCadastro";
 
 const ler = (p: string) => fs.readFileSync(path.resolve(__dirname, "..", p), "utf8");
 
@@ -101,5 +101,53 @@ describe("as telas", () => {
     for (const campo of ["nome", "cpf", "nascimento", "telefone", "email", "senha", "sexo"]) {
       expect(fonte, campo).toContain(`abandono.tocar("${campo}")`);
     }
+  });
+});
+
+// Fase 5 (02/12/2026). A pergunta AMI/Bridge, a última antes do botão, apareceu
+// como o campo onde mais gente parava (15 aparelhos). 14 dos 15 tinham tocado em
+// todos os campos: pararam no botão ou no erro, que a régua não enxergava.
+describe("o botão e o erro são etapas próprias", () => {
+  it("quem aperta o botão e leva erro não aparece como parado no último campo", () => {
+    const m = criarMedidorAbandono("cadastro");
+    m.tocar("senha");
+    m.tocar("sexo");
+    m.tocar("enviar");
+    m.tocar(etapaErro("cpf"));
+    expect(m.abandono("saiu")).toEqual({
+      source: "cadastro", label: "erro_cpf", reason: "saiu", action: "senha,sexo,enviar,erro_cpf",
+    });
+  });
+  it("voltar a mexer num campo depois do erro vale o campo", () => {
+    const m = criarMedidorAbandono("cadastro");
+    m.tocar("enviar");
+    m.tocar(etapaRecusa("senha_fraca"));
+    m.tocar("senha");
+    expect(m.abandono("saiu")?.label).toBe("senha");
+  });
+  it("a etapa só leva nome nosso, nunca texto livre", () => {
+    expect(etapaErro("nome")).toBe("erro_nome");
+    expect(etapaRecusa("ja_tem_conta")).toBe("recusa_ja_tem_conta");
+    expect(etapaRecusa("Maria@x.com já existe")).toBe("recusa_mariaxcomjexiste");
+    expect(etapaErro("")).toBe("erro_nenhum");
+    expect(etapaRecusa("")).toBe("recusa_outro");
+  });
+  it("o cadastro marca o botão antes de validar e a recusa do servidor depois de reabrir", () => {
+    const fonte = ler("app/(auth)/cadastro.tsx");
+    const botao = fonte.indexOf('abandono.tocar("enviar");');
+    expect(botao).toBeGreaterThan(0);
+    expect(botao).toBeLessThan(fonte.indexOf("if (!nome ||"));
+    expect(fonte.indexOf("abandono.recusado(motivo);")).toBeGreaterThan(fonte.indexOf("abandono.reabrir();"));
+  });
+  it("o gancho transforma o erro da tela em etapa", () => {
+    const gancho = ler("lib/useAbandonoCadastro.ts");
+    expect(gancho).toContain("m.tocar(etapaErro(campo));");
+    expect(gancho).toContain("m.tocar(etapaRecusa(motivo))");
+  });
+  it("a pergunta AMI/Bridge saiu do cadastro (decisão do Marcos, 02/12/2026)", () => {
+    const fonte = ler("app/(auth)/cadastro.tsx");
+    expect(fonte).not.toContain("frequentaArea");
+    expect(fonte).not.toContain('abandono.tocar("area")');
+    expect(ler("contexts/AuthContext.tsx")).not.toContain("frequenta_area");
   });
 });
