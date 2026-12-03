@@ -1549,6 +1549,8 @@ export type EventoAberto = {
   area: string | null;
   tipo: string | null;
   data: string | null;
+  /** Término (retiro de vários dias). Ausente em servidor antigo; null = um dia só. */
+  data_fim?: string | null;
   hora: string | null;
   local: string | null;
   capa_url: string | null;

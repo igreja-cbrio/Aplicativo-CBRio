@@ -154,6 +154,7 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Nenhum evento cadastrado para este dia.": {"en": "No events scheduled for this day.", "es": "No hay eventos para este día."},
   "Nenhum evento cadastrado para este mês.": {"en": "No events scheduled for this month.", "es": "No hay eventos para este mes."},
   "Horários de Brasília": {"en": "Brasília time", "es": "Hora de Brasilia"},
+  "Parte da agenda não carregou.": {"en": "Part of the calendar didn't load.", "es": "Parte de la agenda no se cargó."},
   "Calendários para consultar": {"en": "Calendar files", "es": "Archivos del calendario"},
   "Abrir calendário": {"en": "Open calendar", "es": "Abrir calendario"},
   "Imagem": {"en": "Image", "es": "Imagen"},
