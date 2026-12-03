@@ -7,6 +7,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 ## Índice de seções
 
 - Servir · Fase 5 · "Escalar de novo" quem recusou (2026-12-03) — no FIM do arquivo
+- Servir · Fase 5 · disponibilidade que sumia (2026-12-03) — no FIM do arquivo
 - Fase 4 · horário 9:30/11:30, ausência com "Escalar mesmo assim", relógio sem liturgia (2026-12-02)
 - Pendências de Servir agrupadas e recolhidas (2026-12-02)
 - Servir em sub-abas · preservar disponibilidade ao navegar (2026-12-02)
@@ -645,3 +646,11 @@ Quem recusa continua na escala (vermelho, com o motivo) e a vaga volta a ficar a
 - Na Montar escala, a linha de quem recusou ganhou o botão **Escalar de novo** (some no modo leitura). Pede confirmação com o motivo e chama `POST /app/voluntariado/escala/:id/reescalar` (`escalarDeNovo`).
 - O servidor devolve a mesma linha para pendente, tira a ausência daquele culto e manda aviso novo. A tela só troca o estado da linha (`aposEscalarDeNovo`, `lib/escalaReescalar.ts`).
 - Servidor antigo (sem a rota) responde 404: a tela mostra o erro e nada muda.
+## Servir · Fase 5 · disponibilidade que sumia (2026-12-03)
+
+Relato do Marcos: a pessoa marca a disponibilidade, sai, e na volta não está marcado. Causas (detalhe no ERP, `docs/claude/voluntariado.md`, mesma data): as 5 semanas viravam vazio no servidor; a tela mandava a lista inteira da memória dela (tela velha regravava por cima); erro de leitura virava "nada marcado".
+
+- **O toque vai sozinho.** `corpoDoToque` (`lib/disponibilidadeSemanas.ts`) manda `{ alternar: { semana, marcada }, semanas }`. O servidor novo usa `alternar` sobre o que está gravado; `semanas` vai junto só para servidor antigo. Vale para "Quando posso servir" e para a ficha em Pessoas do Servir.
+- **A tela mostra o que o servidor gravou** (`semanasDaResposta`), não o que ela calculou.
+- **Pessoas do Servir mostra o mesmo que a pessoa vê:** os cultos de cada time já chegam juntos do servidor (um valor por pessoa e time) e a ficha ganhou "Datas bloqueadas" (`indisponibilidades`, só leitura; ausente = servidor antigo, a seção não aparece).
+- Mutantes: "a tela volta a mostrar o que calculou" e "o toque inverte marcar e desmarcar".

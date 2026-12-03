@@ -1317,6 +1317,8 @@ const MUTANTES = [
     arq: "lib/senhaVazada.ts",
     de: "    if (!res.ok) return null;",
     para: "    if (!res.ok) return true;",
+  },
+  {
     // 02/12/2026: 33 das 34 contas Apple abriam o formulário com o pedaço do
     // e-mail no campo do nome.
     nome: "entrada social: o pedaço do e-mail volta a servir de nome",
@@ -1329,6 +1331,21 @@ const MUTANTES = [
     arq: "lib/entradaSocial.ts",
     de: '  return p === "google" || p === "apple" ? p : "email";',
     para: '  return "email";',
+  },
+  {
+    // Servir · Fase 5 (03/12/2026). "Marquei e sumiu": a tela tem de mostrar o que
+    // o servidor GRAVOU. Voltar a confiar no que ela calculou esconde a regravação.
+    nome: "disponibilidade: a tela volta a mostrar o que calculou, não o gravado",
+    arq: "lib/disponibilidadeSemanas.ts",
+    de: "  return normalizarSemanas(r.rodizio_semanas, r.rodizio_semana);",
+    para: "  return calculado;",
+  },
+  {
+    // O toque vai SOZINHO: invertido, tocar para marcar manda desmarcar.
+    nome: "disponibilidade: o toque inverte marcar e desmarcar",
+    arq: "lib/disponibilidadeSemanas.ts",
+    de: "  const marcada = !naTela.includes(semana);",
+    para: "  const marcada = naTela.includes(semana);",
   },
   {
     // Servir · Fase 4 (02/12/2026). Na visão do 9:30, quem é SÓ do 11:30 tem de
