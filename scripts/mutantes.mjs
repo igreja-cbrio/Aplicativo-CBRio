@@ -1317,6 +1317,8 @@ const MUTANTES = [
     arq: "lib/senhaVazada.ts",
     de: "    if (!res.ok) return null;",
     para: "    if (!res.ok) return true;",
+  },
+  {
     // 02/12/2026: 33 das 34 contas Apple abriam o formulário com o pedaço do
     // e-mail no campo do nome.
     nome: "entrada social: o pedaço do e-mail volta a servir de nome",
