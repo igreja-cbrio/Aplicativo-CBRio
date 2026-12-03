@@ -47,7 +47,7 @@ import { subirUmNivel } from "@/lib/hierarquia";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { Linking } from "react-native";
 import {
-  getEscalaServicos, getEscala, buscarEscalaPool, adicionarNaEscala, removerDaEscala, moverNaEscala,
+  getEscalaServicos, getEscala, buscarEscalaPool, adicionarNaEscala, removerDaEscala, moverNaEscala, escalarDeNovo,
   getVoluntarioDetalhe, definirHorarioNaEscala,
   type EscalaServico, type EscalaItem, type ComposicaoItem, type PoolVoluntario, type VoluntarioDetalhe,
 } from "@/lib/api";
@@ -60,6 +60,7 @@ import {
   temHorarios, apareceNoHorario, contarPorHorario, rotuloDoHorario, horaCurta, cultoIdDoPedido,
   HORARIO_TODOS, type Celebracao,
 } from "@/lib/escalaHorario";
+import { aposEscalarDeNovo, podeEscalarDeNovo } from "@/lib/escalaReescalar";
 import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato } from "@/lib/erroEscalar";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { useT } from "@/lib/i18n";
@@ -185,6 +186,7 @@ export default function EscalaSupervisorScreen() {
   const [buscaErro, setBuscaErro] = useState(false);
   const [salvandoId, setSalvandoId] = useState<string | null>(null);
   const [removendoId, setRemovendoId] = useState<string | null>(null);
+  const [reescalandoId, setReescalandoId] = useState<string | null>(null);
   const buscaTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buscaSeq = useRef(0);
 
@@ -552,6 +554,21 @@ export default function EscalaSupervisorScreen() {
   // ⚠️ Diálogo da CASA, não `Alert.alert` (23/09): o Marcos viu a caixa cinza
   // do Android ao lado da folha bonita de Recusar. Seguro aqui porque NÃO há
   // <Modal> aberto quando dispara — o diálogo é irmão da tela.
+  // Quem recusou: chama de volta na MESMA linha (Fase 5 · 03/12/2026).
+  async function reescalar(item: EscalaItem) {
+    const motivo = item.recusa_motivo ? ` (${item.recusa_motivo})` : "";
+    const ok = await dlg.confirmar({
+      titulo: t("Escalar de novo"),
+      mensagem: `${item.volunteer_name} ${t("recusou este culto")}${motivo}. ${t("Escalar de novo? A pessoa recebe um novo aviso para responder.")}`,
+      acao: t("Escalar de novo"),
+    });
+    if (!ok) return;
+    setReescalandoId(item.id);
+    try { await escalarDeNovo(item.id); setEscala(prev => aposEscalarDeNovo(prev, item.id)); }
+    catch (e: any) { void dlg.avisar(t("Erro"), e?.message || t("Erro ao escalar de novo")); }
+    finally { setReescalandoId(null); }
+  }
+
   async function remover(item: EscalaItem) {
     const ok = await dlg.confirmar({
       titulo: t("Remover da escala"),
@@ -692,6 +709,14 @@ export default function EscalaSupervisorScreen() {
                   accessibilityLabel={`${t("Horário de")} ${item.volunteer_name}: ${selo}`}
                   style={[styles.seloHorario, { borderColor: item.culto_id || item.horario_fonte ? colors.border : colors.warning }]}>
                   <Text style={[styles.pequeno, { color: item.culto_id || item.horario_fonte ? colors.text : colors.warning, fontWeight: "700" }]}>{selo}</Text>
+                </Pressable>
+          )}
+          {!somenteLeitura && podeEscalarDeNovo(item) && (
+            reescalandoId === item.id ? <ActivityIndicator color={colors.primary} />
+              : <Pressable onPress={() => reescalar(item)} hitSlop={8} accessibilityRole="button"
+                  accessibilityLabel={`${t("Escalar de novo")} ${item.volunteer_name}`}
+                  style={[styles.seloHorario, { borderColor: colors.primary }]}>
+                  <Text style={[styles.pequeno, { color: colors.primary, fontWeight: "700" }]}>{t("Escalar de novo")}</Text>
                 </Pressable>
           )}
           {removendoId === item.id ? <ActivityIndicator color={colors.textMuted} />

@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Servir · Fase 5 · "Escalar de novo" quem recusou (2026-12-03) — no FIM do arquivo
 - Fase 4 · horário 9:30/11:30, ausência com "Escalar mesmo assim", relógio sem liturgia (2026-12-02)
 - Pendências de Servir agrupadas e recolhidas (2026-12-02)
 - Servir em sub-abas · preservar disponibilidade ao navegar (2026-12-02)
@@ -636,3 +637,11 @@ Pedido do Marcos em 01/12 (toggle) e decisões de 02/12. Par no ERP: `docs/claud
 - **Ausência e outro culto no mesmo horário**: a lista do "Adicionar" já vem marcada pelo servidor (`indisponivel` + `indisponivel_motivo`). O toque abre o aviso na linha, com "Escalar mesmo assim", que reenvia com `forcar`. Se a lista estava velha e o servidor recusar (409 `indisponivel` com `pulados`), o mesmo aviso abre com o texto do servidor. Régua em `lib/erroEscalar.ts`. Aviso na linha, não diálogo: a folha é um `<Modal>`.
 - **Relógio da liturgia** no cabeçalho só aparece quando `servicoSel.tem_liturgia !== false` (campo novo de `escala/servicos`; ausente conta como "tem", para servidor antigo).
 - Teste: `test/escalaHorario.test.ts` (réguas + leitura da tela). 5 mutantes novos em `scripts/mutantes.mjs`.
+
+## Servir · Fase 5 · "Escalar de novo" quem recusou (2026-12-03)
+
+Quem recusa continua na escala (vermelho, com o motivo) e a vaga volta a ficar aberta. Chamar a MESMA pessoa de volta na mesma função respondia "já está nessa função". Decisão do Marcos (03/12): reaproveitar a linha.
+
+- Na Montar escala, a linha de quem recusou ganhou o botão **Escalar de novo** (some no modo leitura). Pede confirmação com o motivo e chama `POST /app/voluntariado/escala/:id/reescalar` (`escalarDeNovo`).
+- O servidor devolve a mesma linha para pendente, tira a ausência daquele culto e manda aviso novo. A tela só troca o estado da linha (`aposEscalarDeNovo`, `lib/escalaReescalar.ts`).
+- Servidor antigo (sem a rota) responde 404: a tela mostra o erro e nada muda.
