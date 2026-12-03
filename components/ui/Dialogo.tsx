@@ -24,7 +24,7 @@ import { Text } from "@/components/ui/Typography";
 // motivo de cada um, e há teste guardando. Resumo: o **SOS** e os dois casos que
 // navegam na linha seguinte ao alerta continuam nativos de propósito.
 // ============================================================================
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useColors } from "@/contexts/ThemeContext";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
@@ -75,6 +75,12 @@ export function useDialogo() {
     r?.(valor);
   }, []);
 
+  const cancelar = useCallback(() => fechar(false), [fechar]);
+  useEffect(() => () => {
+    resolverRef.current?.(false);
+    resolverRef.current = null;
+  }, []);
+
   const confirmar = useCallback((p: PedidoDialogo) => {
     // Um diálogo por vez: pedido novo com um aberto cancela o anterior, senão a
     // promise antiga nunca resolve e o fluxo que a esperava trava pra sempre.
@@ -107,7 +113,7 @@ export function useDialogo() {
           componente substitui é `UIAlertController`, 100% acessível; regredir
           isso seria trocar estética por exclusão. O `onPress` continua valendo. */}
       <Pressable style={styles.fundo} onPress={() => fechar(false)} accessible={false}>
-        <Pressable style={styles.caixa} accessibilityViewIsModal onPress={() => {}}>
+        <Pressable style={styles.caixa} accessible={false} accessibilityViewIsModal onPress={() => {}}>
           <Text style={styles.titulo}>{estado.titulo}</Text>
           {!!estado.mensagem && <Text style={styles.msg}>{estado.mensagem}</Text>}
           <View style={styles.botoes}>
@@ -129,7 +135,9 @@ export function useDialogo() {
     </Modal>
   ), [estado, fechar, styles, t]);
 
-  return { confirmar, avisar, Dialogo };
+  // O elemento mantém a identidade do Modal entre confirmações no iOS.
+  // A função legada continua disponível para as telas existentes.
+  return { confirmar, cancelar, avisar, Dialogo, conteudo: Dialogo() };
 }
 
 const makeStyles = (c: Palette) => StyleSheet.create({

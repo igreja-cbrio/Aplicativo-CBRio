@@ -1,0 +1,53 @@
+import React from 'react';
+import { act,create,type ReactTestRenderer } from 'react-test-renderer';
+import {beforeEach,afterEach,expect,it,vi} from 'vitest';
+const m=vi.hoisted(()=>({acesso:{nome:'Pessoa',gerenciar:false} as any,consultar:vi.fn(),entregar:vi.fn(),equipe:vi.fn(),buscar:vi.fn(),autorizar:vi.fn(),revogar:vi.fn(),confirmar:vi.fn(),cancelar:vi.fn()}));
+vi.mock('react-native',()=>({View:'View',Pressable:'Button',TextInput:'Input',ActivityIndicator:'Spinner',Keyboard:{dismiss:vi.fn()},StyleSheet:{create:(x:any)=>x}}));
+vi.mock('@react-navigation/native',()=>({useIsFocused:()=>true}));
+vi.mock('@/components/ui/Typography',()=>({Text:'Text'}));
+vi.mock('@/components/navigation/DockContent',()=>({ScrollView:'Scroll',FlatList:(p:any)=>React.createElement('List',null,p.ListHeaderComponent,...p.data.map((item:any)=>React.createElement(React.Fragment,{key:item.id},p.renderItem({item}))))}));
+vi.mock('@/components/ui/TecladoSeguro',()=>({TecladoSeguro:'Keyboard'}));
+vi.mock('@/components/ui/Dialogo',()=>({useDialogo:()=>({confirmar:m.confirmar,cancelar:m.cancelar,conteudo:null,Dialogo:()=>null})}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'conta'}})}));
+vi.mock('@/contexts/ThemeContext',()=>({useColors:()=>({})}));
+vi.mock('@/lib/i18n',()=>({useT:()=>(x:string)=>x}));
+vi.mock('@/lib/useAcessoVisitantes',()=>({useAcessoVisitantes:()=>({acesso:m.acesso,carregando:false,erro:'Sem autorização',atualizar:vi.fn()})}));
+vi.mock('@/lib/visitantes',()=>({codigoVisitante:(v:string)=>v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),visitantes:m}));
+import Screen from '../app/(app)/(principal)/visitantes';
+(globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
+let tree:ReactTestRenderer;
+const botao=(s:string)=>tree.root.findAllByType('Button' as never).find(n=>n.findAllByType('Text' as never).some(x=>x.props.children===s));
+const input=(s:string)=>tree.root.findAllByType('Input' as never).find(n=>n.props.accessibilityLabel===s)!;
+const montar=async()=>{await act(async()=>{tree=create(React.createElement(Screen));});};
+const consultar=async()=>{await act(async()=>input('Código do visitante').props.onChangeText('abc123'));await act(async()=>botao('Consultar código')!.props.onPress());};
+const v={id:'v',nome:'Visitante',voucher_codigo:'ABC123',voucher_status:'emitido'};
+beforeEach(()=>{vi.clearAllMocks();m.acesso={nome:'Pessoa',gerenciar:false};m.consultar.mockResolvedValue(v);m.equipe.mockResolvedValue([]);m.confirmar.mockResolvedValue(true);});
+afterEach(async()=>{if(tree)await act(async()=>tree.unmount());});
+it('sem autorização não mostra consulta, equipe nem dados',async()=>{m.acesso=null;await montar();expect(botao('Consultar código')).toBeUndefined();expect(botao('Equipe')).toBeUndefined();expect(m.consultar).not.toHaveBeenCalled();});
+it('operador consulta mas não gerencia; editar código limpa confirmação',async()=>{await montar();expect(botao('Equipe')).toBeUndefined();await consultar();expect(botao('Confirmar entrega')).toBeDefined();await act(async()=>input('Código do visitante').props.onChangeText('XYZ456'));expect(botao('Confirmar entrega')).toBeUndefined();});
+it('duplo toque envia uma baixa e exige confirmação real',async()=>{await montar();await consultar();let resolver!:(r:unknown)=>void;m.entregar.mockImplementationOnce(()=>new Promise(r=>{resolver=r;}));await act(async()=>{botao('Confirmar entrega')!.props.onPress();botao('Confirmar entrega')!.props.onPress();});expect(m.entregar).toHaveBeenCalledTimes(1);await act(async()=>resolver({resgatado_agora:true,visita:{...v,voucher_status:'resgatado'}}));expect(botao('Próximo visitante')).toBeDefined();expect(botao('Confirmar entrega')).toBeUndefined();});
+it('falha incerta limpa resultado; conflito nunca confirma sucesso',async()=>{await montar();await consultar();m.entregar.mockRejectedValueOnce(new Error('timeout'));await act(async()=>botao('Confirmar entrega')!.props.onPress());expect(botao('Confirmar entrega')).toBeUndefined();await consultar();m.entregar.mockRejectedValueOnce(Object.assign(new Error('duplicado'),{status:409,corpo:{visita:{...v,voucher_status:'resgatado'}}}));await act(async()=>botao('Confirmar entrega')!.props.onPress());expect(tree.root.findAllByType('Text' as never).some(n=>n.props.children==='Entrega confirmada')).toBe(false);});
+it('gestor confirma conta existente e autoriza apenas entrega',async()=>{m.acesso={nome:'Gestor',gerenciar:true};m.buscar.mockResolvedValue({id:'perfil-escolhido',name:'Pessoa',email:'p@example.test'});await montar();await act(async()=>botao('Equipe')!.props.onPress());await act(async()=>input('E-mail de login').props.onChangeText('p@example.test'));await act(async()=>botao('Buscar conta')!.props.onPress());await act(async()=>botao('Autorizar entrega')!.props.onPress());expect(m.confirmar).toHaveBeenCalledTimes(1);expect(m.autorizar).toHaveBeenCalledWith('perfil-escolhido');});
+it('revogar exige confirmação e não oferece botão para gestores',async()=>{m.acesso={nome:'Gestor',gerenciar:true};m.equipe.mockResolvedValue([{id:'gestor',papel:'gestor',perfil:{name:'Gestor'}},{id:'operador',papel:'operador',perfil:{name:'Operador'}}]);await montar();await act(async()=>botao('Equipe')!.props.onPress());expect(tree.root.findAllByType('Button' as never).filter(n=>n.findAllByType('Text' as never).some(x=>x.props.children==='Retirar acesso'))).toHaveLength(1);m.confirmar.mockResolvedValueOnce(false);await act(async()=>botao('Retirar acesso')!.props.onPress());expect(m.revogar).not.toHaveBeenCalled();m.confirmar.mockResolvedValueOnce(true);await act(async()=>botao('Retirar acesso')!.props.onPress());expect(m.revogar).toHaveBeenCalledWith('operador');});
+
+it('perda de acesso cancela confirmação pendente e libera nova verificação',async()=>{
+  m.acesso={nome:'Gestor',gerenciar:true};
+  m.equipe.mockResolvedValue([{id:'operador',papel:'operador',perfil:{name:'Operador'}}]);
+  await montar();await act(async()=>botao('Equipe')!.props.onPress());
+  let resolver!:(v:boolean)=>void;
+  m.confirmar.mockImplementationOnce(()=>new Promise(r=>{resolver=r;}));
+  m.cancelar.mockImplementation(()=>resolver?.(false));
+  await act(async()=>botao('Retirar acesso')!.props.onPress());
+  m.acesso=null;await act(async()=>tree.update(React.createElement(Screen)));
+  expect(m.revogar).not.toHaveBeenCalled();
+  expect(botao('Verificar novamente')!.props.disabled).toBe(false);
+});
+it('não renderiza texto solto fora dos componentes nativos de texto',async()=>{
+  await montar();
+  function conferir(node:any):void {
+    if(!node||typeof node==='string')return;
+    if(Array.isArray(node)){node.forEach(conferir);return;}
+    for(const child of node.children||[]){if(typeof child==='string')expect(node.type).toBe('Text');else conferir(child);}
+  }
+  conferir(tree.toJSON());
+});

@@ -115,7 +115,7 @@ describe("diálogo da casa: confirmação nativa só onde há um PORQUÊ listado
     const faltando: string[] = [];
     for (const abs of telas) {
       const src = semComentarios(readFileSync(abs, "utf8"));
-      if (/dlg\.(confirmar|avisar)\(/.test(src) && !src.includes("<dlg.Dialogo />")) faltando.push(relativo(abs));
+      if (/dlg\.(confirmar|avisar)\(/.test(src) && !src.includes("<dlg.Dialogo />") && !src.includes("{dlg.conteudo}")) faltando.push(relativo(abs));
     }
     expect(faltando).toEqual([]);
   });
