@@ -663,3 +663,13 @@ Relato do Marcos: a pessoa marca a disponibilidade, sai, e na volta não está m
 - **A tela mostra o que o servidor gravou** (`semanasDaResposta`), não o que ela calculou.
 - **Pessoas do Servir mostra o mesmo que a pessoa vê:** os cultos de cada time já chegam juntos do servidor (um valor por pessoa e time) e a ficha ganhou "Datas bloqueadas" (`indisponibilidades`, só leitura; ausente = servidor antigo, a seção não aparece).
 - Mutantes: "a tela volta a mostrar o que calculou" e "o toque inverte marcar e desmarcar".
+
+## Data bloqueada ao lado do nome, motivo curto e horário marcado (03/12/2026)
+
+Pedido do Marcos. Par do ERP #4165 (`docs/claude/voluntariado.md`, "manhã de domingo é um culto só").
+
+- **Lista de escalar** (`escala-supervisor.tsx`): quem bloqueou a data continua na lista, no fim (a ordem vem do servidor), com `data bloqueada · motivo` em vermelho. O texto sai de `rotuloDoCandidato` (`lib/erroEscalar.ts`), que lê `indisponivel_rotulo` + `indisponivel_motivo_pessoa`; servidor antigo cai na frase de antes.
+- **Motivo da data bloqueada** (`Disponibilidade.tsx`): no máximo 3 palavras e 30 letras, cortado enquanto a pessoa digita (`aoDigitarMotivo`, espelho do `motivoCurto` do ERP, que corta de novo ao gravar).
+- **Horário marcado**: quem marcou só 9:30 ou só 11:30 em "Meus times" chega com `horario_marcado_tipo`; `horarioMarcado` (`lib/escalaHorario.ts`) cruza com o `tipo_id` das celebrações. Na visão do outro horário aparece "marcou só 11:30"; na manhã toda, "só 11:30".
+- **Semanas que sumiam na tela logo depois do toque** (`MinhaDisponibilidade.tsx`): a prop do `GET /me` que saiu antes do toque não é mais adotada por 15 s depois de salvar (`propPodeSerVelha`).
+- Teste: `test/servirManhaDataBloqueada.test.ts`.

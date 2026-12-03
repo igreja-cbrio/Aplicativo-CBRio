@@ -76,6 +76,31 @@ export function rotuloDoBloqueio(b: { unavailable_from?: unknown; unavailable_to
   return motivo ? `${datas} · ${motivo}` : datas;
 }
 
+/**
+ * A prop que chega do `GET /me` logo depois de um toque pode ser de uma leitura
+ * que saiu ANTES do toque: adotá-la apagava na tela uma semana que estava
+ * gravada (revisão de 03/12/2026). Por alguns segundos depois de salvar, quem
+ * manda é a resposta do próprio salvar.
+ */
+export const JANELA_PROP_VELHA_MS = 15000;
+export function propPodeSerVelha(salvoEmMs: number | null, agoraMs: number): boolean {
+  return salvoEmMs !== null && agoraMs - salvoEmMs >= 0 && agoraMs - salvoEmMs < JANELA_PROP_VELHA_MS;
+}
+
+/** Motivo da data bloqueada: no máximo 3 palavras e 30 letras (espelho do servidor). */
+export const MOTIVO_MAX_PALAVRAS = 3;
+export const MOTIVO_MAX_LETRAS = 30;
+
+/** Enquanto a pessoa digita: deixa terminar a 3ª palavra e não começa a 4ª. */
+export function aoDigitarMotivo(texto: string): string {
+  const limpo = String(texto ?? "").replace(/\s+/g, " ").replace(/^ /, "");
+  const palavras = limpo.split(" ").filter(Boolean);
+  const terminaEmEspaco = limpo.endsWith(" ");
+  const corte = palavras.slice(0, MOTIVO_MAX_PALAVRAS).join(" ");
+  const comEspaco = terminaEmEspaco && palavras.length < MOTIVO_MAX_PALAVRAS ? `${corte} ` : corte;
+  return comEspaco.slice(0, MOTIVO_MAX_LETRAS);
+}
+
 export type CultoOpcao = { id: string; name: string; recurrence_day: number | null; recurrence_time: string | null };
 
 /** Catálogo de cultos que o servidor mandou (usado em "Meus times"). Não-lista ⇒ `null`. */

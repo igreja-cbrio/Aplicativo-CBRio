@@ -16,7 +16,24 @@
 // no portão, com mutantes. A tela só desenha o que ela devolve.
 // ============================================================================
 
-export type Celebracao = { culto_id: string; hora: string; nome?: string | null };
+export type Celebracao = { culto_id: string; hora: string; nome?: string | null; tipo_id?: string | null };
+
+/**
+ * O horário que a pessoa marcou em "Meus times", quando marcou UM só (só 9:30
+ * ou só 11:30). `fora` = a tela está na visão do OUTRO horário. `null` quando
+ * ela não restringe, o culto tem um horário só ou o servidor é antigo.
+ */
+export function horarioMarcado(
+  tipoMarcado: string | null | undefined,
+  celebracoes: Celebracao[],
+  horarioDaTela: string | null | undefined,
+): { hora: string; culto_id: string; fora: boolean } | null {
+  if (!tipoMarcado || !Array.isArray(celebracoes) || celebracoes.length < 2) return null;
+  const c = celebracoes.find((x) => x.tipo_id && String(x.tipo_id) === String(tipoMarcado));
+  if (!c) return null;
+  const naTela = horarioDaTela && celebracoes.some((x) => x.culto_id === horarioDaTela) ? horarioDaTela : null;
+  return { hora: horaCurta(c.hora), culto_id: c.culto_id, fora: !!naTela && naTela !== c.culto_id };
+}
 export type LinhaComHorario = {
   culto_id?: string | null;
   horario_fonte?: string | null;
