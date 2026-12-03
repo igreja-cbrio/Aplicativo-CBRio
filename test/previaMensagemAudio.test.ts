@@ -1,0 +1,31 @@
+import React from 'react';
+import { act, create } from 'react-test-renderer';
+import { expect, it, vi } from 'vitest';
+vi.mock('react-native', () => ({ View: 'View', Pressable: 'Pressable', ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: (s: any) => s } }));
+vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
+vi.mock('@/components/ui/Typography', () => ({ Text: 'Text' }));
+vi.mock('@/contexts/ThemeContext', () => ({ useColors: () => ({ brandMid: 'blue', textMuted: 'gray', surface: 'white', border: 'gray' }) }));
+vi.mock('@/lib/i18n', () => ({ useT: () => (s: string) => s }));
+vi.mock('../components/chat/GravadorMensagem', () => ({ PreviaAudio: 'PreviaAudio' }));
+import { PreviaMensagemAudio } from '../components/chat/PreviaMensagemAudio';
+
+it('prévia aguarda escolha explícita: ouvir, descartar, regravar ou enviar', async () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const p = { uri: 'file:///teste.m4a', bloqueado: false, enviando: false, falhou: false, descartar: vi.fn(), regravar: vi.fn(), enviar: vi.fn() };
+  let tree: any;
+  await act(async () => { tree = create(React.createElement(PreviaMensagemAudio, p)); });
+  expect(p.enviar).not.toHaveBeenCalled();
+  expect(tree.root.findByType('PreviaAudio').props).toMatchObject({ uri: p.uri, busy: false });
+  await act(async () => { tree.root.findByProps({accessibilityLabel: 'Gravar novamente'}).props.onPress(); });
+  expect(p.regravar).toHaveBeenCalledOnce(); expect(p.enviar).not.toHaveBeenCalled();
+  await act(async () => { tree.root.findByProps({accessibilityLabel: 'Descartar áudio'}).props.onPress(); });
+  expect(p.descartar).toHaveBeenCalledOnce(); expect(p.enviar).not.toHaveBeenCalled();
+  await act(async () => { tree.root.findByProps({accessibilityLabel: 'Enviar áudio'}).props.onPress(); });
+  expect(p.enviar).toHaveBeenCalledOnce();
+  await act(async () => { tree.update(React.createElement(PreviaMensagemAudio, { ...p, bloqueado: true, enviando: true })); });
+  expect(tree.root.findAllByType('Pressable').every((b: any) => b.props.disabled)).toBe(true);
+  expect(tree.root.findByType('PreviaAudio').props.busy).toBe(true);
+  await act(async () => { tree.update(React.createElement(PreviaMensagemAudio, { ...p, falhou: true })); });
+  expect(tree.root.findByProps({accessibilityLabel: 'Reenviar áudio'}).props.disabled).toBe(false);
+  await act(async () => { tree.unmount(); });
+});

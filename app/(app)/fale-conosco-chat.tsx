@@ -12,7 +12,8 @@ import { useMembro } from "@/contexts/MembroContext";
 import { HistoricoAssistente, type ConversaAssistente } from "@/components/HistoricoAssistente";
 import { ConfirmacaoAssistente } from "@/components/chat/AcaoAssistente";
 import { CABECALHO_CAPACIDADES, destinoDaAcao, lerAcaoAssistente, podeConfirmarAcao, type AcaoAssistente } from "@/lib/assistenteAcao";
-import { GravadorMensagem, PreviaAudio, apagarAudio, reterAudio } from "@/components/chat/GravadorMensagem";
+import { PreviaMensagemAudio } from "@/components/chat/PreviaMensagemAudio";
+import { GravadorMensagem, apagarAudio, reterAudio } from "@/components/chat/GravadorMensagem";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { StatusBar } from "expo-status-bar";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -566,34 +567,43 @@ export default function FaleConoscoChatScreen() {
           </Pressable>
         ) : erro ? <Text style={styles.erro} accessibilityRole="alert">{erro}</Text> : null}
 
-        {anexo ? (
+        {anexo && !anexo.type.startsWith('audio/') ? (
           <View style={styles.previa}>
-            {anexo.type.startsWith('audio/') ? <PreviaAudio uri={anexo.uri} busy={enviando} /> : <Image source={{ uri: anexo.uri }} style={styles.miniatura} resizeMode="cover" accessibilityIgnoresInvertColors />}
+            <Image source={{ uri: anexo.uri }} style={styles.miniatura} resizeMode="cover" accessibilityIgnoresInvertColors />
             <Pressable
               style={styles.removerAnexo}
               onPress={() => { setAnexo(null); setFalhouFoto(false); clientIdFoto.current = null; }}
               disabled={enviando || restaurando}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={anexo.type.startsWith("audio/") ? t("Descartar áudio") : t("Remover foto")}
+              accessibilityLabel={t("Remover foto")}
             >
               <Ionicons name="close" size={14} color="#fff" />
             </Pressable>
           </View>
         ) : null}
 
-        <View style={styles.compor}>
+        {anexo?.type.startsWith('audio/') ? <PreviaMensagemAudio uri={anexo.uri} bloqueado={bloqueado} enviando={enviando} falhou={falhouFoto}
+          descartar={() => { setAnexo(null); setFalhouFoto(false); clientIdFoto.current = null; }}
+          regravar={() => { setAnexo(null); setFalhouFoto(false); setErro(null); clientIdFoto.current = null; }}
+          enviar={() => enviarComFoto(anexo, texto)} /> : <View style={styles.compor}>
+          {/* Manter o campo montado conserva o teclado enquanto o dedo está
+              pressionado; fechar o teclado aqui deslocaria o microfone. */}
+          <View style={[styles.camposCompor, vozAtiva && styles.camposDuranteAudio]}
+            pointerEvents={vozAtiva ? 'none' : 'auto'} accessibilityElementsHidden={vozAtiva}
+            importantForAccessibility={vozAtiva ? 'no-hide-descendants' : 'auto'}>
           <Pressable style={styles.clipe} onPress={() => anexar("galeria")} disabled={bloqueado || vozAtiva}
             accessibilityRole="button" accessibilityLabel={t("Escolher da galeria")}>
             <Ionicons name="add" size={28} color={colors.text} />
           </Pressable>
-          <TextInput ref={campoMensagem} style={styles.input} value={texto} onChangeText={setTexto}
-            editable={!campoBloqueado && !vozAtiva && !anexo?.type.startsWith("audio/")} placeholder={t("Pergunte algo")}
+          <TextInput ref={campoMensagem} style={styles.input} value={texto} onChangeText={v => { if (!vozAtiva) setTexto(v); }}
+            editable={!campoBloqueado} placeholder={t("Pergunte algo")}
             placeholderTextColor={colors.textMuted} multiline maxLength={1000} accessibilityLabel={t("Sua mensagem")} />
           <Pressable style={styles.clipe} onPress={() => anexar("camera")} disabled={bloqueado || vozAtiva}
             accessibilityRole="button" accessibilityLabel={t("Tirar foto")}>
             <Ionicons name="camera-outline" size={25} color={colors.text} />
           </Pressable>
+          </View>
           {texto.trim() || anexo ? <Pressable style={[styles.enviar, enviando && { opacity: 0.4 }]} disabled={bloqueado || vozAtiva}
             onPress={() => {
               if (anexo) { enviarComFoto(anexo, texto); return; }
@@ -601,10 +611,10 @@ export default function FaleConoscoChatScreen() {
             }} accessibilityRole="button" accessibilityLabel={t("Enviar")}>
             {enviando ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-up" size={25} color="#fff" />}
           </Pressable> : <GravadorMensagem key={`${escopo}:${gravadorKey}`} disabled={bloqueado}
-            iniciar={() => { setErro(null); setAudioAtivo(null); Keyboard.dismiss(); }} ativo={setVozAtiva}
-            pronto={arquivo => { clientIdFoto.current = null; setAnexo(arquivo); setFalhouFoto(false); }} erro={setErro} />}
+            iniciar={() => { setErro(null); setAudioAtivo(null); }} ativo={setVozAtiva}
+            pronto={arquivo => { Keyboard.dismiss(); clientIdFoto.current = null; setAnexo(arquivo); setFalhouFoto(false); }} erro={setErro} />}
 
-        </View>
+        </View>}
         <HistoricoAssistente aberto={historico} identidade={chave} fechar={() => setHistorico(false)} selecionar={selecionarConversa}
           nova={novaConversa} />
       </TecladoSeguro>
@@ -692,6 +702,8 @@ const makeStyles = (colors: Palette) =>
     digitando: { color: colors.textMuted, fontSize: font.size.sm, fontStyle: "italic", marginTop: spacing.xs },
     erro: { color: colors.danger, fontSize: font.size.sm, paddingHorizontal: spacing.lg },
     compor: { flexDirection: "row", alignItems: "flex-end", gap: 2, marginHorizontal: 16, marginBottom: 10, padding: 6, borderWidth: 1, borderColor: colors.border, borderRadius: 32, backgroundColor: colors.surface },
+    camposCompor: { flex: 1, flexDirection: 'row', alignItems: 'flex-end' },
+    camposDuranteAudio: { position: 'absolute', left: 6, right: 56, bottom: 6, opacity: 0 },
     input: {
       flex: 1, minWidth: 0, minHeight: 48,
       paddingHorizontal: 4, paddingVertical: 13, color: colors.text, fontSize: font.size.md, maxHeight: 120,
