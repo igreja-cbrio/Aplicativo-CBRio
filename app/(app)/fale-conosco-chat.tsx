@@ -587,19 +587,23 @@ export default function FaleConoscoChatScreen() {
           descartar={() => { setAnexo(null); setFalhouFoto(false); clientIdFoto.current = null; }}
           regravar={() => { setAnexo(null); setFalhouFoto(false); setErro(null); clientIdFoto.current = null; }}
           enviar={() => enviarComFoto(anexo, texto)} /> : <View style={styles.compor}>
-          {!vozAtiva ? <>
+          {/* Manter o campo montado conserva o teclado enquanto o dedo está
+              pressionado; fechar o teclado aqui deslocaria o microfone. */}
+          <View style={[styles.camposCompor, vozAtiva && styles.camposDuranteAudio]}
+            pointerEvents={vozAtiva ? 'none' : 'auto'} accessibilityElementsHidden={vozAtiva}
+            importantForAccessibility={vozAtiva ? 'no-hide-descendants' : 'auto'}>
           <Pressable style={styles.clipe} onPress={() => anexar("galeria")} disabled={bloqueado || vozAtiva}
             accessibilityRole="button" accessibilityLabel={t("Escolher da galeria")}>
             <Ionicons name="add" size={28} color={colors.text} />
           </Pressable>
-          <TextInput ref={campoMensagem} style={styles.input} value={texto} onChangeText={setTexto}
-            editable={!campoBloqueado && !vozAtiva && !anexo?.type.startsWith("audio/")} placeholder={t("Pergunte algo")}
+          <TextInput ref={campoMensagem} style={styles.input} value={texto} onChangeText={v => { if (!vozAtiva) setTexto(v); }}
+            editable={!campoBloqueado} placeholder={t("Pergunte algo")}
             placeholderTextColor={colors.textMuted} multiline maxLength={1000} accessibilityLabel={t("Sua mensagem")} />
           <Pressable style={styles.clipe} onPress={() => anexar("camera")} disabled={bloqueado || vozAtiva}
             accessibilityRole="button" accessibilityLabel={t("Tirar foto")}>
             <Ionicons name="camera-outline" size={25} color={colors.text} />
           </Pressable>
-          </> : null}
+          </View>
           {texto.trim() || anexo ? <Pressable style={[styles.enviar, enviando && { opacity: 0.4 }]} disabled={bloqueado || vozAtiva}
             onPress={() => {
               if (anexo) { enviarComFoto(anexo, texto); return; }
@@ -607,8 +611,8 @@ export default function FaleConoscoChatScreen() {
             }} accessibilityRole="button" accessibilityLabel={t("Enviar")}>
             {enviando ? <ActivityIndicator color="#fff" /> : <Ionicons name="arrow-up" size={25} color="#fff" />}
           </Pressable> : <GravadorMensagem key={`${escopo}:${gravadorKey}`} disabled={bloqueado}
-            iniciar={() => { setErro(null); setAudioAtivo(null); Keyboard.dismiss(); }} ativo={setVozAtiva}
-            pronto={arquivo => { clientIdFoto.current = null; setAnexo(arquivo); setFalhouFoto(false); }} erro={setErro} />}
+            iniciar={() => { setErro(null); setAudioAtivo(null); }} ativo={setVozAtiva}
+            pronto={arquivo => { Keyboard.dismiss(); clientIdFoto.current = null; setAnexo(arquivo); setFalhouFoto(false); }} erro={setErro} />}
 
         </View>}
         <HistoricoAssistente aberto={historico} identidade={chave} fechar={() => setHistorico(false)} selecionar={selecionarConversa}
@@ -698,6 +702,8 @@ const makeStyles = (colors: Palette) =>
     digitando: { color: colors.textMuted, fontSize: font.size.sm, fontStyle: "italic", marginTop: spacing.xs },
     erro: { color: colors.danger, fontSize: font.size.sm, paddingHorizontal: spacing.lg },
     compor: { flexDirection: "row", alignItems: "flex-end", gap: 2, marginHorizontal: 16, marginBottom: 10, padding: 6, borderWidth: 1, borderColor: colors.border, borderRadius: 32, backgroundColor: colors.surface },
+    camposCompor: { flex: 1, flexDirection: 'row', alignItems: 'flex-end' },
+    camposDuranteAudio: { position: 'absolute', left: 6, right: 56, bottom: 6, opacity: 0 },
     input: {
       flex: 1, minWidth: 0, minHeight: 48,
       paddingHorizontal: 4, paddingVertical: 13, color: colors.text, fontSize: font.size.md, maxHeight: 120,
