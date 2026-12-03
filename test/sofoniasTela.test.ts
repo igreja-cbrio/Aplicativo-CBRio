@@ -19,6 +19,9 @@ vi.mock('@/components/ui/Dialogo', () => ({ useDialogo: () => ({ Dialogo: 'Dialo
 vi.mock('@/components/ui/ErrorState', () => ({ ErrorState: 'ErrorState' }));
 vi.mock('@/lib/hierarquia', () => ({ subirUmNivel: vi.fn() }));
 vi.mock('@/lib/telemetria', () => ({ trackEvento: vi.fn() }));
+vi.mock('@/components/devocional/CompartilharPlano', () => ({ CompartilharPlano: 'CompartilharPlano' }));
+vi.mock('@/components/auth/CadastroGate', () => ({ useCadastroReady: () => true }));
+vi.mock('@/lib/devocionalPlanoPendente', () => ({ limparPlanoCompartilhado: vi.fn(async () => {}) }));
 vi.mock('@/lib/devocional', () => ({
   hojeISO: () => '2026-11-26', inscreverNoPlano: vi.fn(),
   planoPorId: async () => ({ id: 'plano-teste', slug: m.slug, titulo: 'Sofonias' }),

@@ -6,6 +6,7 @@
 export type Traducao = { en: string; es: string };
 
 export const TRANSLATIONS: Record<string, Traducao> = {
+  "WhatsApp": { en: "WhatsApp", es: "WhatsApp" },
   "nome@exemplo.com": { en: "name@example.com", es: "nombre@ejemplo.com" },
   "Nome do visitante": {"en": "Visitor name", "es": "Nombre del visitante"},
   "Telefone com DDD": {"en": "Phone number with area code", "es": "Teléfono con código de área"},
