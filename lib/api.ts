@@ -1227,16 +1227,19 @@ export type NextEncontro = {
   turma_id?: string;
   turma_nome?: string | null;
   horario?: string | null;
+  local?: string | null;
+  disponivel_inscricao?: boolean;
 };
 
 export type NextMe = {
+  escolha_encontro?: boolean;
   inscrito_next: boolean;
   encontros: NextEncontro[];
-  igreja: { lat: number; lng: number; raio_m: number } | null;
+  igreja: { lat: number; lng: number; raio_m: number; local?: string } | null;
 };
 
 export async function getNextMe(): Promise<NextMe> {
-  const raw = await apiGet<unknown>("/app/next/me");
+  const raw = await apiGet<unknown>("/app/next/me?versao=2");
   const obj = (raw && typeof raw === "object" && "data" in (raw as object))
     ? (raw as { data: unknown }).data
     : raw;
@@ -1249,8 +1252,8 @@ export type NextInscreverResp = {
   evento?: NextEncontro;
 };
 
-export function inscreverNext(): Promise<NextInscreverResp> {
-  return apiPost<NextInscreverResp>("/app/next/inscrever", {});
+export function inscreverNext(encontroId: string): Promise<NextInscreverResp> {
+  return apiPost<NextInscreverResp>("/app/next/inscrever", { encontro_id: encontroId });
 }
 
 export type NextCheckinErro = {
