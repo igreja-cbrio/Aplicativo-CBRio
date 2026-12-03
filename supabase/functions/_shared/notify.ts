@@ -9,6 +9,7 @@ import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-
 // ⚠️ Régua PURA compartilhada com o app (e coberta pelo gate: `npm run verificar`
 // roda 12 testes só dela). Ela decide como o lote é partido — se errar, a Expo
 // recusa o request inteiro, que é exatamente o defeito de 1.801 tickets.
+import { tokensDoAppMembros } from "../../../lib/pushDestino.ts";
 import { lotesDePush, tokenMorreu } from "../../../lib/pushLotes.ts";
 
 export type NotifTarget =
@@ -16,6 +17,7 @@ export type NotifTarget =
   | { membroIds: string[] };
 
 export type NotifPayload = {
+  app?: "membros";
   tipo: string;            // 'escala' | 'sos' | 'grupo_pedido' | ...
   titulo: string;
   body: string;
@@ -138,7 +140,8 @@ export async function notificar(
   await sb.from("app_notificacoes").insert(rows);
 
   // 2) envia push pra cada token
-  const tokens = await tokensDeUsuarios(sb, userIds);
+  const encontrados = await tokensDeUsuarios(sb, userIds);
+  const tokens = payload.app === "membros" ? tokensDoAppMembros(encontrados) : encontrados;
   if (!tokens.length) return { enviados: 0, persistidos: rows.length };
 
   // ⚠️⚠️ AGRUPA POR APP EXPO ANTES DE ENVIAR (07/08/2026) — ver `lib/pushLotes.ts`.
