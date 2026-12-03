@@ -345,7 +345,7 @@ export default function ConfiguracoesScreen() {
               />
             </View>
           )}
-          <Pressable style={styles.navRow} onPress={() => router.navigate("/(auth)/recuperar-senha")}>
+          <Pressable style={styles.navRow} onPress={() => router.navigate("/trocar-senha")}>
             <Ionicons name="key-outline" size={20} color={colors.text} />
             <Text style={[styles.label, { flex: 1 }]}>{t("Trocar senha")}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

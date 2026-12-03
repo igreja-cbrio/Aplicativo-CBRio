@@ -35,6 +35,19 @@ const MUTANTES = [
     para: '  router.replace((acao === "home" ? ROTA_HOME : destino) as Href);',
   },
   {
+    // 03/12/2026 · a tela de redefinir aceitava qualquer link que o aparelho guardasse.
+    nome: "redefinir senha: aceitar qualquer link, sem conferir tokens nem uso",
+    arq: "lib/recoveryLink.ts",
+    de: "if (url && !usados.has(url) && recoveryTokens(url)) return url;",
+    para: "if (url) return url;",
+  },
+  {
+    nome: "redefinir senha: reaproveitar link que já trocou uma senha",
+    arq: "lib/recoveryLink.ts",
+    de: "if (url && !usados.has(url) && recoveryTokens(url)) return url;",
+    para: "if (url && recoveryTokens(url)) return url;",
+  },
+  {
     nome: "volStatus: tratar status terminal como pendente",
     arq: "lib/volStatus.ts",
     de: 'const ENCERRADO = new Set(["nao_responde", "nao_pode_ou_duplicata", "desistente"]);',

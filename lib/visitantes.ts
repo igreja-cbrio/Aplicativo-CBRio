@@ -1,6 +1,8 @@
 import { apiGet, apiPost, apiDelete } from './api';
 export type AcessoVisitantes = { nome: string; gerenciar: boolean };
 export type VoucherVisitante = { id: string; nome: string; voucher_codigo: string; voucher_status: string; voucher_resgatado_em?: string | null; voucher_resgatado_por_nome?: string | null };
+export type CandidatoVisitante = VoucherVisitante & { telefone_final: string | null; culto_data: string | null; culto_nome: string | null; local: string | null; created_at: string };
+export type BuscaVisitantes = { resultados: CandidatoVisitante[]; refinar: boolean };
 export type ContaEntrega = { id: string; name: string; email: string };
 export type PessoaEntrega = { id: string; papel: 'operador' | 'gestor'; perfil: { name: string; email: string } | null };
 const BASE = '/voluntarios/visitantes';
@@ -18,6 +20,7 @@ export const visitantes = {
     return r;
   },
   consultar:(codigo:string)=>comPrazoVisitantes(apiGet<VoucherVisitante>(BASE+'/voucher/'+encodeURIComponent(codigo))),
+  pesquisar:(tipo:'nome'|'telefone',valor:string)=>comPrazoVisitantes(apiPost<BuscaVisitantes>(BASE+'/buscar',{tipo,valor:valor.trim()})),
   entregar:(codigo:string)=>comPrazoVisitantes(apiPost<{resgatado_agora:boolean;visita:VoucherVisitante}>(BASE+'/voucher/'+encodeURIComponent(codigo)+'/resgatar',{})),
   equipe:()=>comPrazoVisitantes(apiGet<PessoaEntrega[]>(BASE+'/equipe')),
   buscar:(email:string)=>comPrazoVisitantes(apiGet<ContaEntrega>(BASE+'/equipe/conta?email='+encodeURIComponent(email.trim().toLowerCase()))),

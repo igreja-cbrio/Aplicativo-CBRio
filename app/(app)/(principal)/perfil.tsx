@@ -404,6 +404,25 @@ export default function PerfilScreen() {
             </Pressable>
           </GlassCard>
 
+          {/* Trocar senha também mora aqui (03/12/2026 · pedido do Marcos): quem recebe
+              uma senha provisória procura no perfil, não em Configurações. */}
+          <GlassCard style={styles.cartoesCard}>
+            <Pressable
+              style={styles.cartoesRow}
+              onPress={() => router.navigate("/trocar-senha")}
+              accessibilityRole="button"
+            >
+              <Ionicons name="key-outline" size={22} color={colors.brandMid} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cartoesText}>{t("Trocar senha")}</Text>
+                <Text style={styles.cartoesHint}>
+                  {t("Escolha uma nova senha para entrar no app.")}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          </GlassCard>
+
           <View style={styles.form}>
             <Input
               label={t("Nome completo")}

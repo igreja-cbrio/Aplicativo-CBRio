@@ -16,6 +16,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - ⚠️⚠️ ENTRADA · Fase 3: abandono do formulário de cadastro por campo (2026-11-27)
 - ⚠️⚠️ ENTRADA · Fase 5: barra de força da senha e consulta de senha vazada (2026-12-02)
 - ⚠️⚠️ ENTRADA · Fase 5: Google e Apple em um fluxo só (2026-12-02)
+- ⚠️⚠️ REDEFINIR SENHA no iPhone: o link chegava antes da tela · Trocar senha no Perfil (2026-12-03)
 
 ---
 
@@ -85,7 +86,7 @@ Métodos em `contexts/AuthContext.tsx`:
   `cbrio://**` está na allowlist do Auth (config aplicada 12/06).
 - `updatePassword(novaSenha)` — `supabase.auth.updateUser({ password })`. Exposto
   ao usuário logado em **Configurações → Segurança → Trocar senha** (tela
-  `app/(app)/trocar-senha.tsx`): confirma a senha atual via `signInWithPassword`
+  `app/(app)/(principal)/trocar-senha.tsx`, também pelo Perfil desde 03/12/2026): confirma a senha atual via `signInWithPassword`
   (re-auth do mesmo usuário, não derruba a sessão) antes de aplicar a nova.
 - Troca de e-mail de login: no perfil, `updateUser({ email }, { emailRedirectTo:
   "cbrio://perfil" })` — confirmação chega no novo e-mail.
@@ -470,3 +471,46 @@ select distinct on (e.user_id) e.user_id, e.props->>'source' entrou_por,
 ```
 
 Teste: `test/entradaSocial.test.ts` (+ 2 mutantes). Não testado em aparelho.
+
+---
+
+## ⚠️⚠️ REDEFINIR SENHA no iPhone: o link chegava antes da tela · Trocar senha no Perfil (2026-12-03)
+
+**Relato:** uma pessoa pediu o link de "esqueci a senha" duas vezes, tocou nos dois e
+o app respondeu "Esse link expirou ou já foi usado" nas duas.
+
+**Medido antes de mexer** (log de auth + `app_eventos`):
+- O servidor aceitou os dois links (`GET /verify` → 303, login registrado) e devolveu
+  a pessoa ao app. Um segundo depois o app abriu `/redefinir-senha`; cerca de 10 s
+  depois ela já estava em `/recuperar-senha` de novo.
+- De 26/11 a 03/12: iPhone 14 aberturas de `/redefinir-senha` em 5 aparelhos, **nenhuma**
+  seguiu para `/login` (que é para onde a tela manda quando salva). Android: 6 de 14.
+
+**Causa:** a tela lia o link com `Linking.useURL()`, que é `getInitialURL()` do React
+Native mais o evento `url`. No iPhone com o app já aberto, o evento dispara ANTES de a
+tela nascer e o "link inicial" é o da abertura do app, ou seja, vazio. A tela esperava
+6 s e caía em "inválido".
+
+**Conserto:** a tela pergunta também ao aparelho qual foi o último link recebido
+(`Linking.getLinkingURL()`, do módulo nativo do expo-linking, que guarda o link de toda
+abertura, não só da primeira). A escolha é de `escolherLinkRecuperacao` em
+`lib/recoveryLink.ts`: primeiro candidato que é link de recuperação inteiro e que ainda
+não trocou uma senha nesta abertura (`marcarLinkUsado`).
+- ⚠️ `getLinkingURL` guarda o link enquanto o app vive. Sem `marcarLinkUsado`, reabrir
+  a tela reaproveitaria uma autorização já gasta.
+- ⚠️ **Não testado em aparelho.** A causa foi lida no código e bate com os tempos
+  medidos, mas ninguém reproduziu num iPhone. Depois do OTA, conferir pela mesma
+  consulta: abertura de `/redefinir-senha` seguida de `/login`.
+
+**Trocar senha (tela `/trocar-senha`)** voltou a ter porta:
+- **Perfil** ganhou a linha "Trocar senha" (pedido do Marcos: quem recebe senha
+  provisória procura no perfil).
+- **Configurações → Trocar senha** mandava para `recuperar-senha` (link por e-mail)
+  desde 25/11, sem decisão registrada; voltou a abrir `/trocar-senha`.
+- A tela ganhou a barra de força e a consulta de senha vazada (mesma régua de 8 do
+  redefinir; telemetria com `label: "trocar"`) e o link "Não sei minha senha atual",
+  que leva ao pedido por e-mail. É a saída de quem entrou com Google ou Apple.
+- ⚠️ A seta de `/trocar-senha` sobe para Configurações (mapa de `lib/hierarquia.ts`),
+  mesmo quando se chegou pelo Perfil.
+
+Teste: `test/passwordRecovery.test.ts` (5 casos novos) + 2 mutantes.
