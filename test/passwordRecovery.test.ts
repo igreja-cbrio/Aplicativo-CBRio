@@ -29,3 +29,14 @@ describe("qual link a tela de redefinição usa", () => {
  it("link de outra tela ou sem tokens não autoriza nada", () => { expect(escolherLinkRecuperacao(["cbrio://familia?codigo=ABC", "cbrio://redefinir-senha", null, undefined])).toBeNull(); expect(escolherLinkRecuperacao(["cbrio://familia?codigo=ABC", link])).toBe(link); });
  it("link que já trocou uma senha não é reaproveitado", () => { const gasto = link.replace("token-b", "token-gasto"); expect(escolherLinkRecuperacao([gasto])).toBe(gasto); marcarLinkUsado(gasto); expect(escolherLinkRecuperacao([gasto])).toBeNull(); expect(escolherLinkRecuperacao([gasto, link])).toBe(link); });
 });
+import { preparePasswordRecoveryByCode } from "../lib/passwordRecovery";
+function clientCodigo(id = "B") {
+ const auth = { verifyOtp: vi.fn(async () => ({ data: { session: { user: { id } }, user: { id } }, error: null })), getUser: vi.fn(async () => ({ data: { user: { id } }, error: null })), updateUser: vi.fn(async () => ({ error: null })) };
+ return { auth, sdk: { auth } as unknown as SupabaseClient };
+}
+describe("código de recuperação", () => {
+ it("valida o código como recovery e salva a senha na conta do código", async () => { const c = clientCodigo("B"); const recovery = await preparePasswordRecoveryByCode("pessoa@exemplo.com", "123456", c.sdk); await recovery.save("new-password"); expect(c.auth.verifyOtp).toHaveBeenCalledWith({ email: "pessoa@exemplo.com", token: "123456", type: "recovery" }); expect(c.auth.updateUser).toHaveBeenCalledWith({ password: "new-password" }); await expect(recovery.save("again")).rejects.toThrow(); });
+ it("código inválido nunca libera o formulário", async () => { const c = clientCodigo(); c.auth.verifyOtp.mockResolvedValue({ data: { session: null, user: null }, error: { message: "expired" } } as any); await expect(preparePasswordRecoveryByCode("pessoa@exemplo.com", "000000", c.sdk)).rejects.toThrow("Código inválido ou expirado."); expect(c.auth.updateUser).not.toHaveBeenCalled(); });
+ it("conta trocada após validar bloqueia o update", async () => { const c = clientCodigo("B"); const recovery = await preparePasswordRecoveryByCode("pessoa@exemplo.com", "123456", c.sdk); c.auth.getUser.mockResolvedValue({ data: { user: { id: "A" } }, error: null }); await expect(recovery.save("new-password")).rejects.toThrow(); expect(c.auth.updateUser).not.toHaveBeenCalled(); });
+ it("invalidação bloqueia salvar", async () => { const c = clientCodigo("B"); const recovery = await preparePasswordRecoveryByCode("pessoa@exemplo.com", "123456", c.sdk); recovery.invalidate(); await expect(recovery.save("new-password")).rejects.toThrow(); expect(c.auth.updateUser).not.toHaveBeenCalled(); });
+});
