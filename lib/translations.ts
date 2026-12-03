@@ -26,6 +26,7 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Informe nome ou telefone para buscar.": {"en": "Enter a name or phone number to search.", "es": "Ingresa un nombre o teléfono para buscar."},
   "Informe o telefone completo com DDD.": {"en": "Enter the full phone number with area code.", "es": "Ingresa el teléfono completo con código de área."},
   "Digite pelo menos 3 letras do nome.": {"en": "Enter at least 3 letters of the name.", "es": "Escribe al menos 3 letras del nombre."},
+  "Registrado em": { en: "Registered on", es: "Registrado el" },
   // Visitantes: entrega e gestão da equipe (03/12/2026).
   "Visitantes": { en: "Visitors", es: "Visitantes" },
   "Confira o código e registre a entrega da caneca.": { en: "Check the code and record the mug delivery.", es: "Revisa el código y registra la entrega de la taza." },

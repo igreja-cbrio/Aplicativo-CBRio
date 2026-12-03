@@ -53,9 +53,9 @@ it('não renderiza texto solto fora dos componentes nativos de texto',async()=>{
 });
 
 it('buscar nome lista candidatos, exige seleção e consulta fresca antes da baixa',async()=>{
- m.pesquisar.mockResolvedValue({refinar:false,resultados:[{...v,telefone_final:'1234'},{...v,id:'v2',voucher_codigo:'XYZ456'}]});
+ m.pesquisar.mockResolvedValue({refinar:false,resultados:[{...v,telefone_final:'1234',created_at:'2026-12-03T12:30:00Z'},{...v,id:'v2',voucher_codigo:'XYZ456'}]});
  await montar();await act(async()=>botao('Nome')!.props.onPress());await act(async()=>input('Nome do visitante').props.onChangeText('João'));
- await act(async()=>botao('Buscar visitante')!.props.onPress());expect(m.pesquisar).toHaveBeenCalledWith('nome','João');expect(m.entregar).not.toHaveBeenCalled();expect(botao('Confirmar entrega')).toBeUndefined();
+ await act(async()=>botao('Buscar visitante')!.props.onPress());expect(m.pesquisar).toHaveBeenCalledWith('nome','João');expect(tree.root.findAllByType('Text' as never).some(n=>String(n.props.children).includes('03/12/2026'))).toBe(true);expect(m.entregar).not.toHaveBeenCalled();expect(botao('Confirmar entrega')).toBeUndefined();
  await act(async()=>botao('Consultar este visitante')!.props.onPress());expect(m.consultar).toHaveBeenCalledWith('ABC123');expect(botao('Confirmar entrega')).toBeDefined();expect(m.entregar).not.toHaveBeenCalled();
  await act(async()=>input('Nome do visitante').props.onChangeText('outra pessoa'));expect(botao('Confirmar entrega')).toBeUndefined();
 });
