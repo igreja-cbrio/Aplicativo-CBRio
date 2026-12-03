@@ -104,8 +104,8 @@ const PAI: Record<string, string> = {
   // servir
   "/visitantes": "/menu",
   "/escala-supervisor": "/voluntariado",
-  // Liturgia do culto (25/11/2026): abre do card da escala e de Montar escala;
-  // nos dois casos o "cd .." volta para o Servir.
+  // Liturgia do culto (25/11/2026): abre do card da escala e de Montar escala.
+  // Do card volta para o Servir; de Montar escala volta para ela (`rotaPai`).
   "/liturgia": "/voluntariado",
   // Check-in do supervisor: entra PELA aba Servir (pedido do Matheus, 25/08),
   // então o pai é /voluntariado — não /escala-supervisor, que é irmã.
@@ -205,6 +205,10 @@ export function rotaPai(rota: string, params: Record<string, unknown> = {}): str
   if (params.origem === "perfil" && limpa === "/batismo-fotos") return "/perfil";
   if (params.origem === "cuidados" && limpa === "/carta-transferencia") return "/cuidados";
   if (params.origem === "pense" && limpa === "/video-youtube") return "/devocional-planos";
+  // Liturgia aberta pelo relógio de Montar escala volta para a escala, no culto
+  // que estava escolhido (03/12/2026 · Marcos). Pelo card de Minhas escalas
+  // continua voltando para o Servir.
+  if (params.origem === "escala" && limpa === "/liturgia") return "/escala-supervisor";
   return PAI[limpa] ?? "/";
 }
 

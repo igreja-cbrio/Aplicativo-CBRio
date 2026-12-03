@@ -10,10 +10,17 @@
 // botão Editar e muda tempos, ordem e a música de cada "Música N"; o que salva
 // aqui aparece no /producao e vice-versa. Se alguém salvou no meio, o servidor
 // recusa (409) e a tela recarrega em vez de sobrescrever.
+//
+// 03/12/2026 (Marcos): a tela mostra o que a Produção mostra. Pré-culto na
+// frente (fora do tempo do culto), o culto nos 4 blocos (Músicas, Avisos,
+// Pregação, Final) e, em cada música, os arquivos para baixar (cifra, letra):
+// tocar pergunta "Deseja baixar?". Só edita quem o servidor diz (`pode_editar`:
+// líderes da equipe da igreja); o pré-culto se edita só na Produção.
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { SeletorMusicaLiturgia } from "@/components/voluntariado/SeletorMusicaLiturgia";
+import { useDialogo } from "@/components/ui/Dialogo";
 import { useCallback, useMemo, useState } from "react";
 import { Linking, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -26,9 +33,11 @@ import { apiGet, apiPut } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { subirUmNivel } from "@/lib/hierarquia";
 import {
-  dividirSecoes, duracaoCurta, horaBRT, itensParaSalvar, moverItem, previstoAoEscolher, rascunhoDe, rotaLiturgia, rotuloMusica,
-  type ItemLiturgia, type Liturgia, type MusicaCatalogo, type MusicaLiturgia, type RascunhoItem,
+  dividirBlocos, dividirSecoes, duracaoCurta, ehPdf, horaBRT, itensParaSalvar, moverItem, previstoAoEscolher, previstoDoGrupo,
+  rascunhoDe, rotaLinkArquivo, rotaLiturgia, rotaLiturgiaLer, rotuloMusica, tamanhoArquivo,
+  type ArquivoMusica, type ItemLiturgia, type Liturgia, type MusicaCatalogo, type MusicaLiturgia, type RascunhoItem,
 } from "@/lib/liturgia";
+import { salvarPdfPrivado } from "@/lib/pdfPrivado";
 import { linkMusicaSeguro } from "@/lib/louvorMusicas";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 
@@ -56,6 +65,10 @@ export default function LiturgiaScreen() {
   const [musicaDe, setMusicaDe] = useState<string | null>(null); // chave do item escolhendo música
   // Letra/cifra aberta no modo leitura: "<chave do item>:letra" ou ":cifra".
   const [textoAberto, setTextoAberto] = useState<string | null>(null);
+  // Arquivo de música sendo baixado (id) e o erro do último download.
+  const [baixando, setBaixando] = useState<string | null>(null);
+  const [erroArquivo, setErroArquivo] = useState<string | null>(null);
+  const dlg = useDialogo();
   const editando = rascunho !== null;
 
   // Recarrega ao focar: a Produção ajusta o cronograma pelo sistema web.
@@ -67,7 +80,7 @@ export default function LiturgiaScreen() {
     }
     setLoading(true);
     setErro(null);
-    apiGet<Liturgia>(rotaLiturgia(String(id)))
+    apiGet<Liturgia>(rotaLiturgiaLer(String(id)))
       .then((r) => setDados(r))
       .catch((e: any) => {
         setDados(null);
@@ -79,7 +92,8 @@ export default function LiturgiaScreen() {
 
   useFocusEffect(carregar);
 
-  const secoes = dados ? dividirSecoes(dados.itens) : { culto: [], posCulto: [] };
+  const secoes = dados ? dividirSecoes(dados.itens) : { preCulto: [], culto: [], posCulto: [] };
+  const blocos = dividirBlocos(secoes.culto);
   const total = duracaoCurta(dados?.total_previsto_seg ?? null);
 
   function comecarEdicao() {
@@ -128,6 +142,76 @@ export default function LiturgiaScreen() {
   function abrirLink(link: string | null) {
     const seguro = linkMusicaSeguro(link);
     if (seguro) Linking.openURL(seguro).catch(() => {});
+  }
+
+  // Arquivo da música (cifra, letra, áudio). Pergunta antes; o servidor confere
+  // o acesso e devolve um link temporário. PDF vai para a pasta que a pessoa
+  // escolher (Android) ou para a folha do sistema (iPhone, "Salvar em
+  // Arquivos"); os outros tipos baixam pelo navegador do aparelho. Link e
+  // YouTube não são download: abrem direto.
+  async function baixarArquivo(a: ArquivoMusica) {
+    if (!id || baixando) return;
+    if (a.tipo !== "arquivo") {
+      abrirLink(a.url);
+      return;
+    }
+    const ok = await dlg.confirmar({
+      titulo: t("Deseja baixar?"),
+      mensagem: [a.nome, tamanhoArquivo(a.tamanho_bytes)].filter(Boolean).join(" · "),
+      acao: t("Baixar"),
+    });
+    if (!ok) return;
+    setBaixando(a.id);
+    setErroArquivo(null);
+    const pego: { url: string | null } = { url: null };
+    const obterUrl = async () => {
+      const r = await apiGet<{ url: string }>(rotaLinkArquivo(String(id), a.id));
+      if (!r?.url || !/^https:\/\//i.test(r.url)) throw new Error("sem url");
+      pego.url = r.url;
+      return r.url;
+    };
+    try {
+      if (ehPdf(a)) {
+        try {
+          await salvarPdfPrivado({ obterUrl, prefixo: "musica", nomeArquivo: a.nome, titulo: a.nome, erroDownload: "download" });
+        } catch (e) {
+          // O link veio, mas gravar no aparelho falhou: cai no navegador.
+          if (!pego.url) throw e;
+          await Linking.openURL(pego.url);
+        }
+      } else {
+        await Linking.openURL(await obterUrl());
+      }
+    } catch (e: any) {
+      setErroArquivo(e?.status && e.status < 500 ? String(e.message) : t("Não foi possível baixar o arquivo agora."));
+    } finally {
+      setBaixando(null);
+    }
+  }
+
+  function renderArquivos(arquivos: ArquivoMusica[] | undefined) {
+    if (!arquivos?.length) return null;
+    return (
+      <View style={styles.arquivos}>
+        {arquivos.map((a) => {
+          const tam = tamanhoArquivo(a.tamanho_bytes);
+          return (
+            <Pressable
+              key={a.id}
+              onPress={() => baixarArquivo(a)}
+              disabled={!!baixando}
+              accessibilityRole={a.tipo === "arquivo" ? "button" : "link"}
+              accessibilityLabel={(a.tipo === "arquivo" ? t("Baixar {nome}") : t("Abrir {nome}")).replace("{nome}", a.nome)}
+              style={({ pressed }) => [styles.arquivo, (pressed || baixando === a.id) && { opacity: 0.6 }]}
+            >
+              <Ionicons name={a.tipo === "arquivo" ? "download-outline" : a.tipo === "youtube" ? "logo-youtube" : "link-outline"} size={18} color={colors.primary} />
+              <Text style={styles.arquivoTxt} numberOfLines={2}>{baixando === a.id ? t("Baixando…") : a.nome}</Text>
+              {!!tam && <Text style={styles.itemDur}>{tam}</Text>}
+            </Pressable>
+          );
+        })}
+      </View>
+    );
   }
 
   function renderMusica(m: MusicaLiturgia, ultimo: boolean) {
@@ -202,13 +286,14 @@ export default function LiturgiaScreen() {
           {!!musica && textoAberto === `${chaveItem}:cifra` && !!musica.cifra && (
             <Text style={styles.cifra} selectable>{musica.cifra}</Text>
           )}
+          {renderArquivos(musica?.arquivos)}
         </View>
       </View>
     );
   }
 
-  function renderEdicao(lista: RascunhoItem[], secao: "culto" | "pos_culto") {
-    const daSecao = lista.filter((x) => x.secao === secao);
+  // Um grupo da edição (um bloco, ou o pós-culto). As setas movem só dentro dele.
+  function renderEdicao(daSecao: RascunhoItem[]) {
     return daSecao.map((x, i) => (
       <View key={x.chave} style={[styles.editLinha, i < daSecao.length - 1 && styles.itemDivisor]}>
         <View style={styles.setas}>
@@ -269,6 +354,13 @@ export default function LiturgiaScreen() {
           </View>
         )}
 
+        {!!erroArquivo && (
+          <View style={styles.aviso}>
+            <Ionicons name="alert-circle-outline" size={18} color={colors.danger} />
+            <Text style={styles.avisoTxt}>{erroArquivo}</Text>
+          </View>
+        )}
+
         {loading && !dados ? (
           <View style={{ gap: spacing.md, marginTop: spacing.sm }}>
             <SkeletonCard height={120} />
@@ -292,16 +384,16 @@ export default function LiturgiaScreen() {
                   : t("O que você salvar aqui muda também o cronograma da Produção no sistema.")}
               </Text>
             </View>
-            {rascunho.some((x) => x.secao === "culto") && (
-              <View style={styles.card}>
-                <Text style={styles.secao}>{t("Culto")}</Text>
-                {renderEdicao(rascunho, "culto")}
+            {dividirBlocos(rascunho.filter((x) => x.secao === "culto")).map((g) => (
+              <View key={g.bloco ?? "culto"} style={styles.card}>
+                <Text style={styles.secao}>{t(g.rotulo)}</Text>
+                {renderEdicao(g.itens)}
               </View>
-            )}
+            ))}
             {rascunho.some((x) => x.secao === "pos_culto") && (
               <View style={styles.card}>
                 <Text style={styles.secao}>{t("Pós-culto")}</Text>
-                {renderEdicao(rascunho, "pos_culto")}
+                {renderEdicao(rascunho.filter((x) => x.secao === "pos_culto"))}
               </View>
             )}
             <Pressable onPress={salvar} disabled={salvando} accessibilityRole="button" style={[styles.botao, salvando && { opacity: 0.6 }]}>
@@ -346,12 +438,27 @@ export default function LiturgiaScreen() {
               </View>
             ) : (
               <>
-                {secoes.culto.length > 0 && (
+                {secoes.preCulto.length > 0 && (
                   <View style={styles.card}>
-                    <Text style={styles.secao}>{t("Culto")}</Text>
-                    {secoes.culto.map((it, i) => renderItem(it, i === secoes.culto.length - 1))}
+                    <View style={styles.secaoLinha}>
+                      <Text style={styles.secao}>{t("Pré-culto")}</Text>
+                      <Text style={styles.secaoTempo}>{t("Antes do culto começar")}</Text>
+                    </View>
+                    {secoes.preCulto.map((it, i) => renderItem(it, i === secoes.preCulto.length - 1))}
                   </View>
                 )}
+                {blocos.map((g) => {
+                  const soma = duracaoCurta(previstoDoGrupo(g.itens));
+                  return (
+                    <View key={g.bloco ?? "culto"} style={styles.card}>
+                      <View style={styles.secaoLinha}>
+                        <Text style={styles.secao}>{t(g.rotulo)}</Text>
+                        {!!soma && <Text style={styles.secaoTempo}>{soma}</Text>}
+                      </View>
+                      {g.itens.map((it, i) => renderItem(it, i === g.itens.length - 1))}
+                    </View>
+                  );
+                })}
               </>
             )}
 
@@ -359,7 +466,7 @@ export default function LiturgiaScreen() {
                 "Músicas do culto de hoje" continua sendo onde se adiciona. */}
             {(dados.musicas_erro || dados.musicas !== undefined) && (
               <View style={styles.card}>
-                <Text style={styles.secao}>{t("Músicas")}</Text>
+                <Text style={styles.secao}>{t("Músicas do Louvor")}</Text>
                 {dados.musicas_erro || !dados.musicas ? (
                   <Text style={styles.cardTxt}>{t("Não foi possível carregar as músicas.")}</Text>
                 ) : dados.musicas.length === 0 ? (
@@ -393,6 +500,7 @@ export default function LiturgiaScreen() {
           setMusicaDe(null);
         }}
       />
+      {dlg.conteudo}
     </SafeAreaView>
   );
 }
@@ -429,6 +537,11 @@ const makeStyles = (colors: Palette) =>
     },
     cardTxt: { color: colors.textMuted, fontSize: font.size.sm, lineHeight: 20 },
     secao: { color: colors.textMuted, fontSize: 12, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.6 },
+    secaoLinha: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+    secaoTempo: { color: colors.textMuted, fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
+    arquivos: { marginTop: spacing.xs, gap: 2 },
+    arquivo: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
+    arquivoTxt: { color: colors.primary, fontSize: font.size.sm, fontWeight: "700", flex: 1 },
     item: { flexDirection: "row", gap: spacing.md, paddingVertical: spacing.sm },
     itemDivisor: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.glassBorder },
     itemHora: { color: colors.primary, fontSize: font.size.md, fontWeight: "800", width: 52, fontVariant: ["tabular-nums"] },

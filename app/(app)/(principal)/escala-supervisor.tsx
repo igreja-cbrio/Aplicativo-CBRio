@@ -833,7 +833,7 @@ export default function EscalaSupervisorScreen() {
           // Relógio = liturgia do culto escolhido (quem edita a Produção edita
           // por lá). Ponto vermelho = falta liturgia (régua do servidor).
           <Pressable
-            onPress={() => router.push({ pathname: "/liturgia", params: { id: servicoSel.id } } as any)}
+            onPress={() => router.push({ pathname: "/liturgia", params: { id: servicoSel.id, origem: "escala" } } as any)}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={temPendencia(pendenciasLiturgia, servicoSel.id) ? t("Ver liturgia do culto (falta completar)") : t("Ver liturgia do culto")}

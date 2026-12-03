@@ -6,6 +6,16 @@
 export type Traducao = { en: string; es: string };
 
 export const TRANSLATIONS: Record<string, Traducao> = {
+  "Pregação": {"en": "Sermon", "es": "Predicación"},
+  "Final": {"en": "Closing", "es": "Cierre"},
+  "Deseja baixar?": {"en": "Do you want to download it?", "es": "¿Deseas descargarlo?"},
+  "Baixando…": {"en": "Downloading…", "es": "Descargando…"},
+  "Baixar {nome}": {"en": "Download {nome}", "es": "Descargar {nome}"},
+  "Abrir {nome}": {"en": "Open {nome}", "es": "Abrir {nome}"},
+  "Não foi possível baixar o arquivo agora.": {"en": "Could not download the file right now.", "es": "No se pudo descargar el archivo ahora."},
+  "Pré-culto": {"en": "Before the service", "es": "Antes del culto"},
+  "Antes do culto começar": {"en": "Before the service starts", "es": "Antes de que empiece el culto"},
+  "Músicas do Louvor": {"en": "Worship songs", "es": "Canciones de alabanza"},
   "nome@exemplo.com": { en: "name@example.com", es: "nombre@ejemplo.com" },
   "Nome do visitante": {"en": "Visitor name", "es": "Nombre del visitante"},
   "Telefone com DDD": {"en": "Phone number with area code", "es": "Teléfono con código de área"},
