@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Servir · Fase 5 · disponibilidade que sumia (2026-12-03) — no FIM do arquivo
 - Fase 4 · horário 9:30/11:30, ausência com "Escalar mesmo assim", relógio sem liturgia (2026-12-02)
 - Pendências de Servir agrupadas e recolhidas (2026-12-02)
 - Servir em sub-abas · preservar disponibilidade ao navegar (2026-12-02)
@@ -636,3 +637,12 @@ Pedido do Marcos em 01/12 (toggle) e decisões de 02/12. Par no ERP: `docs/claud
 - **Ausência e outro culto no mesmo horário**: a lista do "Adicionar" já vem marcada pelo servidor (`indisponivel` + `indisponivel_motivo`). O toque abre o aviso na linha, com "Escalar mesmo assim", que reenvia com `forcar`. Se a lista estava velha e o servidor recusar (409 `indisponivel` com `pulados`), o mesmo aviso abre com o texto do servidor. Régua em `lib/erroEscalar.ts`. Aviso na linha, não diálogo: a folha é um `<Modal>`.
 - **Relógio da liturgia** no cabeçalho só aparece quando `servicoSel.tem_liturgia !== false` (campo novo de `escala/servicos`; ausente conta como "tem", para servidor antigo).
 - Teste: `test/escalaHorario.test.ts` (réguas + leitura da tela). 5 mutantes novos em `scripts/mutantes.mjs`.
+
+## Servir · Fase 5 · disponibilidade que sumia (2026-12-03)
+
+Relato do Marcos: a pessoa marca a disponibilidade, sai, e na volta não está marcado. Causas (detalhe no ERP, `docs/claude/voluntariado.md`, mesma data): as 5 semanas viravam vazio no servidor; a tela mandava a lista inteira da memória dela (tela velha regravava por cima); erro de leitura virava "nada marcado".
+
+- **O toque vai sozinho.** `corpoDoToque` (`lib/disponibilidadeSemanas.ts`) manda `{ alternar: { semana, marcada }, semanas }`. O servidor novo usa `alternar` sobre o que está gravado; `semanas` vai junto só para servidor antigo. Vale para "Quando posso servir" e para a ficha em Pessoas do Servir.
+- **A tela mostra o que o servidor gravou** (`semanasDaResposta`), não o que ela calculou.
+- **Pessoas do Servir mostra o mesmo que a pessoa vê:** os cultos de cada time já chegam juntos do servidor (um valor por pessoa e time) e a ficha ganhou "Datas bloqueadas" (`indisponibilidades`, só leitura; ausente = servidor antigo, a seção não aparece).
+- Mutantes: "a tela volta a mostrar o que calculou" e "o toque inverte marcar e desmarcar".

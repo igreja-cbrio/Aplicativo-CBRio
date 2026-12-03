@@ -92,13 +92,14 @@ it("preserva semanas salvas entre sub-abas e inclui a seleção anterior no pró
   await montar();
   await aba("Disponibilidade");
   await marcar(2);
-  expect(m.salvar).toHaveBeenLastCalledWith({ semanas: [1, 2] });
+  expect(m.salvar).toHaveBeenLastCalledWith(expect.objectContaining({ semanas: [1, 2] }));
+  expect(m.salvar).toHaveBeenLastCalledWith(expect.objectContaining({ alternar: { semana: 2, marcada: true } }));
 
   await aba("Escalas");
   await aba("Disponibilidade");
   expect(marcada(2)).toBe(true);
   await marcar(3);
-  expect(m.salvar).toHaveBeenLastCalledWith({ semanas: [1, 2, 3] });
+  expect(m.salvar).toHaveBeenLastCalledWith(expect.objectContaining({ semanas: [1, 2, 3] }));
 });
 
 it("preserva seleção e bloqueio enquanto o salvamento atravessa uma troca de sub-aba", async () => {
@@ -116,7 +117,7 @@ it("preserva seleção e bloqueio enquanto o salvamento atravessa uma troca de s
   expect(semana(3).props.disabled).toBe(false);
   m.salvar.mockResolvedValue(undefined);
   await marcar(3);
-  expect(m.salvar).toHaveBeenLastCalledWith({ semanas: [1, 2, 3] });
+  expect(m.salvar).toHaveBeenLastCalledWith(expect.objectContaining({ semanas: [1, 2, 3] }));
 });
 
 it("erro recebido fora da sub-aba restaura a última seleção salva e continua visível ao voltar", async () => {
@@ -134,7 +135,7 @@ it("erro recebido fora da sub-aba restaura a última seleção salva e continua 
   expect(marcada(3)).toBe(false);
   expect(tree!.root.findAllByType("Text" as any).some((text) => text.props.children === "Falha simulada ao salvar")).toBe(true);
   await marcar(4);
-  expect(m.salvar).toHaveBeenLastCalledWith({ semanas: [1, 2, 4] });
+  expect(m.salvar).toHaveBeenLastCalledWith(expect.objectContaining({ semanas: [1, 2, 4] }));
 });
 
 it("oculta as semanas da acessibilidade e desmonta o formulário de datas ao sair da sub-aba", async () => {
