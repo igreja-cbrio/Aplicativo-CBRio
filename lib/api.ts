@@ -352,6 +352,10 @@ export function adicionarNaEscala(body: { service_id: string; volunteer_id: stri
 export function definirHorarioNaEscala(id: string, culto_id: string | null) {
   return apiPatch<EscalaItem>(`/app/voluntariado/escala/${id}`, { culto_id });
 }
+/** Chama de volta quem RECUSOU, na mesma linha: volta para pendente e a pessoa recebe aviso novo. */
+export function escalarDeNovo(id: string) {
+  return apiPost<EscalaItem>(`/app/voluntariado/escala/${id}/reescalar`, {});
+}
 export function removerDaEscala(id: string) {
   return apiDelete<{ ok: boolean }>(`/app/voluntariado/escala/${id}`);
 }
@@ -510,12 +514,13 @@ export type DisponibilidadeSalva = {
  * (09/11/2026). Lista vazia = disponível em todas. Os cultos são POR TIME
  * (`salvarCultosDoTime`). Fora do que marcou, o automático não escala.
  */
-export function salvarDisponibilidade(d: { semanas: number[] }) {
+export type CorpoDisponibilidade = { semanas: number[]; alternar?: { semana: number; marcada: boolean } };
+export function salvarDisponibilidade(d: CorpoDisponibilidade) {
   return apiPatch<DisponibilidadeSalva>("/app/voluntariado/me/rodizio", d);
 }
 
 /** O admin/líder ajusta as semanas de alguém (mesmo corpo). */
-export function salvarDisponibilidadeDe(pessoaId: string, d: { semanas: number[] }) {
+export function salvarDisponibilidadeDe(pessoaId: string, d: CorpoDisponibilidade) {
   return apiPatch<DisponibilidadeSalva>(`/app/voluntariado/admin/pessoas/${pessoaId}/rodizio`, d);
 }
 
@@ -572,6 +577,8 @@ export type AdminPessoaDetalhe = {
   /** admin vê tudo; lider vê só os times que lidera. */
   escopo?: "admin" | "lider";
   vinculos: AdminVinculo[];
+  /** Datas que a pessoa bloqueou e ainda não passaram (03/12/2026). Ausente = servidor antigo. */
+  indisponibilidades?: { id: string; unavailable_from: string; unavailable_to: string; reason: string | null }[];
   /** Vínculos em times que ESTA pessoa não lidera (escondidos, mas declarados). */
   vinculos_fora?: number;
   /** Pode mexer no domingo de preferência (líder só se a pessoa está num time dele). */

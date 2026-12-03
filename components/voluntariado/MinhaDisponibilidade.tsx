@@ -6,7 +6,7 @@ import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { salvarDisponibilidade } from "@/lib/api";
-import { alternar, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
+import { corpoDoToque, semanasDaResposta, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
 
 /**
  * Semanas e cultos em que posso servir (09/11/2026 · era "Meu domingo de
@@ -20,8 +20,7 @@ import { alternar, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
  * preenchimento automático não escala; quem monta à mão ainda vê, no fim e com
  * aviso. Nada marcado = disponível em tudo. Quem decide é o servidor.
  * ⚠️ Salva a cada toque (como era), um pedido por vez. Se falhar, desfaz o
- * toque e avisa. A escolha local fica na tela mesmo quando o servidor guarda
- * "tudo marcado" como vazio.
+ * toque e avisa. Depois de salvar, a tela mostra o que o servidor GRAVOU.
  * ⚠️ (09/11 à tarde) Os CULTOS saíram daqui: são POR TIME, no cartão "Meus
  * times" logo abaixo (a pessoa pode servir na produção no sábado e na recepção
  * no domingo). Aqui ficam só as semanas.
@@ -42,9 +41,11 @@ export function MinhaDisponibilidade({ semanasIniciais }: { semanasIniciais: num
   async function trocarSemana(n: number) {
     if (salvando) return;
     const anterior = semanas;
-    const nova = alternar(semanas, n);
-    setSemanas(nova); setErro(null); setSalvando(true);
-    try { await salvarDisponibilidade({ semanas: nova }); }
+    const corpo = corpoDoToque(semanas, n);
+    setSemanas(corpo.semanas); setErro(null); setSalvando(true);
+    try {
+      setSemanas(semanasDaResposta(await salvarDisponibilidade(corpo), corpo.semanas));
+    }
     catch (e) { setSemanas(anterior); setErro(e instanceof Error && e.message ? e.message : t("Não deu pra salvar. Tente de novo.")); }
     finally { setSalvando(false); }
   }

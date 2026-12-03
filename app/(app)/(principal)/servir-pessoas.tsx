@@ -34,7 +34,7 @@ import {
   type AdminPessoa, type AdminPessoaDetalhe, type AdminVinculo,
 } from "@/lib/api";
 
-import { alternar, normalizarSemanas, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
+import { corpoDoToque, normalizarSemanas, rotuloDoBloqueio, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
 
 function iniciais(nome: string): string {
   return (nome || "").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? "").join("");
@@ -251,7 +251,8 @@ export default function ServirPessoasScreen() {
   const semanasDet = det ? normalizarSemanas(det.pessoa.rodizio_semanas, det.pessoa.rodizio_semana) : [];
   function mudarSemana(n: number) {
     if (!aberta || !det || det.pode_rodizio === false) return;
-    void agir(`semana:${n}`, () => salvarDisponibilidadeDe(aberta.id, { semanas: alternar(semanasDet, n) }).then(() => {}), t("Erro ao salvar a disponibilidade"));
+    // O toque vai sozinho: o servidor aplica sobre o que está gravado (a ficha pode estar velha).
+    void agir(`semana:${n}`, () => salvarDisponibilidadeDe(aberta.id, corpoDoToque(semanasDet, n)).then(() => {}), t("Erro ao salvar a disponibilidade"));
   }
 
   const timeEscolhido = det?.times.find(x => x.id === timeNovo);
@@ -381,6 +382,19 @@ export default function ServirPessoasScreen() {
                     ? t("Nada marcado: disponível em todas as semanas.")
                     : t("Fora do que está marcado, a escala automática não coloca esta pessoa.")}
                 </Text>
+
+                {/* Datas que a pessoa bloqueou (03/12/2026): o supervisor vê o mesmo que ela. */}
+                {det.indisponibilidades !== undefined && (
+                  <>
+                    <Text style={styles.secao}>{t("Datas bloqueadas")}</Text>
+                    {det.indisponibilidades.length === 0 && <Text style={styles.muted}>{t("Nenhuma data bloqueada.")}</Text>}
+                    {det.indisponibilidades.map(b => (
+                      <Text key={b.id} style={[styles.pequeno, { color: colors.text, marginBottom: 4 }]}>
+                        {rotuloDoBloqueio(b)}
+                      </Text>
+                    ))}
+                  </>
+                )}
 
                 {/* Times atuais */}
                 <Text style={styles.secao}>{t("Times")}</Text>
