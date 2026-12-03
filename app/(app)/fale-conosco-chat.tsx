@@ -12,7 +12,8 @@ import { useMembro } from "@/contexts/MembroContext";
 import { HistoricoAssistente, type ConversaAssistente } from "@/components/HistoricoAssistente";
 import { ConfirmacaoAssistente } from "@/components/chat/AcaoAssistente";
 import { CABECALHO_CAPACIDADES, destinoDaAcao, lerAcaoAssistente, podeConfirmarAcao, type AcaoAssistente } from "@/lib/assistenteAcao";
-import { GravadorMensagem, PreviaAudio, apagarAudio, reterAudio } from "@/components/chat/GravadorMensagem";
+import { PreviaMensagemAudio } from "@/components/chat/PreviaMensagemAudio";
+import { GravadorMensagem, apagarAudio, reterAudio } from "@/components/chat/GravadorMensagem";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { StatusBar } from "expo-status-bar";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -566,23 +567,27 @@ export default function FaleConoscoChatScreen() {
           </Pressable>
         ) : erro ? <Text style={styles.erro} accessibilityRole="alert">{erro}</Text> : null}
 
-        {anexo ? (
+        {anexo && !anexo.type.startsWith('audio/') ? (
           <View style={styles.previa}>
-            {anexo.type.startsWith('audio/') ? <PreviaAudio uri={anexo.uri} busy={enviando} /> : <Image source={{ uri: anexo.uri }} style={styles.miniatura} resizeMode="cover" accessibilityIgnoresInvertColors />}
+            <Image source={{ uri: anexo.uri }} style={styles.miniatura} resizeMode="cover" accessibilityIgnoresInvertColors />
             <Pressable
               style={styles.removerAnexo}
               onPress={() => { setAnexo(null); setFalhouFoto(false); clientIdFoto.current = null; }}
               disabled={enviando || restaurando}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={anexo.type.startsWith("audio/") ? t("Descartar áudio") : t("Remover foto")}
+              accessibilityLabel={t("Remover foto")}
             >
               <Ionicons name="close" size={14} color="#fff" />
             </Pressable>
           </View>
         ) : null}
 
-        <View style={styles.compor}>
+        {anexo?.type.startsWith('audio/') ? <PreviaMensagemAudio uri={anexo.uri} bloqueado={bloqueado} enviando={enviando} falhou={falhouFoto}
+          descartar={() => { setAnexo(null); setFalhouFoto(false); clientIdFoto.current = null; }}
+          regravar={() => { setAnexo(null); setFalhouFoto(false); setErro(null); clientIdFoto.current = null; }}
+          enviar={() => enviarComFoto(anexo, texto)} /> : <View style={styles.compor}>
+          {!vozAtiva ? <>
           <Pressable style={styles.clipe} onPress={() => anexar("galeria")} disabled={bloqueado || vozAtiva}
             accessibilityRole="button" accessibilityLabel={t("Escolher da galeria")}>
             <Ionicons name="add" size={28} color={colors.text} />
@@ -594,6 +599,7 @@ export default function FaleConoscoChatScreen() {
             accessibilityRole="button" accessibilityLabel={t("Tirar foto")}>
             <Ionicons name="camera-outline" size={25} color={colors.text} />
           </Pressable>
+          </> : null}
           {texto.trim() || anexo ? <Pressable style={[styles.enviar, enviando && { opacity: 0.4 }]} disabled={bloqueado || vozAtiva}
             onPress={() => {
               if (anexo) { enviarComFoto(anexo, texto); return; }
@@ -604,7 +610,7 @@ export default function FaleConoscoChatScreen() {
             iniciar={() => { setErro(null); setAudioAtivo(null); Keyboard.dismiss(); }} ativo={setVozAtiva}
             pronto={arquivo => { clientIdFoto.current = null; setAnexo(arquivo); setFalhouFoto(false); }} erro={setErro} />}
 
-        </View>
+        </View>}
         <HistoricoAssistente aberto={historico} identidade={chave} fechar={() => setHistorico(false)} selecionar={selecionarConversa}
           nova={novaConversa} />
       </TecladoSeguro>

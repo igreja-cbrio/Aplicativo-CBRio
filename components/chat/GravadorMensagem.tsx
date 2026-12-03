@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { temAudioNativo, carregarAudio } from '@/lib/audioNativo';
 import { useFocusEffect } from 'expo-router';
 import { File } from 'expo-file-system';
@@ -8,6 +8,11 @@ import { Text } from '@/components/ui/Typography';
 import { useColors } from '@/contexts/ThemeContext';
 import { useT } from '@/lib/i18n';
 import type { ArquivoImagem } from '@/lib/escolherImagem';
+
+function tempo(segundos: number) {
+  const s = Number.isFinite(segundos) ? Math.max(0, Math.floor(segundos)) : 0;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 
 let gravacaoEmUso = false;
 const disponivel = temAudioNativo;
@@ -44,6 +49,20 @@ function GravadorNativo(p: Props) {
   const c = useColors(), t = useT(), props = useRef(p); props.current = p;
   const alive = useRef(true), sessao = useRef<{ cancelada: boolean; preparada: boolean; parando: boolean; inicio: number; uri: string | null } | null>(null);
   const [fase, setFase] = useState<'parado' | 'preparando' | 'gravando' | 'parando'>('parado');
+  const [leitorDeTela, setLeitorDeTela] = useState(false);
+  useEffect(() => {
+    let vigente = true;
+    AccessibilityInfo.isScreenReaderEnabled().then(v => { if (vigente) setLeitorDeTela(v); }).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setLeitorDeTela);
+    return () => { vigente = false; sub.remove(); };
+  }, []);
+  function soltar() {
+    const s = sessao.current;
+    if (!s) return;
+    // Soltou durante a permissão/preparo: não começar a gravar depois que o
+    // dedo já saiu. O preparo pendente termina e faz a própria limpeza.
+    void terminar(s.preparada && s.inicio > 0);
+  }
   async function terminar(enviar: boolean, encerrada = false) {
     const s = sessao.current;
     if (!s) return;
@@ -102,16 +121,27 @@ function GravadorNativo(p: Props) {
     const sub = AppState.addEventListener('change', state => { if (state === 'background') void terminar(false); });
     return () => { alive.current = false; if (sessao.current) sessao.current.cancelada = true; void terminar(false); sub.remove(); };
   }, []);
+  useFocusEffect(useCallback(() => () => { void terminar(false); }, []));
+  useEffect(() => { if (p.disabled) void terminar(false); }, [p.disabled]);
   useEffect(() => { if (fase === 'gravando' && status.durationMillis >= 119500) void terminar(true); }, [fase, status.durationMillis]);
   const ocupado = fase === 'preparando' || fase === 'parando';
-  return <View>
-    {fase !== 'parado' ? <View style={{ position: 'absolute', bottom: 58, right: 0, width: 270, padding: 12, borderRadius: 16, backgroundColor: c.surface }}>
-      <Text accessibilityLiveRegion="polite" style={{ color: c.text }}>{fase === 'gravando' ? `${t('Gravando áudio')} · ${Math.floor(status.durationMillis / 1000)} s` : t('Preparando áudio…')}</Text>
-      <Pressable accessibilityRole="button" onPress={() => void terminar(false)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: c.text }}>{t('Cancelar gravação')}</Text></Pressable>
+  return <View style={[estilos.gravador, fase !== 'parado' && estilos.expandido]}>
+    {fase !== 'parado' ? <View style={estilos.gravacao}>
+      <View style={[estilos.ponto, { backgroundColor: c.danger }]} />
+      <View style={estilos.informacao}>
+        <Text style={[estilos.tempo, { color: c.text }]}>{tempo(status.durationMillis / 1000)}</Text>
+        <Text style={[estilos.legenda, { color: c.textMuted }]}>{ocupado ? t('Preparando áudio…') : leitorDeTela ? t('Toque para parar') : t('Solte para ouvir')}</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('Cancelar gravação')} onPress={() => void terminar(false)} style={estilos.controle}>
+        <Svg width={22} height={22} viewBox="0 0 24 24" fill="none"><Path d="M6 6l12 12M18 6L6 18" stroke={c.textMuted} strokeWidth={1.8} strokeLinecap="round" /></Svg>
+      </Pressable>
     </View> : null}
-    <Pressable disabled={p.disabled || ocupado} accessibilityRole="button" accessibilityLabel={fase === 'gravando' ? t('Parar gravação') : t('Gravar áudio')}
-      onPress={() => void (fase === 'gravando' ? terminar(true) : iniciar())}
-      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.brandMid, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable disabled={p.disabled} accessibilityRole="button" accessibilityLabel={fase === 'gravando' ? t('Parar gravação') : t('Gravar áudio')}
+      accessibilityHint={leitorDeTela ? t('Toque para gravar e toque novamente para ouvir antes de enviar.') : t('Segure para gravar. Solte para ouvir antes de enviar.')}
+      onPressIn={() => { if (!leitorDeTela) void iniciar(); }}
+      onPressOut={() => { if (!leitorDeTela) soltar(); }}
+      onPress={() => { if (leitorDeTela) void (fase === 'gravando' ? terminar(true) : iniciar()); }}
+      style={[estilos.microfone, { backgroundColor: fase === 'gravando' ? c.danger : c.brandMid, opacity: p.disabled ? 0.4 : 1 }]}>
       {ocupado ? <ActivityIndicator color="#fff" /> : <IconeMicrofone parar={fase === 'gravando'} />}
     </Pressable>
   </View>;
@@ -143,7 +173,10 @@ function PreviaNativa({ uri, busy }: { uri: string; busy: boolean }) {
   useFocusEffect(useCallback(() => { focada.current = true; return () => { focada.current = false; revisao.current++; pausarSemQuebrar(player); }; }, [player]));
   useEffect(() => { if (busy) { revisao.current++; pausarSemQuebrar(player); } }, [busy, player]);
   useEffect(() => { const sub = AppState.addEventListener('change', s => { if (s !== 'active') { revisao.current++; pausarSemQuebrar(player); } }); return () => sub.remove(); }, [player]);
-  return <Pressable disabled={busy || !status.isLoaded} accessibilityRole="button" onPress={async () => {
+  const duracao = Number.isFinite(status.duration) ? status.duration : 0;
+  const atual = Number.isFinite(status.currentTime) ? status.currentTime : 0;
+  return <View style={estilos.previa}>
+    <Pressable disabled={busy || !status.isLoaded} accessibilityRole="button" accessibilityLabel={status.playing ? t('Pausar áudio') : t('Ouvir áudio')} onPress={async () => {
     const r = ++revisao.current;
     const vigente = () => vivo.current && focada.current && revisao.current === r && !ocupado.current;
     try {
@@ -151,8 +184,39 @@ function PreviaNativa({ uri, busy }: { uri: string; busy: boolean }) {
     if (status.playing) { pausarSemQuebrar(player); return; }
     await A.setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: false });
     if (!vigente()) return;
-    if (status.didJustFinish) await player.seekTo(0);
+    if (status.didJustFinish || (duracao > 0 && atual >= duracao)) await player.seekTo(0);
     if (vigente()) player.play();
     } catch { if (vigente()) setErro(true); }
-  }} style={{ minHeight: 48, padding: 12 }}><Text style={{ color: c.text }}>{erro ? t('Não foi possível ouvir. Toque para tentar novamente.') : status.playing ? t('Pausar áudio') : t('Ouvir áudio')} · {Math.ceil(status.duration)} s</Text></Pressable>;
+  }} style={[estilos.controle, { opacity: busy ? 0.4 : 1 }]}>
+    {!status.isLoaded ? <ActivityIndicator color={c.brandMid} /> : <Svg width={25} height={25} viewBox="0 0 24 24" fill={c.brandMid}>
+      {status.playing ? <><Rect x={5} y={4} width={5} height={16} rx={1.5} /><Rect x={14} y={4} width={5} height={16} rx={1.5} /></> : <Path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" />}
+    </Svg>}
+    </Pressable>
+    <View style={estilos.informacao}>
+      <View accessible={false} style={[estilos.trilho, { backgroundColor: c.border }]}>
+        <View style={[estilos.progresso, { backgroundColor: c.brandMid, width: `${duracao > 0 ? Math.min(100, Math.max(0, atual / duracao * 100)) : 0}%` }]} />
+      </View>
+      <View style={estilos.tempos}>
+        <Text style={[estilos.legenda, { color: c.textMuted }]}>{tempo(atual)}</Text>
+        <Text style={[estilos.legenda, { color: c.textMuted }]}>{tempo(duracao)}</Text>
+      </View>
+      {erro ? <Text accessibilityRole="alert" style={[estilos.legenda, { color: c.danger }]}>{t('Não foi possível ouvir. Toque para tentar novamente.')}</Text> : null}
+    </View>
+  </View>;
 }
+
+const estilos = StyleSheet.create({
+  gravador: { flexDirection: 'row', alignItems: 'center' },
+  expandido: { flex: 1 },
+  gravacao: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 12, gap: 10 },
+  ponto: { width: 8, height: 8, borderRadius: 4 },
+  informacao: { flex: 1, minWidth: 0 },
+  tempo: { fontSize: 17, fontVariant: ['tabular-nums'] },
+  legenda: { fontSize: 12, fontVariant: ['tabular-nums'] },
+  controle: { width: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  microfone: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  previa: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  trilho: { height: 4, borderRadius: 2, overflow: 'hidden', marginTop: 10 },
+  progresso: { height: 4, borderRadius: 2 },
+  tempos: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
+});

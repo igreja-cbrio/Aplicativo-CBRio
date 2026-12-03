@@ -6,6 +6,14 @@
 export type Traducao = { en: string; es: string };
 
 export const TRANSLATIONS: Record<string, Traducao> = {
+  "Toque para parar": {"en": "Tap to stop", "es": "Toca para detener"},
+  "Solte para ouvir": {"en": "Release to preview", "es": "Suelta para escuchar"},
+  "Toque para gravar e toque novamente para ouvir antes de enviar.": {"en": "Tap to record and tap again to preview before sending.", "es": "Toca para grabar y vuelve a tocar para escuchar antes de enviar."},
+  "Segure para gravar. Solte para ouvir antes de enviar.": {"en": "Hold to record. Release to preview before sending.", "es": "Mantén pulsado para grabar. Suelta para escuchar antes de enviar."},
+  "Ouça antes de enviar": {"en": "Listen before sending", "es": "Escucha antes de enviar"},
+  "Gravar novamente": {"en": "Record again", "es": "Volver a grabar"},
+  "Reenviar áudio": {"en": "Retry sending audio", "es": "Reintentar enviar audio"},
+  "Enviar áudio": {"en": "Send audio", "es": "Enviar audio"},
   "nome@exemplo.com": { en: "name@example.com", es: "nombre@ejemplo.com" },
   "Nome do visitante": {"en": "Visitor name", "es": "Nombre del visitante"},
   "Telefone com DDD": {"en": "Phone number with area code", "es": "Teléfono con código de área"},
