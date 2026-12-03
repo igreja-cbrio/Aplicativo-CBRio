@@ -601,6 +601,7 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Escalar de novo? A pessoa recebe um novo aviso para responder.": { en: "Schedule again? The person gets a new notice to reply.", es: "¿Programar de nuevo? La persona recibe un nuevo aviso para responder." },
   "Erro ao escalar de novo": { en: "Could not schedule again", es: "No se pudo programar de nuevo" },
   "os dois": { en: "both", es: "los dos" },
+  "Selecione o horário dessa pessoa": { en: "Choose this person's time", es: "Elige el horario de esta persona" },
   "definir horário": { en: "set time", es: "definir horario" },
   "horário a conferir": { en: "time to check", es: "horario por revisar" },
   "Horário de": { en: "Time for", es: "Horario de" },

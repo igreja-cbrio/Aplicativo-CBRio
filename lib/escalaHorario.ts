@@ -123,6 +123,16 @@ export function rotuloDoHorario(
  * "os dois": seria afirmar o que ninguém disse.
  */
 export const HORARIO_TODOS = "todos";
+
+/**
+ * Ninguém entra sem horário num culto de dois horários (03/12/2026 · Marcos):
+ * sem escolha, a tela pergunta "Selecione o horário dessa pessoa" antes de
+ * enviar. "Os dois" (`HORARIO_TODOS`) é escolha e passa. O servidor recusa o
+ * mesmo caso (`horario_obrigatorio`).
+ */
+export function faltaEscolherHorario(escolha: string | null | undefined, celebracoes: Celebracao[]): boolean {
+  return temHorarios(celebracoes) && !escolha;
+}
 export function cultoIdDoPedido(escolha: string | null | undefined, celebracoes: Celebracao[] | null | undefined): string | null | undefined {
   if (!temHorarios(celebracoes) || !escolha) return undefined;
   if (escolha === HORARIO_TODOS) return null;

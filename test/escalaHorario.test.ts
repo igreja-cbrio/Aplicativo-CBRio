@@ -155,7 +155,10 @@ describe("a tela Montar escala usa as réguas", () => {
     expect(tela).toMatch(/function selecionar\(s: EscalaServico\) \{[^}]*setHorarioSel\(null\)/);
   });
   it("escalar manda o horário escolhido e só insiste quando o servidor deixa", () => {
-    expect(tela).toContain("culto_id: cultoIdDoPedido(addHorario, celebracoes)");
+    expect(tela).toContain("culto_id: cultoIdDoPedido(horarioEscolhido, celebracoes)");
+    // Ninguém entra sem horário: sem escolha, a tela pergunta na linha e NÃO envia.
+    expect(tela).toContain("if (faltaEscolherHorario(horarioEscolhido, celebracoes)) { setPedeHorario({ id: vol.id, forcar }); return; }");
+    expect(tela).toContain('t("Selecione o horário dessa pessoa")');
     expect(tela).toContain("podeEscalarMesmoAssim(e?.corpo)");
     expect(tela).toContain("void adicionar(v, true)");
   });

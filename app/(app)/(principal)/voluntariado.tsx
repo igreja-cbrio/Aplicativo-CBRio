@@ -47,6 +47,7 @@ type EscalaApi = {
   confirmation_status: string | null;
   data_brt?: string | null;
   hora_brt?: string | null;
+  horas_brt?: string[] | null;
   tem_liturgia?: boolean;
   service?: { name: string | null; service_type_name: string | null; scheduled_at: string | null } | null;
 };
@@ -143,7 +144,7 @@ export default function VoluntariadoScreen() {
           confirmation_status: e.confirmation_status,
           data: e.service?.scheduled_at ?? null,
           culto: e.service?.name ?? e.service?.service_type_name ?? null,
-          quando: quandoDaEscala({ data_brt: e.data_brt, hora_brt: e.hora_brt, scheduled_at: e.service?.scheduled_at }),
+          quando: quandoDaEscala({ data_brt: e.data_brt, hora_brt: e.hora_brt, horas_brt: e.horas_brt, scheduled_at: e.service?.scheduled_at }),
           // Servidor antigo não manda: segue mostrando (comportamento de antes).
           tem_liturgia: e.tem_liturgia !== false,
         }))
