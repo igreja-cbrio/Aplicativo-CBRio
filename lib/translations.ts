@@ -1654,6 +1654,8 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Quero ser voluntário": { en: "I want to volunteer", es: "Quiero ser voluntario" },
   "Remover indisponibilidade": { en: "Remove unavailability", es: "Quitar indisponibilidad" },
   "Liberar": { en: "Free up", es: "Liberar" },
+  "Datas bloqueadas": { en: "Blocked dates", es: "Fechas bloqueadas" },
+  "Nenhuma data bloqueada.": { en: "No blocked dates.", es: "Ninguna fecha bloqueada." },
   "Disponibilidade": { en: "Availability", es: "Disponibilidad" },
   "+ Bloquear datas": { en: "+ Block dates", es: "+ Bloquear fechas" },
   "Por padrão você está disponível. Bloqueie as datas em que não pode servir (viagem, prova, etc.) — a coordenação não vai te escalar nesse período.": { en: "By default you're available. Block the dates you can't serve (travel, exams, etc.) — coordination won't schedule you during that time.", es: "Por defecto estás disponible. Bloquea las fechas en que no puedes servir (viaje, examen, etc.) — la coordinación no te asignará en ese período." },

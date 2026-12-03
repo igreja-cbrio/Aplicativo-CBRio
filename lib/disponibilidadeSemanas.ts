@@ -9,8 +9,12 @@
  * ERP): fora do que a pessoa marcou o preenchimento automático não escala, e
  * na escala à mão ela aparece no fim, com aviso. Aqui só se normaliza o que
  * chega e se monta a escolha — régua pura, no portão.
- * ⚠️ Nada marcado = disponível pra tudo. O servidor grava NULL pra "nada" e
- * pra "tudo"; a tela mostra a escolha local enquanto está aberta.
+ * ⚠️ Nada marcado = disponível pra tudo.
+ * ⚠️ (03/12/2026 · Servir Fase 5) A tela mostra o que o SERVIDOR devolveu, não
+ * a escolha local: marcar as 5 ficava aceso até fechar o app e voltava vazio
+ * (o servidor guardava "tudo" como vazio; agora guarda as 5). E o toque vai
+ * sozinho (`corpoDoToque`): mandar a lista inteira da memória da tela regravava
+ * por cima do que a pessoa tinha acabado de marcar em outra tela.
  */
 
 export const SEMANAS_DO_MES = [1, 2, 3, 4, 5] as const;
@@ -32,6 +36,44 @@ export function alternar<T extends number | string>(lista: T[], item: T): T[] {
   return typeof item === "number"
     ? ([...nova] as number[]).sort((a, b) => a - b) as T[]
     : nova;
+}
+
+/**
+ * O corpo do PATCH de UM toque. `alternar` é o que vale no servidor novo (ele
+ * aplica sobre o que está gravado); `semanas` vai junto só para o servidor
+ * antigo, que não conhece `alternar`.
+ */
+export function corpoDoToque(naTela: number[], semana: number): {
+  alternar: { semana: number; marcada: boolean };
+  semanas: number[];
+} {
+  const marcada = !naTela.includes(semana);
+  return { alternar: { semana, marcada }, semanas: alternar(naTela, semana) };
+}
+
+/**
+ * As semanas que ficaram GRAVADAS, pela resposta do PATCH. Resposta sem o campo
+ * (servidor antigo, corpo inesperado) cai no que a tela calculou.
+ */
+export function semanasDaResposta(resposta: unknown, calculado: number[]): number[] {
+  if (!resposta || typeof resposta !== "object") return calculado;
+  const r = resposta as { rodizio_semanas?: unknown; rodizio_semana?: unknown };
+  if (!("rodizio_semanas" in r)) return calculado;
+  return normalizarSemanas(r.rodizio_semanas, r.rodizio_semana);
+}
+
+function _diaMes(iso: unknown): string {
+  const m = typeof iso === "string" ? iso.match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
+  return m ? `${m[3]}/${m[2]}` : "";
+}
+
+/** "06/12 a 13/12 · viagem" · um dia só não repete a data; sem motivo, só as datas. */
+export function rotuloDoBloqueio(b: { unavailable_from?: unknown; unavailable_to?: unknown; reason?: unknown }): string {
+  const de = _diaMes(b.unavailable_from);
+  const ate = _diaMes(b.unavailable_to);
+  const datas = de && ate && de !== ate ? `${de} a ${ate}` : de || ate;
+  const motivo = typeof b.reason === "string" ? b.reason.trim() : "";
+  return motivo ? `${datas} · ${motivo}` : datas;
 }
 
 export type CultoOpcao = { id: string; name: string; recurrence_day: number | null; recurrence_time: string | null };
