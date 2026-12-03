@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import * as Linking from "expo-linking";
 
 import { createRecoveryClient } from "@/lib/supabase";
-import { preparePasswordRecovery } from "@/lib/passwordRecovery";
+import { preparePasswordRecovery, preparePasswordRecoveryByCode } from "@/lib/passwordRecovery";
 import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
 import { codigoErroAuth, mensagemErroAuth } from "@/lib/erroAuth";
@@ -35,6 +35,9 @@ export default function RedefinirSenha() {
   const [senha, setSenha] = useState("");
   const [confirma, setConfirma] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [emailCodigo, setEmailCodigo] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [validandoCodigo, setValidandoCodigo] = useState(false);
 
   // Revoga de imediato uma autorização quando chega outro link.
   if (activeUrl.current !== url) { attempt.current?.invalidate(); attempt.current = null; activeUrl.current = url; }
@@ -104,6 +107,26 @@ export default function RedefinirSenha() {
     finally { setSalvando(false); }
   }
 
+  // Alternativa ao link (03/12/2026): scanners de e-mail consomem o link de uso único
+  // antes do clique e a pessoa vê "link expirado". O código de 6 dígitos do e-mail
+  // só é validado quando a própria pessoa digita aqui.
+  async function validarCodigo() {
+    if (validandoCodigo || !emailCodigo.trim() || codigo.trim().length !== 6) return;
+    setValidandoCodigo(true);
+    attempt.current?.invalidate(); attempt.current = null;
+    const client = createRecoveryClient();
+    try {
+      const value = await preparePasswordRecoveryByCode(emailCodigo, codigo, client);
+      attempt.current = value;
+      setSenha(""); setConfirma("");
+      setEstado("pronto");
+    } catch (e) {
+      client.auth.stopAutoRefresh();
+      const propria = e instanceof Error && e.message === "Código inválido ou expirado." ? e.message : null;
+      Alert.alert(t("Erro"), t(propria ?? mensagemErroAuth(e, "Não foi possível validar o código.")));
+    } finally { setValidandoCodigo(false); }
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
       <TecladoSeguro  style={{ flex: 1 }}>
@@ -124,12 +147,35 @@ export default function RedefinirSenha() {
           {estado === "invalido" && (
             <>
               <Text style={styles.texto}>
-                {t("Esse link expirou ou já foi usado. Peça um novo e abra o e-mail pelo celular com o app instalado.")}
+                {t("Esse link expirou ou já foi usado. Se o e-mail mostrou um código de 6 dígitos, digite aqui em vez de abrir o link:")}
               </Text>
+              <Input
+                label={t("Seu e-mail")}
+                value={emailCodigo}
+                onChangeText={setEmailCodigo}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                textContentType="emailAddress"
+              />
+              <Input
+                label={t("Código de 6 dígitos")}
+                value={codigo}
+                onChangeText={setCodigo}
+                keyboardType="number-pad"
+                maxLength={6}
+                autoCapitalize="none"
+              />
+              <Button
+                title={validandoCodigo ? t("Validando…") : t("Validar código")}
+                onPress={validarCodigo}
+                disabled={validandoCodigo || codigo.trim().length !== 6 || !emailCodigo.trim()}
+                style={{ marginTop: 8 }}
+              />
+              <Text style={styles.texto}>{t("Sem código no e-mail? Peça um novo e abra pelo celular com o app instalado.")}</Text>
               <Button
                 title={t("Pedir novo link")}
                 onPress={() => router.replace("/(auth)/recuperar-senha")}
-                style={{ marginTop: 16 }}
+                style={{ marginTop: 4 }}
               />
             </>
           )}
