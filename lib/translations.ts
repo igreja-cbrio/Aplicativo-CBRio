@@ -1278,6 +1278,8 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Dê seu próximo passo: o batismo": { en: "Take your next step: baptism", es: "Da tu próximo paso: el bautismo" },
   "Participe da generosidade": { en: "Take part in generosity", es: "Participa de la generosidad" },
   "Trocar senha": { en: "Change password", es: "Cambiar contraseña" },
+  "Escolha uma nova senha para entrar no app.": { en: "Choose a new password to sign in to the app.", es: "Elige una nueva contraseña para entrar en la app." },
+  "Não sei minha senha atual": { en: "I don't know my current password", es: "No sé mi contraseña actual" },
   "Senha atual": { en: "Current password", es: "Contraseña actual" },
   "Escolha uma nova senha para sua conta.": { en: "Choose a new password for your account.", es: "Elige una nueva contraseña para tu cuenta." },
   "Senha igual": { en: "Same password", es: "Misma contraseña" },

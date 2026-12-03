@@ -8,6 +8,7 @@ import * as Linking from "expo-linking";
 
 import { createRecoveryClient } from "@/lib/supabase";
 import { preparePasswordRecovery } from "@/lib/passwordRecovery";
+import { escolherLinkRecuperacao, marcarLinkUsado } from "@/lib/recoveryLink";
 import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
 import { codigoErroAuth, mensagemErroAuth } from "@/lib/erroAuth";
@@ -22,6 +23,28 @@ import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 
 type Estado = "validando" | "pronto" | "invalido" | "concluido";
 
+/** Último link que o aparelho recebeu, mesmo que tenha chegado antes desta tela nascer. */
+function ultimoLinkDoAparelho(): string | null {
+  try { return Linking.getLinkingURL() ?? null; } catch { return null; }
+}
+
+/**
+ * O link que abriu esta tela. `Linking.useURL()` sozinho não serve: no iPhone com o
+ * app já aberto o evento passa antes de a tela nascer (ver lib/recoveryLink.ts).
+ */
+function useLinkRecuperacao(): string | null {
+  const [url, setUrl] = useState<string | null>(() => escolherLinkRecuperacao([ultimoLinkDoAparelho()]));
+  useEffect(() => {
+    let vivo = true;
+    const ouvinte = Linking.addEventListener("url", (evento) => setUrl(evento.url));
+    void Linking.getInitialURL()
+      .then((inicial) => { if (vivo) setUrl((atual) => atual ?? escolherLinkRecuperacao([ultimoLinkDoAparelho(), inicial])); })
+      .catch(() => {});
+    return () => { vivo = false; ouvinte.remove(); };
+  }, []);
+  return url;
+}
+
 export default function RedefinirSenha() {
   const { signOut } = useAuth();
   const colors = useColors();
@@ -29,7 +52,7 @@ export default function RedefinirSenha() {
   const t = useT();
   const attempt = useRef<Awaited<ReturnType<typeof preparePasswordRecovery>> | null>(null);
   const activeUrl = useRef<string | null>(null);
-  const url = Linking.useURL();
+  const url = useLinkRecuperacao();
 
   const [estado, setEstado] = useState<Estado>("validando");
   const [senha, setSenha] = useState("");
@@ -85,6 +108,7 @@ export default function RedefinirSenha() {
       await currentAttempt.save(senha);
       if (attempt.current !== currentAttempt) return;
       attempt.current = null;
+      marcarLinkUsado(activeUrl.current);
       setEstado("concluido");
       try { await signOut("local"); } catch {
         Alert.alert(t("Senha redefinida ✅"), t("A senha foi alterada. Saia da conta pelo menu e entre novamente."));

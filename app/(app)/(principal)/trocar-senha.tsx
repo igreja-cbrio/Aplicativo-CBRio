@@ -15,7 +15,11 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
-import { mensagemErroAuth } from "@/lib/erroAuth";
+import { codigoErroAuth, mensagemErroAuth } from "@/lib/erroAuth";
+import { ForcaSenha } from "@/components/auth/ForcaSenha";
+import { avaliarSenha, chaveMensagemSenha } from "@/lib/forcaSenha";
+import { useSenhaVazada } from "@/lib/useSenhaVazada";
+import { trackEvento, trackEventoJa } from "@/lib/telemetria";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -33,7 +37,13 @@ export default function TrocarSenha() {
   const [confirma, setConfirma] = useState("");
   const [salvando, setSalvando] = useState(false);
 
+  // Mesma barra do cadastro e do redefinir (vermelho não passa). A tela ficou sem ela
+  // enquanto nenhum botão trazia até aqui; desde 03/12/2026 Perfil e Configurações trazem.
+  const { vazada, conferir } = useSenhaVazada(senha, 8);
+  const forca = avaliarSenha(senha, { minimo: 8, vazada });
+
   async function salvar() {
+    if (salvando) return;
     if (senha.length < 8) {
       Alert.alert(t("Senha curta"), t("Use pelo menos 8 caracteres."));
       return;
@@ -47,6 +57,13 @@ export default function TrocarSenha() {
       return;
     }
     setSalvando(true);
+    const forcaNoEnvio = avaliarSenha(senha, { minimo: 8, vazada: await conferir(senha) });
+    if (!forcaNoEnvio.passa) {
+      setSalvando(false);
+      trackEvento("senha_barrada", { reason: forcaNoEnvio.motivos[0], label: "trocar" });
+      Alert.alert(t("Senha fraca"), t(chaveMensagemSenha(forcaNoEnvio.motivos)));
+      return;
+    }
     try {
       // Confirma a senha atual antes de trocar (segurança: garante que é o dono
       // da conta). Re-sign-in não derruba a sessão — é o mesmo usuário.
@@ -65,6 +82,7 @@ export default function TrocarSenha() {
       Alert.alert(t("Senha alterada ✅"), t("Pronto! Sua senha foi atualizada."));
       subirUmNivel();
     } catch (e) {
+      if (codigoErroAuth(e) === "senha_fraca") trackEventoJa("senha_fraca", { reason: "senha_fraca", label: "trocar" });
       Alert.alert(t("Erro"), t(mensagemErroAuth(e, "Não foi possível trocar a senha.")));
     }
     setSalvando(false);
@@ -94,15 +112,20 @@ export default function TrocarSenha() {
             autoCapitalize="none"
             textContentType="password"
           />
+          {/* Quem entrou com Google ou Apple, ou esqueceu a senha, não tem o que digitar acima. */}
+          <Pressable onPress={() => router.navigate("/(auth)/recuperar-senha")} hitSlop={8} accessibilityRole="link">
+            <Text style={styles.link}>{t("Não sei minha senha atual")}</Text>
+          </Pressable>
           <Input
             label={t("Nova senha")}
             value={senha}
             onChangeText={setSenha}
-            ajuda={t("Pelo menos 8 caracteres. Senhas fáceis, como 12345678, são recusadas.")}
+            ajuda={t("Pelo menos 8 caracteres, com letra maiúscula, minúscula e número.")}
             secureTextEntry
             autoCapitalize="none"
             textContentType="newPassword"
           />
+          <ForcaSenha avaliacao={forca} minimo={8} />
           <Input
             label={t("Confirmar nova senha")}
             value={confirma}
@@ -132,4 +155,5 @@ const makeStyles = (colors: Palette) =>
     back: { width: 24 },
     title: { color: colors.text, fontSize: font.size.lg, fontWeight: "800" },
     texto: { color: colors.textMuted, fontSize: font.size.md, marginBottom: spacing.xs },
+    link: { color: colors.brandMid, fontSize: font.size.sm, fontWeight: "600" },
   });
