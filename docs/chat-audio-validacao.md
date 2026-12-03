@@ -20,7 +20,7 @@ apagado após concluir o transporte. A prévia pausa ao perder foco ou enviar.
 - Bundle da tela isolada carregou no simulador iOS com `expo-audio` existente.
   A tela isolada não usa login, banco nem envio real.
 
-## Ainda necessário antes de publicar
+## Validação em aparelho pendente
 
 Conferir em build de teste no iPhone e Android: segurar/soltar, permissão na
 primeira gravação, ouvir som real, pausar, repetir, descartar, gravar novamente,
@@ -31,3 +31,8 @@ de fonte e tema escuro. Testes de componentes não comprovam áudio físico.
 Não houve OTA nem alteração no aplicativo instalado. O simulador iniciou a
 tela, mas a ferramenta de controle da janela não conseguiu capturá-la; os
 gestos e a reprodução não foram declarados validados em aparelho.
+
+Em 03/12/2026, após ser informado de que essa validação permanecia pendente,
+Matheus autorizou expressamente a publicação da OTA do gravador. A autorização
+não constitui evidência de teste em aparelho. A publicação continua sujeita
+ao portão automatizado, à compatibilidade de runtime e à origem limpa na main.
