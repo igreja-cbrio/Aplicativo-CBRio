@@ -1,6 +1,6 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
-import { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -16,6 +16,8 @@ import * as Location from "expo-location";
 import { Button } from "@/components/ui/Button";
 import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
+import { separarEncontrosNext } from "@/lib/nextInscricao";
+import { hojeBRT } from "@/lib/dataBRT";
 import { dataComHora } from "@/lib/proximoEncontro";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { Skeleton } from "@/components/anim/Skeleton";
@@ -33,17 +35,6 @@ import { useDialogo } from "@/components/ui/Dialogo";
 // constante em vez de literal repetido: assim o scanner de i18n não a cobra
 // como "português duro" e ninguém tenta traduzi-la.
 const TITULO_NEXT = "NEXT";
-
-const DOW = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const MESES = [
-  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-];
-
-function formatData(iso: string) {
-  const d = new Date(iso + "T12:00:00");
-  return `${DOW[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
-}
 
 function diasAte(iso: string): number {
   const hoje = new Date();
@@ -71,6 +62,23 @@ export default function NextScreen() {
   const { me, loading, erro, recarregar } = useNextSync();
 
   const [inscrevendo, setInscrevendo] = useState(false);
+  const enviando = useRef(false);
+  const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
+  const hoje = hojeBRT();
+  const { meus, opcoes } = separarEncontrosNext(me, hoje);
+  const podeInscrever = !meus.some(e => e.data >= hoje);
+  const escolhido = opcoes.find(e => e.id === selecionadoId);
+
+  function localEncontro(enc: NextEncontro) {
+    return enc.local || me?.igreja?.local || t("Local a confirmar com a equipe");
+  }
+
+  function abrirMapa() {
+    if (!me?.igreja) return;
+    const { lat, lng } = me.igreja;
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`)
+      .catch(() => Alert.alert(t("Não foi possível abrir o mapa.")));
+  }
   const [checkinId, setCheckinId] = useState<string | null>(null);
 
   // ⚠️⚠️ GESTÃO DO NEXT · o gate é PERMISSÃO, não posse (03/09/2026).
@@ -114,33 +122,34 @@ export default function NextScreen() {
   // do Android ao lado da folha bonita de Recusar. Seguro aqui porque NÃO há
   // <Modal> aberto quando dispara — o diálogo é irmão da tela.
   async function confirmarInscrever() {
-    const quando = me?.encontros?.length
-      ? `
-
-${t("Primeiro encontro")}: ${dataComHora(me.encontros[0].data, me.encontros[0].horario)}`
-      : "";
-    const ok = await dlg.confirmar({
-      titulo: t("Confirmar sua inscrição no NEXT?"),
-      mensagem: `${t("A equipe vai te receber nos encontros do NEXT.")}${quando}`,
-      acao: t("Quero participar"),
-    });
-    if (ok) await inscrever();
-  }
-
-  async function inscrever() {
+    if (!escolhido || erro || enviando.current) return;
+    const encontro = escolhido;
+    enviando.current = true;
     setInscrevendo(true);
     try {
-      const resp = await inscreverNext();
+      const ok = await dlg.confirmar({
+        titulo: t("Confirmar sua inscrição no NEXT?"),
+        mensagem: `${dataComHora(encontro.data, encontro.horario)}\n${localEncontro(encontro)}`,
+        acao: t("Quero participar"),
+      });
+      if (!ok) return;
+      const resp = await inscreverNext(encontro.id);
+      if (!resp.ok || resp.evento?.id !== encontro.id) {
+        await recarregar();
+        Alert.alert(t("Confira sua inscrição"), t("Não foi possível confirmar a data escolhida. Atualize a tela e confira sua inscrição."));
+        return;
+      }
       await recarregar();
+      setSelecionadoId(null);
       Alert.alert(
         t("Inscrição NEXT confirmada!"),
-        resp.jaInscrito
-          ? t("Você já estava inscrito(a). Te vemos lá.")
-          : t("Tá feito. A equipe vai te receber muito bem.")
+        `${dataComHora(resp.evento.data, resp.evento.horario)}\n${localEncontro(resp.evento)}`
       );
     } catch (e) {
+      await recarregar();
       Alert.alert(t("Não foi possível inscrever"), e instanceof Error ? e.message : t("Erro."));
     } finally {
+      enviando.current = false;
       setInscrevendo(false);
     }
   }
@@ -267,8 +276,13 @@ ${t("Primeiro encontro")}: ${dataComHora(me.encontros[0].data, me.encontros[0].h
             </Text>
             <Button title={t("Tentar de novo")} variant="ghost" onPress={recarregar} />
           </View>
-        ) : !me.inscrito_next ? (
+        ) : (
           <>
+          {erro ? <View style={styles.vazio}>
+            <Text style={styles.vazioTxt}>{t("Não foi possível atualizar os encontros.")}</Text>
+            <Button title={t("Tentar de novo")} variant="ghost" onPress={recarregar} />
+          </View> : null}
+          {podeInscrever && <>
             <View style={styles.hero}>
               <Ionicons name="map" size={28} color="#fff" />
               <Text style={styles.heroTitulo}>{t("O começo da sua jornada")}</Text>
@@ -284,40 +298,47 @@ ${t("Primeiro encontro")}: ${dataComHora(me.encontros[0].data, me.encontros[0].h
                 ⚠️ O dado JÁ ESTAVA no aparelho: `/app/next/me` devolve
                 `encontros` mesmo pra quem não está inscrito, e a tela só os
                 mostrava DEPOIS de inscrever. Nenhuma chamada nova. */}
-            {me.encontros.length > 0 && (
-              <View style={styles.previaWrap}>
-                <Text style={styles.section}>{t("Quando acontece")}</Text>
-                {me.encontros.slice(0, 4).map((enc) => (
-                  <View key={enc.id} style={styles.previaLinha}>
-                    <Ionicons name="calendar-outline" size={16} color={colors.textMuted} />
-                    <Text style={styles.previaTxt}>
-                      {enc.titulo ? `${enc.titulo} · ` : ""}{dataComHora(enc.data, enc.horario)}
-                    </Text>
+            <View style={styles.previaWrap}>
+              <Text style={styles.section}>{t("Escolha a data do seu NEXT")}</Text>
+              {opcoes.map(enc => (
+                <Pressable key={enc.id} accessibilityRole="radio"
+                  accessibilityState={{ checked: escolhido?.id === enc.id, disabled: inscrevendo || !!erro }}
+                  disabled={inscrevendo || !!erro}
+                  onPress={() => setSelecionadoId(enc.id)}
+                  style={[styles.card, { borderWidth: 2, borderColor: escolhido?.id === enc.id ? colors.primary : colors.border }]}>
+                  <View style={styles.previaLinha}>
+                    <Ionicons name={escolhido?.id === enc.id ? "radio-button-on" : "radio-button-off"} size={22} color={colors.primary} />
+                    <Text style={styles.cardData}>{dataComHora(enc.data, enc.horario)}</Text>
                   </View>
-                ))}
-              </View>
-            )}
+                  <Text style={styles.previaTxt}>{localEncontro(enc)}</Text>
+                </Pressable>
+              ))}
+              {!opcoes.length && <Text style={styles.vazioTxt}>
+                {t(me.escolha_encontro ? "Nenhuma data disponível para inscrição no momento." : "A escolha de datas está temporariamente indisponível. Tente novamente mais tarde.")}
+              </Text>}
+              {me.igreja && <Button title={t("Ver local no mapa")} variant="ghost" onPress={abrirMapa} />}
+            </View>
             <Button
               title={t("Quero participar do NEXT")}
               onPress={confirmarInscrever}
               loading={inscrevendo}
+              disabled={!escolhido || !!erro}
             />
-          </>
-        ) : (
-          <>
+          </>}
+          {meus.length > 0 && <>
             <View style={styles.statusCard}>
               <Ionicons name="checkmark-circle" size={22} color={colors.success} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.statusTitulo}>{t("Você está no NEXT 💙")}</Text>
+                <Text style={styles.statusTitulo}>{t("Sua inscrição no NEXT")}</Text>
                 <Text style={styles.statusTxt}>
-                  {t("Veja os encontros e faça check-in no dia, quando estiver na igreja.")}
+                  {t("Confira abaixo a data, o horário e o local da sua inscrição.")}
                 </Text>
               </View>
             </View>
 
-            <Text style={styles.section}>{t("Próximos encontros")}</Text>
+            <Text style={styles.section}>{t("Meus encontros")}</Text>
 
-            {me.encontros.length === 0 ? (
+            {meus.length === 0 ? (
               <View style={styles.vazio}>
                 <Ionicons name="calendar-outline" size={36} color={colors.textMuted} />
                 <Text style={styles.vazioTxt}>
@@ -325,9 +346,9 @@ ${t("Primeiro encontro")}: ${dataComHora(me.encontros[0].data, me.encontros[0].h
                 </Text>
               </View>
             ) : (
-              me.encontros.map((enc) => {
+              meus.map((enc) => {
                 const confirmado = !!enc.check_in_at;
-                const podeAgora = enc.pode_checkin_hoje && !confirmado;
+                const podeAgora = enc.inscrito && enc.pode_checkin_hoje && !confirmado && !erro;
                 return (
                   <View key={enc.id} style={styles.card}>
                     <View style={styles.cardHeader}>
@@ -342,7 +363,9 @@ ${t("Primeiro encontro")}: ${dataComHora(me.encontros[0].data, me.encontros[0].h
                       )}
                     </View>
                     <Text style={styles.cardTitulo}>{enc.titulo}</Text>
-                    <Text style={styles.cardData}>{formatData(enc.data)}</Text>
+                    <Text style={styles.cardData}>{dataComHora(enc.data, enc.horario)}</Text>
+                    <Text style={styles.previaTxt}>{localEncontro(enc)}</Text>
+                    {me.igreja && <Button title={t("Ver local no mapa")} variant="ghost" onPress={abrirMapa} />}
 
                     {confirmado ? null : podeAgora ? (
                       <Button
@@ -354,7 +377,7 @@ ${t("Primeiro encontro")}: ${dataComHora(me.encontros[0].data, me.encontros[0].h
                       <View style={styles.indisponivelBox}>
                         <Ionicons name="time-outline" size={16} color={colors.textMuted} />
                         <Text style={styles.indisponivelTxt}>
-                          {t("Check-in abre no dia do encontro.")}
+                          {t(enc.data < hoje ? "Este encontro já aconteceu." : "Check-in abre no dia do encontro.")}
                         </Text>
                       </View>
                     )}
@@ -362,6 +385,7 @@ ${t("Primeiro encontro")}: ${dataComHora(me.encontros[0].data, me.encontros[0].h
                 );
               })
             )}
+          </>}
           </>
         )}
       </ScrollView>
@@ -441,7 +465,7 @@ const makeStyles = (colors: Palette) =>
     },
     checkPillTxt: { color: "#fff", fontSize: 11, fontWeight: "800" },
     cardTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
-    cardData: { color: colors.textMuted, fontSize: font.size.sm },
+    cardData: { color: colors.textMuted, fontSize: font.size.sm, flexShrink: 1 },
     indisponivelBox: {
       flexDirection: "row",
       alignItems: "center",

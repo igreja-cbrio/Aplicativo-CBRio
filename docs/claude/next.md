@@ -6,6 +6,8 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Inscrição com escolha de encontro e lembretes no app (03/12/2026)
+
 - ⚠️⚠️ NEXT · quem gerencia ABRE DIRETO na gestão (03/09/2026 · 2ª rodada)
 - ⚠️⚠️ GESTÃO DO NEXT NO APP · a tela existia e ninguém alcançava (03/09/2026)
 - ⚠️ NEXT · o "Direcionar" SAIU do app (29/10/2026)
@@ -272,3 +274,34 @@ uma turma" ficam intocados.
 `POST /app/next/matriculas/:id/direcionar` responderem **410** — binário antigo
 que ainda mostra o botão leva erro declarado em vez de gravar. Esta metade é
 tela: sai por **OTA**.
+
+
+## Inscrição com escolha de encontro e lembretes no app (03/12/2026)
+
+Correção preparada, ainda não publicada. `GET /app/next/me?versao=2` inclui
+capability `escolha_encontro`, catálogo `disponivel_inscricao`, `local` e histórico
+próprio. O cliente exige seleção explícita e envia `encontro_id`; confirmação só
+é exibida se o servidor devolver o mesmo encontro. API antiga bloqueia a nova
+inscrição em vez de ignorar silenciosamente a data. API nova mantém contrato
+legado sem o parâmetro. Conflito mensal em outra turma não confirma sucesso e
+não transfere matrícula. Horário padrão vem de HORARIO_NEXT no ERP; mapa usa
+as coordenadas do local de check-in. Endereço textual é configuração opcional
+NEXT_CHURCH_ENDERECO; sem ela o local se chama CBRio, sem inventar sala/endereço.
+
+Meus encontros usa apenas `inscrito`, futuros antes do histórico. O horário é
+exibido antes da escolha, na confirmação e no resumo. Check-in não é oferecido
+para turmas alheias.
+
+O runner NEXT de `notify-lembretes/next.ts` usa BRT: D-1 às 18h, D0 às 8h e
+D0 às 14h só sem presença verdadeira no encontro. Cada janela dura dez minutos,
+com dedup por fase/encontro/membro. Só matriculados; lê todas as páginas e
+consulta presença por pessoa, inclusive matrículas antigas/duplicadas. Erro de
+consulta não significa ausência. O aviso de ausência permite informar à equipe
+se a pessoa participou sem check-in. Não altera WhatsApp. Push NEXT exclui
+tokens identificados como Staff; tokens antigos sem carimbo mantêm compatibilidade.
+
+Deploy deve coordenar ERP, bundle do app e Edge Function; o cron existente já
+chama `notify-lembretes` a cada minuto. Não criar outro agendamento. Validar
+push/histórico/toque em aparelho de teste antes de ativar. A dedup existente faz
+claim antes do transporte: falha após claim pode perder um aviso (não há retry
+transacional nesta alteração). Nunca usar produção para validar envio.
