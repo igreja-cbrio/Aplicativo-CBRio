@@ -352,6 +352,10 @@ export function adicionarNaEscala(body: { service_id: string; volunteer_id: stri
 export function definirHorarioNaEscala(id: string, culto_id: string | null) {
   return apiPatch<EscalaItem>(`/app/voluntariado/escala/${id}`, { culto_id });
 }
+/** Chama de volta quem RECUSOU, na mesma linha: volta para pendente e a pessoa recebe aviso novo. */
+export function escalarDeNovo(id: string) {
+  return apiPost<EscalaItem>(`/app/voluntariado/escala/${id}/reescalar`, {});
+}
 export function removerDaEscala(id: string) {
   return apiDelete<{ ok: boolean }>(`/app/voluntariado/escala/${id}`);
 }
