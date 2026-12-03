@@ -1,5 +1,8 @@
-import { guardarConviteSupervisor, lerConviteSupervisor } from '@/lib/supervisorConvitePendente';
-import { tokenSupervisor, destinoSupervisor, conviteDaUrl } from '@/lib/supervisorConvite';
+import { lerConviteSupervisor } from '@/lib/supervisorConvitePendente';
+import { tokenSupervisor, destinoSupervisor } from '@/lib/supervisorConvite';
+import { destinoPlanoCompartilhado, idPlanoCompartilhado } from '@/lib/devocionalPlanoLink';
+import { lerPlanoCompartilhado } from '@/lib/devocionalPlanoPendente';
+import { guardarConviteDaEntrada } from '@/lib/conviteEntrada';
 import { useEffect, useState } from "react";
 import { AppState, Linking } from "react-native";
 import { Stack, useRouter, useSegments, usePathname, useGlobalSearchParams } from "expo-router";
@@ -56,14 +59,14 @@ function RootNavigator() {
   const pathname = usePathname();
   const params = useGlobalSearchParams();
   const conviteSupervisor = pathname === "/voluntariado" ? tokenSupervisor(params.convite) : null;
+  const planoCompartilhado = pathname === "/devocional-plano" ? idPlanoCompartilhado(params.planoId) : null;
   const authed = !!session || preview;
   const [conviteLinkPronto, setConviteLinkPronto] = useState(false);
   useEffect(() => {
     let vivo = true;
     let recebeuLink = false;
     const guardarUrl = async (url: string | null) => {
-      const token = url ? conviteDaUrl(url) : null;
-      if (token) await guardarConviteSupervisor(token).catch(() => {});
+      if (url) await guardarConviteDaEntrada(url);
     };
     const listener = Linking.addEventListener("url", ({ url }) => {
       recebeuLink = true;
@@ -117,18 +120,20 @@ function RootNavigator() {
 
     let vivo = true;
     async function navegar() {
-      if (conviteSupervisor) await guardarConviteSupervisor(conviteSupervisor).catch(() => {});
+      if (conviteSupervisor) await guardarConviteDaEntrada(`cbrio://voluntariado?convite=${conviteSupervisor}`);
       if (!vivo) return;
       if (!authed && !inAuthGroup) {
+        if (planoCompartilhado) await guardarConviteDaEntrada(`cbrio://devocional-plano?planoId=${planoCompartilhado}`);
+        if (!vivo) return;
         router.replace("/(auth)/login");
       } else if (authed && inAuthGroup && !inRedefinirSenha) {
-        const destino = destinoSupervisor(await lerConviteSupervisor());
+        const destino = destinoPlanoCompartilhado(await lerPlanoCompartilhado()) || destinoSupervisor(await lerConviteSupervisor());
         if (vivo) router.replace((destino || "/") as any);
       }
     }
     void navegar();
     return () => { vivo = false; };
-  }, [authed, loading, segments, conviteSupervisor, router, conviteLinkPronto]);
+  }, [authed, loading, segments, conviteSupervisor, planoCompartilhado, router, conviteLinkPronto]);
 
   // Registra o dispositivo para push quando há sessão real.
   //
