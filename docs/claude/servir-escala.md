@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Servir · Fase 5 · vincular a um time por área, com busca (2026-12-03) — no FIM do arquivo
 - Fase 4 · horário 9:30/11:30, ausência com "Escalar mesmo assim", relógio sem liturgia (2026-12-02)
 - Pendências de Servir agrupadas e recolhidas (2026-12-02)
 - Servir em sub-abas · preservar disponibilidade ao navegar (2026-12-02)
@@ -636,3 +637,12 @@ Pedido do Marcos em 01/12 (toggle) e decisões de 02/12. Par no ERP: `docs/claud
 - **Ausência e outro culto no mesmo horário**: a lista do "Adicionar" já vem marcada pelo servidor (`indisponivel` + `indisponivel_motivo`). O toque abre o aviso na linha, com "Escalar mesmo assim", que reenvia com `forcar`. Se a lista estava velha e o servidor recusar (409 `indisponivel` com `pulados`), o mesmo aviso abre com o texto do servidor. Régua em `lib/erroEscalar.ts`. Aviso na linha, não diálogo: a folha é um `<Modal>`.
 - **Relógio da liturgia** no cabeçalho só aparece quando `servicoSel.tem_liturgia !== false` (campo novo de `escala/servicos`; ausente conta como "tem", para servidor antigo).
 - Teste: `test/escalaHorario.test.ts` (réguas + leitura da tela). 5 mutantes novos em `scripts/mutantes.mjs`.
+
+## Servir · Fase 5 · vincular a um time por área, com busca (2026-12-03)
+
+Na ficha de Pessoas do Servir, "Vincular a um time" era uma fila horizontal com todos os times (20 times e 89 funções em 03/12) e outra com as funções. Era o último item do plano de 01/12 ("a lista de vincular não pode explodir").
+
+- Os times aparecem **por área** (`agruparTimesPorArea`, `lib/timesPorArea.ts`), em seções que abrem e fecham. Com várias áreas, nascem fechadas; com uma só, ou durante a busca, abertas. A área do time escolhido fica aberta.
+- Com mais de 6 times aparece a **busca**, que olha o nome do time, da área e das funções, sem acento nem caixa.
+- As funções do time escolhido quebram em linhas (não é mais fila horizontal).
+- Nada mudou no servidor: `GET /app/voluntariado/admin/pessoas/:id` já mandava `area` em cada time.

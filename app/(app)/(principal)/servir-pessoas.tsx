@@ -1,4 +1,5 @@
 import { Modal, ScrollView } from "@/components/navigation/DockContent";
+import { agruparTimesPorArea, areaComecaAberta } from "@/lib/timesPorArea";
 import { Text, TextInput } from "@/components/ui/Typography";
 // ⚠️ PESSOAS DO SERVIR · só pra ADMIN (24/09/2026 · pedido do Marcos)
 //
@@ -108,6 +109,8 @@ export default function ServirPessoasScreen() {
   const [detErro, setDetErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);   // chave da ação em andamento
   const [timeNovo, setTimeNovo] = useState<string>("");          // time escolhido pra vincular
+  const [buscaTime, setBuscaTime] = useState("");                // busca dentro de "Vincular a um time"
+  const [areasAbertas, setAreasAbertas] = useState<Record<string, boolean>>({});
   const [funcaoNova, setFuncaoNova] = useState<string>("");
 
   const carregarDet = useCallback(async (id: string) => {
@@ -117,7 +120,7 @@ export default function ServirPessoasScreen() {
   }, [t]);
 
   function abrir(p: AdminPessoa) {
-    setAberta(p); setTimeNovo(""); setFuncaoNova("");
+    setAberta(p); setTimeNovo(""); setFuncaoNova(""); setBuscaTime(""); setAreasAbertas({});
     void carregarDet(p.id);
   }
   function fechar() { setAberta(null); setDet(null); }
@@ -252,6 +255,9 @@ export default function ServirPessoasScreen() {
   }
 
   const timeEscolhido = det?.times.find(x => x.id === timeNovo);
+  // Vincular por ÁREA, com busca (Fase 5 · 03/12/2026): a fila única de times explodia.
+  const areasParaVincular = agruparTimesPorArea(det?.times ?? [], buscaTime);
+  const abertaPorPadrao = areaComecaAberta(areasParaVincular, buscaTime);
 
   return (
     <SafeAreaView style={styles.safe} edges={["left", "right"]}>
@@ -496,21 +502,47 @@ export default function ServirPessoasScreen() {
 
                 {/* Vincular a um time */}
                 <Text style={styles.secao}>{det.escopo === "lider" ? t("Vincular a um time seu") : t("Vincular a um time")}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
-                  {det.times.map(tm => {
-                    const ativo = timeNovo === tm.id;
-                    return (
-                      <Pressable key={tm.id} onPress={() => { setTimeNovo(ativo ? "" : tm.id); setFuncaoNova(""); }} accessibilityRole="button" accessibilityState={{ selected: ativo }}
-                        style={[styles.chip, ativo && styles.chipAtivo]}>
-                        <Text style={[styles.chipTxt, ativo && styles.chipTxtAtivo]}>{tm.name}</Text>
+                {det.times.length > 6 && (
+                  <View style={styles.searchBox}>
+                    <Ionicons name="search" size={18} color={colors.textMuted} />
+                    <TextInput style={styles.searchInput} placeholder={t("Buscar time ou função…")} placeholderTextColor={colors.textMuted}
+                      value={buscaTime} onChangeText={setBuscaTime} autoCorrect={false} accessibilityLabel={t("Buscar time ou função…")} />
+                  </View>
+                )}
+                {det.times.length === 0 && <Text style={styles.muted}>{t("Você não supervisiona nenhum time.")}</Text>}
+                {det.times.length > 0 && areasParaVincular.length === 0 && <Text style={styles.muted}>{t("Nenhum time com esse nome.")}</Text>}
+                {areasParaVincular.map(g => {
+                  const chave = g.area ?? "";
+                  const temEscolhido = g.times.some(tm => tm.id === timeNovo);
+                  const areaAberta = areasAbertas[chave] ?? (abertaPorPadrao || temEscolhido);
+                  return (
+                    <View key={chave} style={{ marginBottom: 6 }}>
+                      <Pressable onPress={() => setAreasAbertas(prev => ({ ...prev, [chave]: !areaAberta }))} accessibilityRole="button" accessibilityState={{ expanded: areaAberta }}
+                        accessibilityLabel={`${g.area ?? t("Sem área")}, ${g.times.length}`}
+                        style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 8 }}>
+                        <Text style={[styles.pequeno, { color: colors.text, fontWeight: "700" }]}>{g.area ?? t("Sem área")} · {g.times.length}</Text>
+                        <Ionicons name={areaAberta ? "chevron-up" : "chevron-down"} size={18} color={colors.textMuted} />
                       </Pressable>
-                    );
-                  })}
-                </ScrollView>
+                      {areaAberta && (
+                        <View style={styles.chips}>
+                          {g.times.map(tm => {
+                            const ativo = timeNovo === tm.id;
+                            return (
+                              <Pressable key={tm.id} onPress={() => { setTimeNovo(ativo ? "" : tm.id); setFuncaoNova(""); }} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                                style={[styles.chip, ativo && styles.chipAtivo]}>
+                                <Text style={[styles.chipTxt, ativo && styles.chipTxtAtivo]}>{tm.name}</Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      )}
+                    </View>
+                  );
+                })}
                 {timeEscolhido && (
                   <>
-                    <Text style={[styles.pequeno, { color: colors.textMuted, marginTop: 6 }]}>{t("Função")}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+                    <Text style={[styles.pequeno, { color: colors.textMuted, marginTop: 6, marginBottom: 4 }]}>{t("Função em")} {timeEscolhido.name}</Text>
+                    <View style={styles.chips}>
                       {timeEscolhido.posicoes.map(p => {
                         const ativo = funcaoNova === p.id;
                         return (
@@ -525,7 +557,7 @@ export default function ServirPessoasScreen() {
                           {timeEscolhido.todas_ocupadas ? t("Já está em todas as funções desta equipe.") : t("Sem funções definidas nesta equipe.")}
                         </Text>
                       )}
-                    </ScrollView>
+                    </View>
                     <Pressable style={[styles.botao, (!!ocupado || !funcaoNova) && { opacity: 0.6 }]} onPress={vincular} disabled={!!ocupado || !funcaoNova} accessibilityRole="button" accessibilityState={{ disabled: !!ocupado || !funcaoNova }}>
                       {ocupado === "vincular" ? <ActivityIndicator color="#fff" /> : (
                         <>
