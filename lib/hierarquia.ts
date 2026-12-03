@@ -102,6 +102,7 @@ const PAI: Record<string, string> = {
   "/grupo-editar": "/meu-grupo",
 
   // servir
+  "/visitantes": "/menu",
   "/escala-supervisor": "/voluntariado",
   // Liturgia do culto (25/11/2026): abre do card da escala e de Montar escala;
   // nos dois casos o "cd .." volta para o Servir.

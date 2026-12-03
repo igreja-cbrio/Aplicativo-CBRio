@@ -113,7 +113,7 @@ console.log('→ eas update --channel production --environment production');
 // ⚠️ shell: true — sem isso o spawn do `npx` FALHA EM SILÊNCIO no Windows
 // (Git Bash): o script imprimia a linha acima e saía sem publicar nada.
 const r = spawnSync(
-  `npx eas-cli update --channel production --environment production --message ${JSON.stringify(msg)} --non-interactive`,
+  `npx eas-cli update --channel production --environment production --clear-cache --message ${JSON.stringify(msg)} --non-interactive`,
   { cwd: raiz, stdio: 'inherit', shell: true }
 );
 if (r.error) {

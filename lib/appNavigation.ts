@@ -1,5 +1,6 @@
 /** Item do menu que só aparece quando `censoNoMenu` (lib/menuRegras.ts) deixa. */
 export const ROTA_CENSO = "/censo";
+export const ROTA_VISITANTES = "/visitantes";
 
 /** Destinos compartilhados pela Home, pelo rodapé e pelo menu lateral. */
 export const QUICK_LINKS = [
@@ -20,6 +21,7 @@ export const MENU_SECTIONS = [
   { title: "Viver a CBRio", items: QUICK_LINKS },
   { title: "Participar", items: [
     { label: "Inscrições", icon: "create-outline", href: "/inscricoes" },
+    { label: "Visitantes", icon: "gift-outline", href: "/visitantes" },
   ] },
   { title: "Conteúdo", items: [
     { label: "Pregações", icon: "play-circle-outline", href: "/videos" },
@@ -52,6 +54,6 @@ export function chromeDaTela(rota: string) {
     caminho,
     dock: !semBarra,
     header: !semBarra && caminho !== "/",
-    voltar: ["/meu-grupo", "/voluntariado", "/cuidados", "/devocional", "/menu", "/agenda"].includes(caminho),
+    voltar: ["/meu-grupo", "/voluntariado", "/cuidados", "/devocional", "/menu", "/agenda", "/visitantes"].includes(caminho),
   };
 }

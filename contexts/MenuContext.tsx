@@ -72,7 +72,7 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
             <View style={styles.logoFrame}><Image source={require("@/assets/images/cbrio-wordmark.png")} tintColor="#fff" resizeMode="contain" style={styles.logo} accessibilityLabel="CBRio" /></View>
             <Pressable accessibilityRole="button" accessibilityLabel={t("Fechar menu")} onPress={() => close()} style={styles.close}><Ionicons name="close-outline" size={30} color="#fff" /></Pressable>
           </View>
-          <MenuContent onNavigate={navigate} onSignOut={() => close(() => { void signOut(); })} />
+          <MenuContent visible={visible} onNavigate={navigate} onSignOut={() => close(() => { void signOut(); })} />
         </Animated.View>
       </View>
     </Modal>
