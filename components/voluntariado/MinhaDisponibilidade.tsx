@@ -1,12 +1,12 @@
 import { Text } from "@/components/ui/Typography";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { salvarDisponibilidade } from "@/lib/api";
-import { corpoDoToque, semanasDaResposta, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
+import { corpoDoToque, propPodeSerVelha, semanasDaResposta, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
 
 /**
  * Semanas e cultos em que posso servir (09/11/2026 · era "Meu domingo de
@@ -33,10 +33,12 @@ export function MinhaDisponibilidade({ semanasIniciais }: { semanasIniciais: num
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  // Recarregou a tela com outro valor do servidor: assume o novo.
+  // Recarregou a tela com outro valor do servidor: assume o novo. ⚠️ Menos logo
+  // depois de salvar: a leitura pode ter saído antes do toque e chegar depois.
+  const salvoEm = useRef<number | null>(null);
   const chaveSem = semanasIniciais.join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setSemanas(semanasIniciais); }, [chaveSem]);
+  useEffect(() => { if (!propPodeSerVelha(salvoEm.current, Date.now())) setSemanas(semanasIniciais); }, [chaveSem]);
 
   async function trocarSemana(n: number) {
     if (salvando) return;
@@ -44,7 +46,9 @@ export function MinhaDisponibilidade({ semanasIniciais }: { semanasIniciais: num
     const corpo = corpoDoToque(semanas, n);
     setSemanas(corpo.semanas); setErro(null); setSalvando(true);
     try {
-      setSemanas(semanasDaResposta(await salvarDisponibilidade(corpo), corpo.semanas));
+      const gravadas = semanasDaResposta(await salvarDisponibilidade(corpo), corpo.semanas);
+      salvoEm.current = Date.now();
+      setSemanas(gravadas);
     }
     catch (e) { setSemanas(anterior); setErro(e instanceof Error && e.message ? e.message : t("Não deu pra salvar. Tente de novo.")); }
     finally { setSalvando(false); }

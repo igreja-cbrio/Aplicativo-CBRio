@@ -33,6 +33,24 @@ export function motivoDaRecusa(corpo: CorpoErroEscalar): string {
  * `indisponivel_motivo`): o aviso aparece ANTES do toque, e o primeiro toque
  * pede a confirmação em vez de ir ao servidor para ser recusado.
  */
+/**
+ * O que aparece AO LADO do nome na lista de escalar (03/12/2026 · Marcos):
+ * "data bloqueada" e, logo depois, o motivo curto que a pessoa escreveu. O
+ * servidor manda o rótulo pronto; servidor antigo (sem o rótulo) cai na frase
+ * de antes. A frase longa (`avisoDoCandidato`) continua na confirmação.
+ */
+export function rotuloDoCandidato(v: {
+  indisponivel?: boolean; indisponivel_motivo?: string | null;
+  indisponivel_rotulo?: string | null; indisponivel_motivo_pessoa?: string | null;
+} | null | undefined, t: (s: string) => string = (s) => s): string {
+  if (!v || v.indisponivel !== true) return "";
+  const cru = String(v.indisponivel_rotulo || "").trim();
+  const rotulo = cru ? t(cru) : "";
+  if (!rotulo) return String(v.indisponivel_motivo || "").trim();
+  const motivo = String(v.indisponivel_motivo_pessoa || "").trim();
+  return motivo ? `${rotulo} · ${motivo}` : rotulo;
+}
+
 export function avisoDoCandidato(v: { full_name?: string | null; indisponivel?: boolean; indisponivel_motivo?: string | null } | null | undefined): string {
   if (!v || v.indisponivel !== true) return "";
   const motivo = String(v.indisponivel_motivo || "").trim();

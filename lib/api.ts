@@ -287,6 +287,11 @@ export type PoolVoluntario = {
    */
   indisponivel?: boolean;
   indisponivel_motivo?: string | null;
+  /** "data bloqueada" e o motivo curto da pessoa (03/12/2026). Ausente = servidor antigo. */
+  indisponivel_rotulo?: string | null;
+  indisponivel_motivo_pessoa?: string | null;
+  /** A pessoa marcou UM horário só do culto (só 9:30 ou só 11:30): o tipo dele. */
+  horario_marcado_tipo?: string | null;
 };
 
 export function getSupervisorInfo() {
