@@ -192,6 +192,8 @@ const PAI: Record<string, string> = {
   "/mural": "/notificacoes",
   "/modo-culto": "/",
   "/culto-detalhe": "/",
+  // Convite de Natal (04/12/2026). TEMPORÁRIA: apagar depois de 25/12/2026.
+  "/convite-natal": "/",
 };
 
 /** O pai da rota na árvore acima (Home quando não há mapa). */

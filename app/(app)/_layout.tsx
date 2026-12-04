@@ -97,7 +97,7 @@ export default function AppLayout() {
       const rota = rotaRef.current;
       // Já está na Home, ou está no meio do cadastro (resetar apagaria o que a
       // pessoa digitou) → não mexe.
-      if (temConviteSupervisor() || rota === "/voluntariado" || rota === "/evento" || rota === "/inscricao-formulario" || rota === "/" || rota.startsWith("/completar-cadastro") || rota === "/recuperar-senha" || rota === "/redefinir-senha") return;
+      if (temConviteSupervisor() || rota === "/voluntariado" || rota === "/evento" || rota === "/inscricao-formulario" || rota === "/convite-natal" || rota === "/" || rota.startsWith("/completar-cadastro") || rota === "/recuperar-senha" || rota === "/redefinir-senha") return;
       try {
         router.dismissAll();
       } catch {
