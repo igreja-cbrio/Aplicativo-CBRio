@@ -22,10 +22,13 @@ export function fmtDataHoraBRT(iso: string | null | undefined): string {
  * `hora_brt` (a hora da celebração 11:30 quando a escala é só dela); servidor
  * antigo, só o `scheduled_at` — aí converte aqui.
  */
-export function quandoDaEscala(e: { data_brt?: string | null; hora_brt?: string | null; scheduled_at?: string | null }): string | null {
+export function quandoDaEscala(e: { data_brt?: string | null; hora_brt?: string | null; horas_brt?: string[] | null; scheduled_at?: string | null }): string | null {
   if (e.data_brt) {
     const m = e.data_brt.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const data = m ? `${m[3]}/${m[2]}/${m[1]}` : e.data_brt;
+    // Escala nos DOIS horários do culto (uma escala só): mostra os dois (03/12/2026).
+    const horas = Array.isArray(e.horas_brt) ? e.horas_brt.filter(Boolean) : [];
+    if (horas.length > 1) return `${data} ${horas.slice(0, -1).join(", ")} e ${horas[horas.length - 1]}`;
     return e.hora_brt ? `${data} ${e.hora_brt}` : data;
   }
   return e.scheduled_at ? fmtDataHoraBRT(e.scheduled_at) : null;

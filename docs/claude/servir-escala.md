@@ -684,3 +684,12 @@ Pedido do Marcos. Par do ERP #4165 (`docs/claude/voluntariado.md`, "manhã de do
 - **Horário marcado**: quem marcou só 9:30 ou só 11:30 em "Meus times" chega com `horario_marcado_tipo`; `horarioMarcado` (`lib/escalaHorario.ts`) cruza com o `tipo_id` das celebrações. Na visão do outro horário aparece "marcou só 11:30"; na manhã toda, "só 11:30".
 - **Semanas que sumiam na tela logo depois do toque** (`MinhaDisponibilidade.tsx`): a prop do `GET /me` que saiu antes do toque não é mais adotada por 15 s depois de salvar (`propPodeSerVelha`).
 - Teste: `test/servirManhaDataBloqueada.test.ts`.
+
+## Horário obrigatório ao escalar em culto de dois horários (03/12/2026)
+
+Pedido do Marcos. Par do ERP #4177 (`docs/claude/voluntariado.md`).
+
+- **Ninguém entra sem horário**: em `escala-supervisor.tsx`, `adicionar` não envia quando `faltaEscolherHorario` (`lib/escalaHorario.ts`); abre na LINHA da pessoa "Selecione o horário dessa pessoa" com 9:30, 11:30 e os dois. É painel na linha, não outro `<Modal>` (a folha já é um). Vale também para "Escalar mesmo assim". O chip de horário do topo da folha continua valendo como pré-escolha para todos os toques. O servidor recusa o mesmo caso (`horario_obrigatorio`).
+- **Os dois = uma escala e um pedido** (`culto_id: null`), como já era.
+- **Cartão do voluntário** (`voluntariado.tsx`): `quandoDaEscala` mostra "09:30 e 11:30" quando o servidor manda `horas_brt`.
+- Teste: `test/servirHorarioObrigatorio.test.ts` e `test/escalaHorario.test.ts`.

@@ -58,7 +58,7 @@ import {
 } from "@/lib/escalaTimes";
 import {
   temHorarios, apareceNoHorario, contarPorHorario, rotuloDoHorario, horaCurta, cultoIdDoPedido,
-  HORARIO_TODOS, horarioMarcado, type Celebracao,
+  HORARIO_TODOS, horarioMarcado, faltaEscolherHorario, type Celebracao,
 } from "@/lib/escalaHorario";
 import { aposEscalarDeNovo, podeEscalarDeNovo } from "@/lib/escalaReescalar";
 import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato, rotuloDoCandidato } from "@/lib/erroEscalar";
@@ -144,6 +144,9 @@ export default function EscalaSupervisorScreen() {
   // Recusa do servidor que dá para insistir (ausência registrada ou outro culto
   // no mesmo horário): o aviso abre na própria linha, com "Escalar mesmo assim".
   const [travaServidor, setTravaServidor] = useState<{ id: string; texto: string } | null>(null);
+  // Culto de dois horários sem horário escolhido: a pergunta abre NA LINHA da
+  // pessoa (a folha já é um Modal; outro Modal nasce atrás no iOS).
+  const [pedeHorario, setPedeHorario] = useState<{ id: string; forcar: boolean } | null>(null);
   const [ocultos, setOcultos] = useState(0);
   // LEITOR (24/09): todas as concessões desta pessoa são só de leitura. A tela
   // esconde o que escreve (adicionar, remover, arrastar, check-in); a trava de
@@ -508,7 +511,7 @@ export default function EscalaSupervisorScreen() {
     // "compacta" e escondia o "…ou outra função" enquanto a pessoa digitava nele.
     setBuscaFocada(false);
     // Quem abre o "Adicionar" olhando um horário já escala naquele horário.
-    setAddHorario(horarioSel ?? ""); setTravaServidor(null);
+    setAddHorario(horarioSel ?? ""); setTravaServidor(null); setPedeHorario(null);
     setAddOpen(true);
     void carregarPoolDoTime(alvo?.team_id);
   }
@@ -518,19 +521,23 @@ export default function EscalaSupervisorScreen() {
     setBuscaFocada(false);
   }
 
-  async function adicionar(vol: PoolVoluntario, forcar = false) {
+  async function adicionar(vol: PoolVoluntario, forcar = false, horarioDaPessoa?: string) {
     if (!servicoSel) return;
     const time = timeDoAdd;
     const funcao = outraFuncao.trim() || addPosicao;
     // Fase 2 do Servir (01/12/2026): escala nasce com função.
     if (!funcao) { Alert.alert(t("Escolha a função"), t("Escolha a função da pessoa neste culto antes de escalar.")); return; }
+    // Ninguém entra sem horário (03/12/2026): sem escolha, pergunta na linha.
+    const horarioEscolhido = horarioDaPessoa ?? addHorario;
+    if (faltaEscolherHorario(horarioEscolhido, celebracoes)) { setPedeHorario({ id: vol.id, forcar }); return; }
+    setPedeHorario(null);
     setSalvandoId(vol.id);
     try {
       const novo = await adicionarNaEscala({
         service_id: servicoSel.id, volunteer_id: vol.id,
         team_name: time && time.nome !== SEM_EQUIPE ? time.nome : undefined,
         position_name: funcao || undefined,
-        culto_id: cultoIdDoPedido(addHorario, celebracoes),
+        culto_id: cultoIdDoPedido(horarioEscolhido, celebracoes),
         ...(forcar ? { forcar: true } : {}),
       });
       setTravaServidor(null);
@@ -642,6 +649,23 @@ export default function EscalaSupervisorScreen() {
             : comAviso ? <Ionicons name={travado ? "lock-closed" : "alert-circle"} size={22} color={colors.warning} />
             : <Ionicons name="add-circle" size={24} color={colors.primary} />}
         </Pressable>
+        {pedeHorario?.id === v.id && (
+          <View style={[styles.avisoFora, { borderColor: colors.primary + "88", backgroundColor: colors.primary + "14" }]}>
+            <Text style={[styles.pequeno, { color: colors.text, fontWeight: "700" }]}>{t("Selecione o horário dessa pessoa")}</Text>
+            <View style={styles.horarioLinha}>
+              {[...celebracoes.map(c => ({ chave: c.culto_id, rotulo: horaCurta(c.hora) })), { chave: HORARIO_TODOS, rotulo: t("os dois") }].map(op => (
+                <Pressable key={op.chave} disabled={!!salvandoId} accessibilityRole="button"
+                  onPress={() => { void adicionar(v, pedeHorario.forcar, op.chave); }}
+                  style={[styles.teamPick, { borderColor: colors.primary }]}>
+                  <Text style={[styles.pequeno, { color: colors.primary, fontWeight: "700" }]}>{op.rotulo}</Text>
+                </Pressable>
+              ))}
+              <Pressable onPress={() => setPedeHorario(null)} accessibilityRole="button" style={[styles.teamPick, { borderColor: colors.border }]}>
+                <Text style={[styles.pequeno, { color: colors.text }]}>{t("Cancelar")}</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
         {confirmando && (
           <View style={[styles.avisoFora, { borderColor: colors.warning + "88", backgroundColor: colors.warning + "14" }]}>
             <Text style={[styles.pequeno, { color: colors.text }]}>
