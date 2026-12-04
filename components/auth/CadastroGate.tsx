@@ -1,5 +1,7 @@
 import { lerConviteSupervisor } from '@/lib/supervisorConvitePendente';
 import { destinoSupervisor } from '@/lib/supervisorConvite';
+import { destinoPlanoCompartilhado } from '@/lib/devocionalPlanoLink';
+import { lerPlanoCompartilhado } from '@/lib/devocionalPlanoPendente';
 // ============================================================================
 // Portão de CADASTRO · manda pra /completar-cadastro quem entrou sem cadastro
 // de gente (Marcos · 04/08/2026).
@@ -43,7 +45,7 @@ export function CadastroGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const abrirCadastro = async () => {
-    const retorno = destinoSupervisor(await lerConviteSupervisor());
+    const retorno = destinoPlanoCompartilhado(await lerPlanoCompartilhado()) || destinoSupervisor(await lerConviteSupervisor());
     router.replace(retorno ? { pathname: "/completar-cadastro", params: { retorno } } : "/completar-cadastro");
   };
   const [liberadoTutorialPara, setLiberadoTutorialPara] = useState<string | null>(null);

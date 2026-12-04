@@ -1,3 +1,4 @@
+import { CompartilharPlano } from "@/components/devocional/CompartilharPlano";
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -46,7 +47,7 @@ export default function Planos() {
     <View style={s.header}><Pressable onPress={() => subirUmNivel()} hitSlop={12} style={s.back}><Ionicons name="chevron-back" size={24} color={c.text} /></Pressable><Text style={s.headerTitle}>{t("Devocional")}</Text><View style={s.back} /></View>
     <ScrollView contentContainerStyle={s.content}><Text style={s.eyebrow}>{t("ESCOLHA SUA JORNADA")}</Text><Text style={s.title}>{t("Um caminho para cada ritmo")}</Text><Text style={s.subtitle}>{t("Abra uma opção e siga uma leitura por dia.")}</Text>
       <Card icon="play" numero="01" titulo="Pense Pedrão" texto={pense?.titulo ?? t("Uma mensagem breve para o seu dia")} onPress={abrirPense} s={s} c={c} />
-      <Card icon="flame-outline" numero="02" titulo="Quarta com Deus" texto={t("Sete leituras, de quinta a quarta")} onPress={() => abrirPlano(quarta)} s={s} c={c} />
+      <View><Card icon="flame-outline" numero="02" titulo="Quarta com Deus" texto={t("Sete leituras, de quinta a quarta")} onPress={() => abrirPlano(quarta)} s={s} c={c} />{quarta && <CompartilharPlano planoId={quarta.id} />}</View>
       <Text style={s.secao}>{t("LEITURA EM GRUPO")}</Text>
       <Text style={s.vazioTxt}>{t("Escolha um ou mais livros, convide quem quiser e leiam juntos, no seu ritmo.")}</Text>
       <View style={s.grupoAcoes}>

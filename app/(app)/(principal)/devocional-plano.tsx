@@ -1,3 +1,6 @@
+import { CompartilharPlano } from "@/components/devocional/CompartilharPlano";
+import { useCadastroReady } from '@/components/auth/CadastroGate';
+import { limparPlanoCompartilhado } from '@/lib/devocionalPlanoPendente';
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -44,6 +47,7 @@ function ddmm(iso: string): string {
 export default function PlanoScreen() {
   const c = useColors(), s = useMemo(() => css(c), [c]), t = useT();
   const { membro } = useMembro();
+  const cadastroReady = useCadastroReady();
   const dlg = useDialogo();
   const { planoId } = useLocalSearchParams<{ planoId?: string }>();
   const [plano, setPlano] = useState<PlanoDevocional | null>(null);
@@ -71,6 +75,11 @@ export default function PlanoScreen() {
   // Recarrega ao focar: o check-in acontece na tela do dia e esta precisa
   // refletir o dia seguinte liberado quando a pessoa volta.
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useEffect(() => {
+    // Só consome depois de chegar à tela, passar pela biometria/cadastro e
+    // carregar o plano. Completar o cadastro não pode perder este retorno.
+    if (cadastroReady && plano?.id === planoId) void limparPlanoCompartilhado(planoId).catch(() => {});
+  }, [cadastroReady, plano?.id, planoId]);
 
   const ritmo = useMemo(() => ritmoDoPlano(itens), [itens]);
   const hoje = hojeISO();
@@ -164,6 +173,7 @@ export default function PlanoScreen() {
         <View style={s.hero}>
           <Text style={s.eyebrow}>{eyebrow}</Text>
           <Text style={s.title}>{plano.titulo}</Text>
+      <CompartilharPlano planoId={plano.id} />
           {!!plano.descricao && <Text style={s.desc}>{plano.descricao}</Text>}
           {podeLer && totalAba > 0 && <View style={s.progressoWrap}>
             <View style={s.barra}><View style={[s.barraFill, { width: `${Math.round((lidosAba / totalAba) * 100)}%` }]} /></View>
