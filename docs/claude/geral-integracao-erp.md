@@ -6,6 +6,8 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Convite de Natal: tela e ponte com a página (2026-12-04) · TEMPORÁRIA até 25/12/2026
+
 - Culto ao vivo DENTRO do app (2026-11-29)
 
 - Generosidade com chave Pix (2026-11-25)
@@ -780,3 +782,16 @@ culto-detalhe).
 - **Dependência:** a detecção fina (vídeo do culto) depende do monitor de
   live do ERP voltar a linkar `youtube_video_id` (falhou em 29/11 — fix em
   PR separada no SISTEMA_INTEGRADO_CBRIO). O fallback do canal cobre o buraco.
+
+## Convite de Natal: tela e ponte com a página (2026-12-04)
+
+TEMPORÁRIA: apagar depois de 25/12/2026 (Fase 5 do convite). Fase 2 de 5.
+
+- Rota `/convite-natal` (`app/(app)/(principal)/convite-natal.tsx`) abre `https://www.cbrio.org/convite-natal` (página do ERP, PR #4186, `public/convite-natal.html`) num WebView, sem a barra de baixo, com cabeçalho próprio, carregando e erro sem internet. A Fase 3 põe o card no carrossel apontando para essa rota.
+- **Contrato da ponte (vale nos dois repos; mudou num, muda no outro):** a página chama `window.ReactNativeWebView.postMessage(JSON.stringify({ tipo: 'convite-natal', acao: 'baixar' | 'enviar', png, texto, formato: 'feed' | 'story' }))`. O campo `png` leva **JPEG 0,92** (`data:image/jpeg;base64,…`, cerca de 0,9 MB). O app lê tipo e extensão pelo prefixo e pelos primeiros bytes (`lib/conviteNatal.ts`, testado em `test/conviteNatal.test.ts`). Mensagem fora do contrato é ignorada.
+- **baixar:** pede só a permissão de adicionar fotos e salva na galeria (`expo-media-library`). Negou: explica e oferece a lista de compartilhar. **enviar:** copia o texto (`expo-clipboard`), avisa "Texto copiado. Cole na conversa." e abre a lista de compartilhar (`expo-sharing`). Não abre o WhatsApp direto (pediria build de loja).
+- Módulos nativos lidos com `requireOptionalNativeModule` (`lib/conviteNatalAcoes.ts`): o OTA chega também a binário mais antigo que o da loja. iPhone sem a galeria usa a folha do react-native sem "Salvar imagem" (o binário antigo não tem a chave de permissão e o iOS fecharia o app).
+- Temporário: em `cache/convite-natal/`. Baixar apaga na hora; enviar apaga na hora no iPhone. No Android, a lista devolve o controle antes de o app escolhido ler o arquivo, então ele sai na faxina da próxima ação ou abertura (arquivos com mais de 10 min).
+- Voltar do WhatsApp depois de 3 min **não** reseta para a Home nesta rota (`app/(app)/_layout.tsx`).
+- Números (Fase 4): acessaram = telemetria de tela `/convite-natal` (automática); convites feitos = eventos `convite_natal` com `action` `baixar`/`enviar`, `label` = formato, `source` = `galeria`/`folha`.
+- Data de corte: `CONVITE_NATAL_ULTIMO_DIA = "2026-12-25"` em `lib/conviteNatal.ts`. Do dia 26 em diante a rota manda para a Home. Para desligar antes, troque a data por uma já passada e publique OTA.
