@@ -49,6 +49,8 @@ export const ROTAS_DE_LEITURA = ["/biblia"] as const;
 export function chromeDaTela(rota: string) {
   const caminho = rota === "index" ? "/" : rota.startsWith("/") ? rota : `/${rota}`;
   const semBarra = caminho.startsWith("/completar-cadastro") || caminho === "/inscricao-formulario" || caminho === "/fale-conosco-chat"
+    // Convite de Natal (04/12/2026): página cheia, com cabeçalho próprio. TEMPORÁRIA: apagar depois de 25/12/2026.
+    || caminho === "/convite-natal"
     || (ROTAS_DE_LEITURA as readonly string[]).includes(caminho);
   return {
     caminho,

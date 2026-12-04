@@ -2889,4 +2889,15 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Créditos do sistema": { en: "System credits", es: "Créditos del sistema" },
   "Marcos e Matheus, que fizeram o app": { en: "Marcos and Matheus, who built the app", es: "Marcos y Matheus, que hicieron la app" },
   "Você já tem cadastro na igreja. Para entrar, confirme com o código que enviamos para o contato desse cadastro.": { en: "You already have a record at the church. To get in, confirm with the code we sent to the contact on that record.", es: "Ya tienes un registro en la iglesia. Para entrar, confirma con el código que enviamos al contacto de ese registro." },
+  // Convite de Natal (04/12/2026). TEMPORÁRIA: apagar depois de 25/12/2026.
+  "Convite de Natal": { en: "Christmas invitation", es: "Invitación de Navidad" },
+  "Imagem salva": { en: "Image saved", es: "Imagen guardada" },
+  "O convite está na galeria do seu celular.": { en: "The invitation is in your phone's gallery.", es: "La invitación está en la galería de tu celular." },
+  "Não foi possível abrir": { en: "Couldn't open", es: "No se pudo abrir" },
+  "Sem acesso à galeria": { en: "No access to the gallery", es: "Sin acceso a la galería" },
+  "Para salvar o convite, o CBRio precisa da sua permissão para adicionar fotos à galeria. Você também pode compartilhar a imagem e escolher onde guardar.": { en: "To save the invitation, CBRio needs your permission to add photos to the gallery. You can also share the image and choose where to keep it.", es: "Para guardar la invitación, CBRio necesita tu permiso para agregar fotos a la galería. También puedes compartir la imagen y elegir dónde guardarla." },
+  "Para salvar o convite, libere nos Ajustes do celular a permissão do CBRio para adicionar fotos. Você também pode compartilhar a imagem e escolher onde guardar.": { en: "To save the invitation, allow CBRio to add photos in your phone's Settings. You can also share the image and choose where to keep it.", es: "Para guardar la invitación, permite que CBRio agregue fotos en los Ajustes del celular. También puedes compartir la imagen y elegir dónde guardarla." },
+  "Texto copiado. Cole na conversa.": { en: "Text copied. Paste it in the chat.", es: "Texto copiado. Pégalo en la conversación." },
+  "Escolha o WhatsApp e a conversa. Depois de mandar a imagem, toque no campo de mensagem e cole o texto.": { en: "Choose WhatsApp and the chat. After sending the image, tap the message field and paste the text.", es: "Elige WhatsApp y la conversación. Después de enviar la imagen, toca el campo de mensaje y pega el texto." },
+  "Continuar": { en: "Continue", es: "Continuar" },
 };
