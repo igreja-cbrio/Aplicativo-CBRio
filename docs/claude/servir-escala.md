@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Liturgia sem o card "Músicas do Louvor" (2026-12-04) — no FIM do arquivo
 - Liturgia · pré-culto, blocos, baixar arquivos das músicas, voltar para a escala (2026-12-03) — no FIM do arquivo
 - Servir · Fase 5 · vincular a um time por área, com busca (2026-12-03) — no FIM do arquivo
 - Servir · Fase 5 · "Escalar de novo" quem recusou (2026-12-03) — no FIM do arquivo
@@ -693,3 +694,7 @@ Pedido do Marcos. Par do ERP #4177 (`docs/claude/voluntariado.md`).
 - **Os dois = uma escala e um pedido** (`culto_id: null`), como já era.
 - **Cartão do voluntário** (`voluntariado.tsx`): `quandoDaEscala` mostra "09:30 e 11:30" quando o servidor manda `horas_brt`.
 - Teste: `test/servirHorarioObrigatorio.test.ts` e `test/escalaHorario.test.ts`.
+
+## Liturgia sem o card "Músicas do Louvor" (2026-12-04)
+
+Pedido do Marcos: o card "Músicas do Louvor" no fim da liturgia (e o "Nenhuma música adicionada para este culto." quando vazio) saiu, porque as músicas já aparecem dentro dos blocos, com tom, link e arquivos para baixar. O card "Músicas do culto de hoje" do Servir (`MusicasCulto.tsx`) continua: é onde se adiciona música e leva até a liturgia. O servidor segue mandando `musicas`; a tela só não desenha mais.

@@ -35,7 +35,7 @@ import { subirUmNivel } from "@/lib/hierarquia";
 import {
   dividirBlocos, dividirSecoes, duracaoCurta, ehPdf, horaBRT, itensParaSalvar, moverItem, previstoAoEscolher, previstoDoGrupo,
   rascunhoDe, rotaLinkArquivo, rotaLiturgia, rotaLiturgiaLer, rotuloMusica, tamanhoArquivo,
-  type ArquivoMusica, type ItemLiturgia, type Liturgia, type MusicaCatalogo, type MusicaLiturgia, type RascunhoItem,
+  type ArquivoMusica, type ItemLiturgia, type Liturgia, type MusicaCatalogo, type RascunhoItem,
 } from "@/lib/liturgia";
 import { salvarPdfPrivado } from "@/lib/pdfPrivado";
 import { linkMusicaSeguro } from "@/lib/louvorMusicas";
@@ -210,28 +210,6 @@ export default function LiturgiaScreen() {
             </Pressable>
           );
         })}
-      </View>
-    );
-  }
-
-  function renderMusica(m: MusicaLiturgia, ultimo: boolean) {
-    const temLink = !!linkMusicaSeguro(m.link);
-    return (
-      <View key={`musica-${m.ordem}`} style={[styles.item, !ultimo && styles.itemDivisor]}>
-        <Text style={styles.itemHora}>{m.ordem}.</Text>
-        <View style={styles.itemCorpo}>
-          <Text style={styles.itemTitulo}>{m.titulo}</Text>
-          {!!(m.artista || m.tom) && (
-            <Text style={styles.itemDur}>
-              {[m.artista, m.tom ? t("Tom: {tom}").replace("{tom}", m.tom) : null].filter(Boolean).join(" · ")}
-            </Text>
-          )}
-          {temLink && (
-            <Pressable onPress={() => abrirLink(m.link)} accessibilityRole="link" hitSlop={8} style={styles.tentar}>
-              <Text style={styles.tentarTxt}>{t("Abrir link da música")}</Text>
-            </Pressable>
-          )}
-        </View>
       </View>
     );
   }
@@ -460,21 +438,6 @@ export default function LiturgiaScreen() {
                   );
                 })}
               </>
-            )}
-
-            {/* Músicas do Louvor (25/11/2026): moram na liturgia; o card
-                "Músicas do culto de hoje" continua sendo onde se adiciona. */}
-            {(dados.musicas_erro || dados.musicas !== undefined) && (
-              <View style={styles.card}>
-                <Text style={styles.secao}>{t("Músicas do Louvor")}</Text>
-                {dados.musicas_erro || !dados.musicas ? (
-                  <Text style={styles.cardTxt}>{t("Não foi possível carregar as músicas.")}</Text>
-                ) : dados.musicas.length === 0 ? (
-                  <Text style={styles.cardTxt}>{t("Nenhuma música adicionada para este culto.")}</Text>
-                ) : (
-                  dados.musicas.map((m, i) => renderMusica(m, i === dados.musicas!.length - 1))
-                )}
-              </View>
             )}
 
             {dados.fonte !== "vazio" && (

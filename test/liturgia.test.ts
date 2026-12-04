@@ -55,11 +55,11 @@ describe('liturgia do culto · telas', () => {
     expect(s).toContain('service_id: e.service_id ?? null');
     expect(s).toMatch(/pathname: "\/liturgia", params: \{ id: e\.service_id/);
   });
-  it('a liturgia mostra as músicas do Louvor, com link checado e erro dito', () => {
+  it('sem o card "Músicas do Louvor": as músicas aparecem dentro dos blocos (04/12/2026)', () => {
     const s = semComentarios(readFileSync('app/(app)/(principal)/liturgia.tsx', 'utf8'));
-    expect(s).toContain('dados.musicas_erro');
-    expect(s).toContain('linkMusicaSeguro(m.link)');
-    expect(s).toContain('Não foi possível carregar as músicas.');
+    expect(s).not.toContain('Músicas do Louvor');
+    expect(s).not.toContain('Nenhuma música adicionada para este culto.');
+    expect(s).toContain('renderArquivos(musica?.arquivos)');
   });
   it('o card "Músicas do culto de hoje" leva até a liturgia do culto', () => {
     const s = semComentarios(readFileSync('components/voluntariado/MusicasCulto.tsx', 'utf8'));
