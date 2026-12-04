@@ -41,6 +41,7 @@ export default defineConfig({
     },
   },
   test: {
+    maxWorkers: 4,
     include: ["test/**/*.test.ts"],
     environment: "node",
     // Determinístico: sem rede, sem banco, sem relógio real onde importa

@@ -675,3 +675,12 @@ Pedido do Marcos: a liturgia do app tem que mostrar o que a Produção mostra no
 - **Baixar arquivos das músicas.** Cada música do culto traz `arquivos` (cifra, letra, áudio; vêm do catálogo no SharePoint). Tocar abre o diálogo da casa "Deseja baixar?"; confirmado, a tela pede o link temporário (`rotaLinkArquivo`) e só aceita `https`. PDF usa `salvarPdfPrivado` (Android escolhe a pasta, iPhone abre a folha do sistema); se gravar falhar, ou se não for PDF, abre o link no navegador do aparelho. Link e YouTube abrem direto, sem perguntar. Nenhum módulo nativo novo.
 - **Voltar.** O relógio de Montar escala manda `origem: "escala"` e `rotaPai` devolve `/escala-supervisor` (o `dismissTo` volta para a tela viva, com o culto escolhido). Pelo card de Minhas escalas continua voltando para o Servir.
 - Testes em `test/liturgia.test.ts`. Depende do ERP no ar antes do OTA (sem ele a tela segue como antes: sem pré-culto e sem arquivos).
+## Data bloqueada ao lado do nome, motivo curto e horário marcado (03/12/2026)
+
+Pedido do Marcos. Par do ERP #4165 (`docs/claude/voluntariado.md`, "manhã de domingo é um culto só").
+
+- **Lista de escalar** (`escala-supervisor.tsx`): quem bloqueou a data continua na lista, no fim (a ordem vem do servidor), com `data bloqueada · motivo` em vermelho. O texto sai de `rotuloDoCandidato` (`lib/erroEscalar.ts`), que lê `indisponivel_rotulo` + `indisponivel_motivo_pessoa`; servidor antigo cai na frase de antes.
+- **Motivo da data bloqueada** (`Disponibilidade.tsx`): no máximo 3 palavras e 30 letras, cortado enquanto a pessoa digita (`aoDigitarMotivo`, espelho do `motivoCurto` do ERP, que corta de novo ao gravar).
+- **Horário marcado**: quem marcou só 9:30 ou só 11:30 em "Meus times" chega com `horario_marcado_tipo`; `horarioMarcado` (`lib/escalaHorario.ts`) cruza com o `tipo_id` das celebrações. Na visão do outro horário aparece "marcou só 11:30"; na manhã toda, "só 11:30".
+- **Semanas que sumiam na tela logo depois do toque** (`MinhaDisponibilidade.tsx`): a prop do `GET /me` que saiu antes do toque não é mais adotada por 15 s depois de salvar (`propPodeSerVelha`).
+- Teste: `test/servirManhaDataBloqueada.test.ts`.

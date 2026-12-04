@@ -21,6 +21,7 @@ import {
 } from "@/lib/disponibilidade";
 import { janelaIndisponibilidadeBR, type ErroJanela } from "@/lib/validators";
 import { hojeBRT } from "@/lib/dataBRT";
+import { aoDigitarMotivo, MOTIVO_MAX_LETRAS } from "@/lib/disponibilidadeSemanas";
 import { useT } from "@/lib/i18n";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
@@ -290,9 +291,10 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
               </View>
 
               <Input
-                label={t("Motivo (opcional)")}
+                label={t("Motivo (opcional, até 3 palavras)")}
                 value={motivo}
-                onChangeText={setMotivo}
+                onChangeText={(v: string) => setMotivo(aoDigitarMotivo(v))}
+                maxLength={MOTIVO_MAX_LETRAS}
                 placeholder={t("Viagem, prova, etc.")}
                 returnKeyType="done"
               />

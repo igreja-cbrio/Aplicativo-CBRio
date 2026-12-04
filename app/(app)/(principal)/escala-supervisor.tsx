@@ -58,10 +58,10 @@ import {
 } from "@/lib/escalaTimes";
 import {
   temHorarios, apareceNoHorario, contarPorHorario, rotuloDoHorario, horaCurta, cultoIdDoPedido,
-  HORARIO_TODOS, type Celebracao,
+  HORARIO_TODOS, horarioMarcado, type Celebracao,
 } from "@/lib/escalaHorario";
 import { aposEscalarDeNovo, podeEscalarDeNovo } from "@/lib/escalaReescalar";
-import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato } from "@/lib/erroEscalar";
+import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato, rotuloDoCandidato } from "@/lib/erroEscalar";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { useT } from "@/lib/i18n";
 import { fundoDaFolha } from "@/lib/folha";
@@ -423,7 +423,11 @@ export default function EscalaSupervisorScreen() {
   // culto e já ordena (quem marcou e cabe · quem não marcou · quem está fora).
   // Fora continua escalável à mão — a tela só avisa.
   const rotuloPreferencia = (v: PoolVoluntario): { txt: string; fora: boolean } | null => {
+    // Marcou UM horário só em "Meus times" (03/12/2026): respeita o horário dela.
+    const marcado = horarioMarcado(v.horario_marcado_tipo, celebracoes, addHorario || horarioSel);
+    if (marcado?.fora) return { txt: `${t("marcou só")} ${marcado.hora}`, fora: true };
     if (v.fora_da_disponibilidade) return { txt: v.fora_motivo ? t(v.fora_motivo) : t("fora da disponibilidade"), fora: true };
+    if (marcado) return { txt: `${t("só")} ${marcado.hora}`, fora: false };
     if (v.prefere_este_culto) return { txt: t("disponível neste culto"), fora: false };
     return null;
   };
@@ -629,8 +633,8 @@ export default function EscalaSupervisorScreen() {
             <Text style={styles.pessoaNome} numberOfLines={1}>{v.full_name}</Text>
             {fora ? (
               <Text style={[styles.pequeno, { color: colors.warning }]} numberOfLines={2}>{`${t("Não é do time")} ${nomeDoTimeAdd} · ${ondeServe}`}</Text>
-            ) : avisoDoCandidato(v) ? (
-              <Text style={[styles.pequeno, { color: colors.warning }]} numberOfLines={2}>{avisoDoCandidato(v)}</Text>
+            ) : rotuloDoCandidato(v, t) ? (
+              <Text style={[styles.pequeno, { color: colors.danger }]} numberOfLines={2}>{rotuloDoCandidato(v, t)}</Text>
             ) : pref && <Text style={[styles.pequeno, { color: pref.fora ? colors.warning : colors.success }]} numberOfLines={1}>{pref.txt}</Text>}
           </View>
           {salvandoId === v.id ? <ActivityIndicator color={colors.primary} />
