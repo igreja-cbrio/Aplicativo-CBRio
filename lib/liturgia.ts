@@ -3,10 +3,24 @@
 // `/app/voluntariado/liturgia/:serviceId`, régua `utils/liturgiaCulto.js` no
 // sistema). Aqui só tipos e formatação, para a tela não fazer conta de fuso.
 
+// Blocos fixos do culto (01/12/2026), na ordem em que acontecem. É a mesma
+// divisão do cronograma da Produção no sistema.
+export type BlocoLiturgia = "musicas" | "avisos" | "pregacao" | "final";
+export const BLOCOS_LITURGIA: { v: BlocoLiturgia; rotulo: string }[] = [
+  { v: "musicas", rotulo: "Músicas" },
+  { v: "avisos", rotulo: "Avisos" },
+  { v: "pregacao", rotulo: "Pregação" },
+  { v: "final", rotulo: "Final" },
+];
+const ehBloco = (v: unknown): v is BlocoLiturgia => BLOCOS_LITURGIA.some((b) => b.v === v);
+
 export type ItemLiturgia = {
   ordem: number;
   titulo: string;
-  secao: "culto" | "pos_culto";
+  // "pre_culto" (03/12/2026): preparativos antes da hora do culto. Só vem
+  // quando a tela pede (`rotaLiturgiaLer`); fica fora do tempo do culto.
+  secao: "pre_culto" | "culto" | "pos_culto";
+  bloco?: BlocoLiturgia | null; // null no pré e no pós-culto
   previsto_seg: number | null;
   inicio: string | null; // ISO
   observacao: string | null;
@@ -44,6 +58,12 @@ export function rotaLiturgia(serviceId: string): string {
   return `/app/voluntariado/liturgia/${encodeURIComponent(serviceId)}`;
 }
 
+// Leitura com o pré-culto. O PUT continua em `rotaLiturgia`: o pré-culto só
+// se edita na Produção do sistema.
+export function rotaLiturgiaLer(serviceId: string): string {
+  return `${rotaLiturgia(serviceId)}?pre=1`;
+}
+
 // "19:05" em Brasília (UTC-3 fixo, sem horário de verão — mesma régua do servidor).
 export function horaBRT(iso: string | null | undefined): string | null {
   if (!iso) return null;
@@ -65,12 +85,34 @@ export function duracaoCurta(seg: number | null | undefined): string | null {
   return `${m} min`;
 }
 
-// Separa os momentos do culto dos de pós-culto, mantendo a ordem do servidor.
-export function dividirSecoes(itens: ItemLiturgia[]): { culto: ItemLiturgia[]; posCulto: ItemLiturgia[] } {
+// Separa pré-culto, culto e pós-culto, mantendo a ordem do servidor.
+export function dividirSecoes(itens: ItemLiturgia[]): { preCulto: ItemLiturgia[]; culto: ItemLiturgia[]; posCulto: ItemLiturgia[] } {
   return {
-    culto: itens.filter((i) => i.secao !== "pos_culto"),
+    preCulto: itens.filter((i) => i.secao === "pre_culto"),
+    culto: itens.filter((i) => i.secao !== "pos_culto" && i.secao !== "pre_culto"),
     posCulto: itens.filter((i) => i.secao === "pos_culto"),
   };
+}
+
+export type GrupoBloco<T> = { bloco: BlocoLiturgia | null; rotulo: string; itens: T[] };
+
+// Os momentos do culto nos 4 blocos fixos, na ordem dos blocos. Bloco sem
+// momento não aparece. Momento sem bloco (servidor antigo) vai para um grupo
+// "Culto" no fim, para nada sumir da tela.
+export function dividirBlocos<T extends { bloco?: BlocoLiturgia | null }>(itens: T[]): GrupoBloco<T>[] {
+  const grupos: GrupoBloco<T>[] = BLOCOS_LITURGIA
+    .map((b) => ({ bloco: b.v as BlocoLiturgia | null, rotulo: b.rotulo, itens: itens.filter((i) => i.bloco === b.v) }))
+    .filter((g) => g.itens.length > 0);
+  const semBloco = itens.filter((i) => !ehBloco(i.bloco));
+  if (semBloco.length) grupos.push({ bloco: null, rotulo: "Culto", itens: semBloco });
+  return grupos;
+}
+
+// Soma dos previstos de um grupo (o bloco não tem tempo próprio). Nenhum
+// momento com previsto = null.
+export function previstoDoGrupo(itens: { previsto_seg: number | null }[]): number | null {
+  const com = itens.filter((i) => i.previsto_seg != null && Number.isFinite(i.previsto_seg) && i.previsto_seg >= 0);
+  return com.length ? com.reduce((s, i) => s + (i.previsto_seg as number), 0) : null;
 }
 
 // ============================================================================
@@ -91,7 +133,35 @@ export type MusicaCatalogo = {
   // Letra e cifra (o "preview" do PCO): só vêm nas músicas da liturgia do culto.
   letra?: string | null;
   cifra?: string | null;
+  // Arquivos da música (cifra, letra, áudio) e links: só nas músicas do culto.
+  arquivos?: ArquivoMusica[];
 };
+
+// Arquivo (`tipo: "arquivo"`) vem SEM endereço: o link temporário é pedido na
+// hora de baixar (`rotaLinkArquivo`). Link e YouTube já trazem o endereço.
+export type ArquivoMusica = {
+  id: string;
+  nome: string;
+  tipo: "arquivo" | "link" | "youtube";
+  mime: string | null;
+  tamanho_bytes: number | null;
+  url: string | null;
+};
+
+export function rotaLinkArquivo(serviceId: string, arquivoId: string): string {
+  return `${rotaLiturgia(serviceId)}/arquivos/${encodeURIComponent(arquivoId)}/link`;
+}
+
+// 48000 → "47 KB" · 6400000 → "6,1 MB". Nulo/inválido → null.
+export function tamanhoArquivo(bytes: number | null | undefined): string | null {
+  if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return null;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+}
+
+export function ehPdf(a: Pick<ArquivoMusica, "nome" | "mime">): boolean {
+  return a.mime === "application/pdf" || /\.pdf$/i.test(String(a.nome || "").trim());
+}
 
 export const ROTA_CATALOGO_MUSICAS = "/app/voluntariado/liturgia-musicas";
 
@@ -100,6 +170,7 @@ export type RascunhoItem = {
   etapa_id: string | null;
   titulo: string;
   secao: "culto" | "pos_culto";
+  bloco: BlocoLiturgia | null;
   previsto: string; // "mm:ss" como a pessoa digita
   e_musica: boolean;
   musica: MusicaCatalogo | null;
@@ -123,24 +194,31 @@ export function mmssParaSeg(txt: string): number | null {
   return Number(m[1]) * 60 + seg;
 }
 
+// O pré-culto fica FORA do rascunho: ele só se edita na Produção do sistema, e
+// o servidor o preserva quando o app salva.
 export function rascunhoDe(itens: ItemLiturgia[]): RascunhoItem[] {
-  return itens.map((it, i) => ({
+  return itens.filter((it) => it.secao !== "pre_culto").map((it, i) => ({
     chave: it.etapa_id ?? `padrao-${i}`,
     etapa_id: it.etapa_id ?? null,
     titulo: it.titulo,
     secao: it.secao === "pos_culto" ? "pos_culto" : "culto",
+    bloco: it.secao !== "pos_culto" && ehBloco(it.bloco) ? it.bloco : null,
     previsto: segParaMMSS(it.previsto_seg),
     e_musica: it.e_musica === true,
     musica: it.musica ?? null,
   }));
 }
 
-// Move um momento uma posição para cima (-1) ou para baixo (+1), sem cruzar a
-// fronteira culto/pós-culto. Fora disso devolve a MESMA lista.
+// Move um momento uma posição para cima (-1) ou para baixo (+1) DENTRO do seu
+// bloco (ou do pós-culto): troca com o vizinho mais próximo do mesmo grupo.
+// Sem vizinho no grupo, devolve a MESMA lista.
 export function moverItem(lista: RascunhoItem[], chave: string, direcao: -1 | 1): RascunhoItem[] {
   const i = lista.findIndex((x) => x.chave === chave);
-  const j = i + direcao;
-  if (i < 0 || j < 0 || j >= lista.length || lista[i].secao !== lista[j].secao) return lista;
+  if (i < 0) return lista;
+  const mesmoGrupo = (x: RascunhoItem) => x.secao === lista[i].secao && x.bloco === lista[i].bloco;
+  let j = i + direcao;
+  while (j >= 0 && j < lista.length && !mesmoGrupo(lista[j])) j += direcao;
+  if (j < 0 || j >= lista.length) return lista;
   const copia = lista.slice();
   [copia[i], copia[j]] = [copia[j], copia[i]];
   return copia;
@@ -151,17 +229,20 @@ export type ItemParaSalvar = {
   titulo: string;
   previsto_seg: number | null;
   secao: "culto" | "pos_culto";
+  bloco: BlocoLiturgia | null;
   musica_id: string | null;
 };
 
 // Corpo do PUT. Tempo ilegível vira erro com o nome do momento (nada é enviado).
 export function itensParaSalvar(lista: RascunhoItem[]): { itens: ItemParaSalvar[] } | { erro: string } {
-  const ordenada = [...lista.filter((x) => x.secao !== "pos_culto"), ...lista.filter((x) => x.secao === "pos_culto")];
+  // Na ordem da tela: blocos na ordem fixa, depois o pós-culto.
+  const doCulto = lista.filter((x) => x.secao !== "pos_culto");
+  const ordenada = [...dividirBlocos(doCulto).flatMap((g) => g.itens), ...lista.filter((x) => x.secao === "pos_culto")];
   const itens: ItemParaSalvar[] = [];
   for (const x of ordenada) {
     const seg = mmssParaSeg(x.previsto);
     if (seg !== null && !Number.isFinite(seg)) return { erro: x.titulo };
-    itens.push({ etapa_id: x.etapa_id, titulo: x.titulo, previsto_seg: seg, secao: x.secao, musica_id: x.musica?.id ?? null });
+    itens.push({ etapa_id: x.etapa_id, titulo: x.titulo, previsto_seg: seg, secao: x.secao, bloco: x.secao === "pos_culto" ? null : x.bloco, musica_id: x.musica?.id ?? null });
   }
   return { itens };
 }

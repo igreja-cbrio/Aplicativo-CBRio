@@ -6,6 +6,16 @@
 export type Traducao = { en: string; es: string };
 
 export const TRANSLATIONS: Record<string, Traducao> = {
+  "Pregação": {"en": "Sermon", "es": "Predicación"},
+  "Final": {"en": "Closing", "es": "Cierre"},
+  "Deseja baixar?": {"en": "Do you want to download it?", "es": "¿Deseas descargarlo?"},
+  "Baixando…": {"en": "Downloading…", "es": "Descargando…"},
+  "Baixar {nome}": {"en": "Download {nome}", "es": "Descargar {nome}"},
+  "Abrir {nome}": {"en": "Open {nome}", "es": "Abrir {nome}"},
+  "Não foi possível baixar o arquivo agora.": {"en": "Could not download the file right now.", "es": "No se pudo descargar el archivo ahora."},
+  "Pré-culto": {"en": "Before the service", "es": "Antes del culto"},
+  "Antes do culto começar": {"en": "Before the service starts", "es": "Antes de que empiece el culto"},
+  "Músicas do Louvor": {"en": "Worship songs", "es": "Canciones de alabanza"},
   "Toque para parar": {"en": "Tap to stop", "es": "Toca para detener"},
   "Solte para ouvir": {"en": "Release to preview", "es": "Suelta para escuchar"},
   "Toque para gravar e toque novamente para ouvir antes de enviar.": {"en": "Tap to record and tap again to preview before sending.", "es": "Toca para grabar y vuelve a tocar para escuchar antes de enviar."},

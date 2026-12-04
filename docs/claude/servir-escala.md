@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Liturgia · pré-culto, blocos, baixar arquivos das músicas, voltar para a escala (2026-12-03) — no FIM do arquivo
 - Servir · Fase 5 · vincular a um time por área, com busca (2026-12-03) — no FIM do arquivo
 - Servir · Fase 5 · "Escalar de novo" quem recusou (2026-12-03) — no FIM do arquivo
 - Servir · Fase 5 · disponibilidade que sumia (2026-12-03) — no FIM do arquivo
@@ -664,6 +665,16 @@ Relato do Marcos: a pessoa marca a disponibilidade, sai, e na volta não está m
 - **Pessoas do Servir mostra o mesmo que a pessoa vê:** os cultos de cada time já chegam juntos do servidor (um valor por pessoa e time) e a ficha ganhou "Datas bloqueadas" (`indisponibilidades`, só leitura; ausente = servidor antigo, a seção não aparece).
 - Mutantes: "a tela volta a mostrar o que calculou" e "o toque inverte marcar e desmarcar".
 
+## Liturgia · pré-culto, blocos, baixar arquivos das músicas, voltar para a escala (2026-12-03)
+
+Pedido do Marcos: a liturgia do app tem que mostrar o que a Produção mostra no sistema.
+
+- **Pré-culto e blocos.** A tela lê `rotaLiturgiaLer` (`?pre=1`): o servidor só manda o pré-culto para quem pede, porque o app antigo juntaria essas linhas no cartão "Culto" e as mandaria de volta ao salvar. Leitura: cartão Pré-culto (horário contado para trás da hora do culto, fora do total) e um cartão por bloco (`dividirBlocos`: Músicas, Avisos, Pregação, Final, com a soma dos previstos). Momento sem `bloco` (servidor antigo) cai num grupo "Culto" para nada sumir.
+- **Edição por bloco.** `rascunhoDe` tira o pré-culto (ele só se edita na Produção; o servidor o preserva no salvar). As setas movem só dentro do bloco (`moverItem`) e o `bloco` vai no PUT.
+- **Quem edita** é decisão do servidor (`pode_editar`): desde 03/12 só líder da equipe da igreja, admin do Servir e quem tem escrita na Produção. Supervisor de culto voltou a só ver.
+- **Baixar arquivos das músicas.** Cada música do culto traz `arquivos` (cifra, letra, áudio; vêm do catálogo no SharePoint). Tocar abre o diálogo da casa "Deseja baixar?"; confirmado, a tela pede o link temporário (`rotaLinkArquivo`) e só aceita `https`. PDF usa `salvarPdfPrivado` (Android escolhe a pasta, iPhone abre a folha do sistema); se gravar falhar, ou se não for PDF, abre o link no navegador do aparelho. Link e YouTube abrem direto, sem perguntar. Nenhum módulo nativo novo.
+- **Voltar.** O relógio de Montar escala manda `origem: "escala"` e `rotaPai` devolve `/escala-supervisor` (o `dismissTo` volta para a tela viva, com o culto escolhido). Pelo card de Minhas escalas continua voltando para o Servir.
+- Testes em `test/liturgia.test.ts`. Depende do ERP no ar antes do OTA (sem ele a tela segue como antes: sem pré-culto e sem arquivos).
 ## Data bloqueada ao lado do nome, motivo curto e horário marcado (03/12/2026)
 
 Pedido do Marcos. Par do ERP #4165 (`docs/claude/voluntariado.md`, "manhã de domingo é um culto só").
