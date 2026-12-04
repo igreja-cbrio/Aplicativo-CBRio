@@ -13,6 +13,8 @@ import { useMembro } from "@/lib/useMembro";
 import { useT } from "@/lib/i18n";
 import { DESTINO_AVISOS } from "@/lib/menuRegras";
 import { useCultoAoVivo } from "@/lib/liveCulto";
+import { hojeBRT } from "@/lib/dataBRT";
+import { avisosComConviteNatal } from "@/lib/conviteNatalCarrossel";
 
 export default function InicioScreen() {
   const { membro } = useMembro(), { count } = useNotificacoesNaoLidas(), t = useT();
@@ -53,14 +55,20 @@ export default function InicioScreen() {
       : contagem.dias === 0 ? t("Falta menos de um dia para esse novo começo.")
       : `${contagem.dias} ${contagem.dias === 1 ? t("dia para esse novo começo.") : t("dias para esse novo começo.")}`,
   }] : [];
-  const notices: HomeNotice[] = [
-    ...avisoLive,
+  // Convite de Natal (Fase 3, 04/12/2026): 1º card, live em 2º. Some sozinho
+  // em 26/12 pela mesma data da tela. TEMPORÁRIA: apagar depois de 25/12/2026.
+  const avisoConvite: HomeNotice = {
+    id: "convite-natal", href: "/convite-natal",
+    title: t("Seu Natal tá um caos?"),
+    body: t("Monte seu convite e chame alguém pro dia 20"),
+  };
+  const notices: HomeNotice[] = avisosComConviteNatal(hojeBRT(), avisoConvite, avisoLive, [
     ...avisoBatismo,
     // Caixinha de sugestões (30/11/2026, pedido do Matheus): sempre visível na Home.
     { id: "sugestoes", href: "/sugestoes", title: t("Caixinha de sugestões"), body: t("Conta pra gente como melhorar") },
     { id: "devocional", title: t("Não perca seu streak diário na devocional de Quarta com Deus!"), count: streak ?? undefined, href: "/devocional" },
     ...avisos.slice(0, 5).map((a) => ({ id: a.id, title: a.titulo, body: a.corpo, href: DESTINO_AVISOS })),
-  ];
+  ]);
   return <View style={styles.screen}>
     <MarketingHero notices={notices} unreadCount={count} refreshing={refreshing} onRefresh={async () => {
       if (refreshing) return;

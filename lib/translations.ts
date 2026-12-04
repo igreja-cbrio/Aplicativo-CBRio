@@ -119,6 +119,9 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Digite seu CPF: se você já tem cadastro na igreja, a gente acha; se não tem, você preenche na hora.": { en: "Enter your CPF: if you already have a record at the church, we'll find it; if not, you fill it in right away.", es: "Escribe tu CPF: si ya tienes registro en la iglesia, lo encontramos; si no, lo completas en el momento." },
   "Pelo menos {n} caracteres": { en: "At least {n} characters", es: "Al menos {n} caracteres" },
   "Caixinha de sugestões": { en: "Suggestion box", es: "Buzón de sugerencias" },
+  // Convite de Natal (Fase 3). TEMPORÁRIA: apagar depois de 25/12/2026.
+  "Seu Natal tá um caos?": { en: "Is your Christmas a mess?", es: "¿Tu Navidad es un caos?" },
+  "Monte seu convite e chame alguém pro dia 20": { en: "Make your invite and bring someone on the 20th", es: "Arma tu invitación y trae a alguien el día 20" },
   "Conta pra gente como melhorar": { en: "Tell us how we can improve", es: "Cuéntanos cómo mejorar" },
   "Descartar sua sugestão?": { en: "Discard your suggestion?", es: "¿Descartar tu sugerencia?" },
   "Escreva sua sugestão com um pouco mais de detalhe.": { en: "Write your suggestion with a bit more detail.", es: "Escribe tu sugerencia con un poco más de detalle." },
