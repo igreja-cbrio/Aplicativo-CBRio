@@ -60,7 +60,7 @@ export default function InicioScreen() {
   const avisoConvite: HomeNotice = {
     id: "convite-natal", href: "/convite-natal",
     title: t("Seu Natal tá um caos?"),
-    body: t("Monte seu convite e chame alguém pro dia 20"),
+    body: t("Clique e monte seu convite"),
   };
   const notices: HomeNotice[] = avisosComConviteNatal(hojeBRT(), avisoConvite, avisoLive, [
     ...avisoBatismo,

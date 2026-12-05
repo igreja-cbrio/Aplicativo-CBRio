@@ -121,7 +121,7 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Caixinha de sugestões": { en: "Suggestion box", es: "Buzón de sugerencias" },
   // Convite de Natal (Fase 3). TEMPORÁRIA: apagar depois de 25/12/2026.
   "Seu Natal tá um caos?": { en: "Is your Christmas a mess?", es: "¿Tu Navidad es un caos?" },
-  "Monte seu convite e chame alguém pro dia 20": { en: "Make your invite and bring someone on the 20th", es: "Arma tu invitación y trae a alguien el día 20" },
+  "Clique e monte seu convite": { en: "Tap to make your invite", es: "Toca y arma tu invitación" },
   "Conta pra gente como melhorar": { en: "Tell us how we can improve", es: "Cuéntanos cómo mejorar" },
   "Descartar sua sugestão?": { en: "Discard your suggestion?", es: "¿Descartar tu sugerencia?" },
   "Escreva sua sugestão com um pouco mais de detalhe.": { en: "Write your suggestion with a bit more detail.", es: "Escribe tu sugerencia con un poco más de detalle." },
