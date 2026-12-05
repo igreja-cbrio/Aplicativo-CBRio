@@ -12,9 +12,10 @@
 // app/_layout.tsx). Convites feitos = eventos `convite_natal` (baixar + enviar).
 // ============================================================================
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from "react-native";
 import { Redirect, Stack } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import WebView, { type WebViewMessageEvent } from "react-native-webview";
 import * as WebBrowser from "expo-web-browser";
@@ -35,9 +36,15 @@ import {
 } from "@/lib/conviteNatalAcoes";
 
 const ORIGEM = CONVITE_NATAL_ORIGEM;
+// Cores da página do convite (cbrio.org/convite-natal): o papel de carta no alto e o
+// papel vermelho do menu embaixo. A moldura do app usa as mesmas, sem o azul do tema.
+const PAPEL = "#f3f0ea";
+const VERMELHO = "#ad131f";
+const VERMELHO_MENU = "#aa0513";
 
 export default function ConviteNatal() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const t = useT();
   const dlg = useDialogo();
   const web = useRef<WebView>(null);
@@ -122,20 +129,26 @@ export default function ConviteNatal() {
   if (!noAr) return <Redirect href="/" />;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    // Embaixo a SafeAreaView não pinta nada: a faixa da barra de gestos é vermelha, como o
+    // menu da página, em vez de uma tira cinza sobrando abaixo dele.
+    <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: PAPEL }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <StatusBar style="dark" />
+      <View style={styles.header}>
         <Pressable onPress={voltar} style={styles.action} accessibilityRole="button" accessibilityLabel={t("Voltar")}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
+          <Ionicons name="chevron-back" size={24} color={VERMELHO} />
         </Pressable>
-        <Text style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: "700", textAlign: "center" }}>{t("Convite de Natal")}</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ flex: 1, color: VERMELHO, fontSize: 18, fontWeight: "700", textAlign: "center" }}>{t("Convite de Natal")}</Text>
         <View style={styles.action} />
       </View>
       <View style={{ flex: 1 }}>
         <WebView
           ref={web}
           source={{ uri: CONVITE_NATAL_URL }}
-          style={{ flex: 1, backgroundColor: colors.background }}
+          style={{ flex: 1, backgroundColor: PAPEL }}
+          // A página é um editor com medidas em px: no Android, a letra grande do sistema
+          // estourava os botões e cortava o menu. 100 = tamanho do desenho (o iOS já não aumenta).
+          textZoom={100}
           originWhitelist={["*"]}
           allowFileAccess={false}
           allowFileAccessFromFileURLs={false}
@@ -168,13 +181,16 @@ export default function ConviteNatal() {
           <Button title={t("Voltar")} onPress={voltar} />
         </View> : null}
       </View>
+      {/* No iPhone, o menu da página já tem 8 px de respiro: a faixa da barra de gestos
+          encolhe 10 px para não sobrar vermelho vazio. No Android fica inteira (botões de navegação). */}
+      <View style={{ height: Platform.OS === "ios" ? Math.max(insets.bottom - 10, 0) : insets.bottom, backgroundColor: VERMELHO_MENU }} />
       <dlg.Dialogo />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 2 },
   action: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   loading: { position: "absolute", top: 8, alignSelf: "center", padding: 12, borderRadius: 24, backgroundColor: "#fff" },
   error: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", padding: 24, gap: 16 },
