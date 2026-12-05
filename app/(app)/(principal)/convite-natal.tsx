@@ -26,7 +26,7 @@ import { useDialogo } from "@/components/ui/Dialogo";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { hojeBRT } from "@/lib/dataBRT";
 import { trackEvento } from "@/lib/telemetria";
-import { CONVITE_NATAL_URL, conviteNatalNoAr, lerMensagemConvite, type MensagemConvite } from "@/lib/conviteNatal";
+import { CONVITE_NATAL_ORIGEM, CONVITE_NATAL_URL, conviteNatalNoAr, lerMensagemConvite, mensagemDaPaginaDoConvite, type MensagemConvite } from "@/lib/conviteNatal";
 import {
   baixarConvite,
   compartilharConvite,
@@ -34,7 +34,7 @@ import {
   limparTemporariosConvite,
 } from "@/lib/conviteNatalAcoes";
 
-const ORIGEM = "https://www.cbrio.org";
+const ORIGEM = CONVITE_NATAL_ORIGEM;
 
 export default function ConviteNatal() {
   const colors = useColors();
@@ -103,8 +103,8 @@ export default function ConviteNatal() {
 
   const aoReceber = useCallback(async (e: WebViewMessageEvent) => {
     // Só a página do convite fala com o app; qualquer outra mensagem é ignorada.
-    const url = e.nativeEvent.url || "";
-    if (url && !url.startsWith(`${ORIGEM}/`)) return;
+    // No Android o `url` chega só com a origem, sem barra (ver `mensagemDaPaginaDoConvite`).
+    if (!mensagemDaPaginaDoConvite(e.nativeEvent.url)) return;
     const msg = lerMensagemConvite(e.nativeEvent.data);
     if (!msg || ocupado.current) return;
     ocupado.current = true;

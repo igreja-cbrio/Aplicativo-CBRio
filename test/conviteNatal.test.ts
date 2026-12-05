@@ -6,6 +6,7 @@ import {
   dadosDaImagem,
   ehArquivoDoConvite,
   lerMensagemConvite,
+  mensagemDaPaginaDoConvite,
   nomeDoArquivoConvite,
 } from "../lib/conviteNatal";
 import { rotaPai } from "../lib/hierarquia";
@@ -94,5 +95,21 @@ describe("rota /convite-natal", () => {
   it("a seta volta para a Home e a tela não leva a barra de baixo", () => {
     expect(rotaPai("/convite-natal")).toBe("/");
     expect(chromeDaTela("/convite-natal")).toMatchObject({ dock: false, header: false });
+  });
+});
+
+describe("origem da mensagem · o Android manda só a origem", () => {
+  it("aceita a origem pura (Android), a URL inteira (iPhone) e o vazio", () => {
+    expect(mensagemDaPaginaDoConvite("https://www.cbrio.org")).toBe(true);
+    expect(mensagemDaPaginaDoConvite("https://www.cbrio.org/convite-natal")).toBe(true);
+    expect(mensagemDaPaginaDoConvite("https://www.cbrio.org/")).toBe(true);
+    expect(mensagemDaPaginaDoConvite("")).toBe(true);
+    expect(mensagemDaPaginaDoConvite(undefined)).toBe(true);
+  });
+  it("recusa outro site, inclusive o que só começa igual", () => {
+    expect(mensagemDaPaginaDoConvite("https://www.cbrio.org.golpe.com")).toBe(false);
+    expect(mensagemDaPaginaDoConvite("https://www.cbrio.orgx/convite-natal")).toBe(false);
+    expect(mensagemDaPaginaDoConvite("http://www.cbrio.org")).toBe(false);
+    expect(mensagemDaPaginaDoConvite("https://exemplo.com/https://www.cbrio.org")).toBe(false);
   });
 });

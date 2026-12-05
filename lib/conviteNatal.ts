@@ -20,6 +20,21 @@
 /** A página que a tela abre. */
 export const CONVITE_NATAL_URL = "https://www.cbrio.org/convite-natal";
 
+/** De onde a página fala com o app. */
+export const CONVITE_NATAL_ORIGEM = "https://www.cbrio.org";
+
+/**
+ * A mensagem veio da página do convite? `url` é o `nativeEvent.url` do WebView.
+ * ⚠️ No Android (react-native-webview 13.15, com `WEB_MESSAGE_LISTENER`) chega só
+ * a ORIGEM, sem barra nem caminho (`https://www.cbrio.org`); no iPhone chega a
+ * URL inteira. Exigir a barra descartava em silêncio todo Baixar/Compartilhar no
+ * Android (achado no teste do Marcos, 04/12/2026). Vazio passa, como antes.
+ */
+export function mensagemDaPaginaDoConvite(url: string | null | undefined, origem: string = CONVITE_NATAL_ORIGEM): boolean {
+  if (!url) return true;
+  return url === origem || url.startsWith(`${origem}/`);
+}
+
 /**
  * Último dia (BRT) em que a tela existe. De 26/12/2026 em diante ela some.
  * Para desligar antes, troque esta data por uma já passada.
