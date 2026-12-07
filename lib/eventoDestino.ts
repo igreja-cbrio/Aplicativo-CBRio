@@ -48,6 +48,11 @@ export function destinoInscricaoOutraPessoa(url?: string | null) {
   if (segura && /^\/(quero-servir|inscricao-voluntariado)\/?$/.test(new URL(segura).pathname)) {
     return { pathname: "/inscricao-servir-outra" as const, params: {} };
   }
+  // Grupos de outra pessoa: tela nativa (07/12/2026); `?grupo=<id>` pré-seleciona o grupo.
+  if (segura && /^\/inscricao-grupos\/?$/.test(new URL(segura).pathname)) {
+    const grupo = new URL(segura).searchParams.get("grupo");
+    return { pathname: "/inscricao-grupos-outra" as const, params: grupo && /^[0-9a-f-]{36}$/i.test(grupo) ? { grupo } : {} };
+  }
   return segura ? { pathname: "/inscricao-formulario" as const, params: { url: segura, para: "outra-pessoa" } } : null;
 }
 
