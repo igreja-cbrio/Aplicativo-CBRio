@@ -207,7 +207,7 @@ export default function CartoesScreen() {
                         A régua vive em `lib/cartaoQr.ts`, com teste. */}
                     <View style={styles.qrBox}>
                       {podeDesenharQr(qr) ? (
-                        <QRCode value={token!} size={150} backgroundColor="#ffffff" color="#0B1F26" />
+                        <QRCode value={token!} size={200} quietZone={16} ecl="M" backgroundColor="#ffffff" color="#000000" />
                       ) : qr === "sem_cpf" ? (
                         <Pressable onPress={() => router.navigate("/completar-cadastro")} accessibilityRole="button">
                           <Text allowFontScaling={false} style={styles.qrMissing}>
