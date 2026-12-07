@@ -1,7 +1,7 @@
 import { TutorialTarget } from "@/contexts/TutorialContext";
 import { Text } from "@/components/ui/Typography";
 import { useContext, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Animated, RefreshControl, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { ActivityIndicator, Animated, RefreshControl, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -32,40 +32,6 @@ function PontoAoVivo() {
   return <Animated.View style={{ width: 12, height: 12, borderRadius: 999, backgroundColor: "#EF4444", opacity: pulso, marginLeft: 8 }} />;
 }
 
-
-// CONVITE DE NATAL (05/12/2026, pedido do Marcos): o card do convite chama atenção na
-// Home com o vermelho do próprio convite e um presente que balança de leve.
-// TEMPORÁRIA: apagar depois de 25/12/2026 (Fase 5), junto com `ehConviteNatal`.
-const NATAL_VERMELHO = "#ad131f";
-const NATAL_CREME = "#f7f2e8";
-const ehConviteNatal = (notice: HomeNotice) => notice.href === "/convite-natal";
-
-/** Presente num selo creme; balança a cada 3,5 s. Parado se o celular pede menos movimento. */
-function PresenteNatal() {
-  const giro = useRef(new Animated.Value(0)).current;
-  const [reduzir, setReduzir] = useState(true);
-  useEffect(() => {
-    let viva = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (viva) setReduzir(v); }).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduzir);
-    return () => { viva = false; sub.remove(); };
-  }, []);
-  useEffect(() => {
-    if (reduzir) { giro.setValue(0); return; }
-    const passo = (v: number) => Animated.timing(giro, { toValue: v, duration: 110, useNativeDriver: true });
-    const loop = Animated.loop(Animated.sequence([
-      Animated.delay(3500), passo(1), passo(-1), passo(0.6), passo(-0.6), passo(0),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [giro, reduzir]);
-  const rotate = giro.interpolate({ inputRange: [-1, 1], outputRange: ["-12deg", "12deg"] });
-  return <View style={styles.natalSelo}>
-    <Animated.View style={{ transform: [{ rotate }] }}>
-      <Ionicons name="gift" size={24} color={NATAL_VERMELHO} />
-    </Animated.View>
-  </View>;
-}
 
 /** Foto original fornecida pelo marketing, sem textos incorporados. */
 export const HOME_BACKGROUND: ImageSourcePropType = require("@/assets/images/home-copacabana.jpg");
@@ -157,20 +123,19 @@ export function MarketingHero({ notices, unreadCount = 0, background = HOME_BACK
           <View onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}>
             {cardWidth > 0 ? (
               <ScrollView ref={carousel} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPage(Math.max(0, Math.min(notices.length - 1, Math.round(e.nativeEvent.contentOffset.x / cardWidth))))}>
-                {notices.map((notice) => { const natal = ehConviteNatal(notice); return (
+                {notices.map((notice) => (
                   <View key={notice.id} style={{ width: cardWidth, paddingHorizontal: 1 }}>
-                    <Pressable onPress={() => router.navigate(notice.href)} accessibilityRole="button" style={({ pressed }) => [styles.notice, notice.live && styles.noticeLive, natal && styles.noticeNatal, largeText && styles.noticeLargeText, pressed && styles.pressed]}>
-                      <View style={[styles.noticeLeading, natal && styles.noticeLeadingNatal, largeText && styles.noticeLeadingLarge]}>
-                        {natal ? <PresenteNatal /> : notice.live ? <PontoAoVivo /> : notice.count != null && notice.count > 0 ? <Text style={styles.count} accessibilityLabel={`${notice.count} ${t("dias")}`}>{notice.count}</Text> : <Ionicons name={notice.href === "/devocional" ? "book-outline" : notice.href === "/batismo" ? "water-outline" : notice.href === "/sugestoes" ? "bulb-outline" : notice.href === "/convite-natal" ? "gift-outline" : "megaphone-outline"} size={30} color="#fff" />}
+                    <Pressable onPress={() => router.navigate(notice.href)} accessibilityRole="button" style={({ pressed }) => [styles.notice, notice.live && styles.noticeLive, largeText && styles.noticeLargeText, pressed && styles.pressed]}>
+                      <View style={[styles.noticeLeading, largeText && styles.noticeLeadingLarge]}>
+                        {notice.live ? <PontoAoVivo /> : notice.count != null && notice.count > 0 ? <Text style={styles.count} accessibilityLabel={`${notice.count} ${t("dias")}`}>{notice.count}</Text> : <Ionicons name={notice.href === "/devocional" ? "book-outline" : notice.href === "/batismo" ? "water-outline" : notice.href === "/sugestoes" ? "bulb-outline" : notice.href === "/convite-natal" ? "gift-outline" : "megaphone-outline"} size={30} color="#fff" />}
                       </View>
                       <View style={[styles.noticeCopy, largeText && styles.noticeCopyLarge]}>
-                        <Text style={[styles.noticeTitle, !notice.body && styles.noticeMessage, natal && styles.noticeTitleNatal]} numberOfLines={!largeText && notice.body ? 1 : undefined}>{notice.title}</Text>
-                        {notice.body ? <Text style={[styles.noticeBody, natal && styles.noticeBodyNatal]} numberOfLines={largeText ? undefined : 1}>{notice.body}</Text> : null}
+                        <Text style={[styles.noticeTitle, !notice.body && styles.noticeMessage]} numberOfLines={!largeText && notice.body ? 1 : undefined}>{notice.title}</Text>
+                        {notice.body ? <Text style={styles.noticeBody} numberOfLines={largeText ? undefined : 1}>{notice.body}</Text> : null}
                       </View>
-                      {natal ? <Ionicons name="arrow-forward" size={20} color={NATAL_CREME} style={{ marginLeft: 8 }} /> : null}
                     </Pressable>
                   </View>
-                ); })}
+                ))}
               </ScrollView>
             ) : null}
           </View>
@@ -208,13 +173,6 @@ const styles = StyleSheet.create({
   // do Matheus — "discreto e elegante, piscando em vermelho". Sem preencher o
   // cartão de vermelho pra não brigar com a foto da Home.
   noticeLive: { borderColor: "#EF4444", borderWidth: 1.5, backgroundColor: "rgba(220,38,38,0.10)" },
-  // Convite de Natal (05/12/2026): preenchido no vermelho do convite para chamar atenção.
-  // TEMPORÁRIA: apagar depois de 25/12/2026.
-  noticeNatal: { backgroundColor: NATAL_VERMELHO, borderColor: NATAL_CREME, borderWidth: 1.5, shadowColor: "#2a0306", shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  noticeLeadingNatal: { width: "auto", marginRight: 14 },
-  natalSelo: { width: 40, height: 40, borderRadius: 20, backgroundColor: NATAL_CREME, alignItems: "center", justifyContent: "center" },
-  noticeTitleNatal: { color: NATAL_CREME, fontSize: 15 },
-  noticeBodyNatal: { color: NATAL_CREME, opacity: 0.92 },
   noticeLargeText: { paddingVertical: 12, borderRadius: 30, gap: 12 },
   noticeLeading: { width: "40%", alignItems: "flex-start" },
   noticeLeadingLarge: { width: "auto", flexShrink: 0 },
