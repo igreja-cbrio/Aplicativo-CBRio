@@ -161,6 +161,7 @@ const PAI: Record<string, string> = {
   "/inscricao-next-outra": "/inscricoes",
   "/inscricao-servir-outra": "/inscricoes",
   "/inscricao-grupos-outra": "/inscricoes",
+  "/inscricao-apresentacao-outra": "/inscricoes",
   "/inscricao-formulario": "/inscricoes",
   "/batismo": "/inscricoes",
   "/inscricao-batismo": "/batismo",

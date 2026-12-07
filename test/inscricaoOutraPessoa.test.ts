@@ -8,7 +8,7 @@ import { openBrowserAsync } from "expo-web-browser";
 
 describe("inscrever outra pessoa sem usar a identidade do titular", () => {
   beforeEach(() => vi.clearAllMocks());
-  it.each(["/inscricao-apresentacao"])("mantém %s dentro do app sem sessão ou dados pessoais", path => {
+  it.each(["/inscricao-outra-coisa"])("mantém %s dentro do app sem sessão ou dados pessoais", path => {
     const url = `https://www.cbrio.org${path}`;
     expect(destinoInscricaoOutraPessoa(url)).toEqual({ pathname: "/inscricao-formulario", params: { url, para: "outra-pessoa" } });
     const push = vi.spyOn(router, "push");
@@ -33,6 +33,9 @@ describe("inscrever outra pessoa sem usar a identidade do titular", () => {
     const id = "123e4567-e89b-12d3-a456-426614174000";
     expect(destinoInscricaoOutraPessoa(`https://www.cbrio.org/inscricao-grupos?grupo=${id}`)).toEqual({ pathname: "/inscricao-grupos-outra", params: { grupo: id } });
     expect(destinoInscricaoOutraPessoa("https://www.cbrio.org/inscricao-grupos?grupo=x")).toEqual({ pathname: "/inscricao-grupos-outra", params: {} });
+  });
+  it("Apresentação de criança de outra família abre a tela nativa, sem WebView nem filhos do titular", () => {
+    expect(destinoInscricaoOutraPessoa("https://www.cbrio.org/apresentacao-criancas")).toEqual({ pathname: "/inscricao-apresentacao-outra", params: {} });
   });
   it("abre os campos nativos de outro participante na Classe de Batismo", () => {
     expect(destinoInscricaoOutraPessoa("https://www.cbrio.org/evento/classe-batismo")).toEqual({
