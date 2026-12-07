@@ -16,14 +16,14 @@ import * as Location from "expo-location";
 import { Button } from "@/components/ui/Button";
 import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
-import { separarEncontrosNext } from "@/lib/nextInscricao";
+import { separarEncontrosNext, opcoesTrocaNext } from "@/lib/nextInscricao";
 import { hojeBRT } from "@/lib/dataBRT";
 import { dataComHora } from "@/lib/proximoEncontro";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { Skeleton } from "@/components/anim/Skeleton";
 import { useNextSync } from "@/lib/useNextSync";
 import {
-  inscreverNext, checkinNext, getNextGestao, getNextPapel,
+  inscreverNext, trocarTurmaNext, checkinNext, getNextGestao, getNextPapel,
   type NextEncontro, type NextGestao, type NextTurmaGestao,
 } from "@/lib/api";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
@@ -64,6 +64,10 @@ export default function NextScreen() {
   const [inscrevendo, setInscrevendo] = useState(false);
   const enviando = useRef(false);
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
+  // Troca de data: qual inscrição está trocando e a nova data escolhida.
+  const [trocandoId, setTrocandoId] = useState<string | null>(null);
+  const [novaDataId, setNovaDataId] = useState<string | null>(null);
+  const [trocando, setTrocando] = useState(false);
   const hoje = hojeBRT();
   const { meus, opcoes } = separarEncontrosNext(me, hoje);
   const podeInscrever = !meus.some(e => e.data >= hoje);
@@ -151,6 +155,39 @@ export default function NextScreen() {
     } finally {
       enviando.current = false;
       setInscrevendo(false);
+    }
+  }
+
+  async function confirmarTroca() {
+    const nova = me?.encontros.find(e => e.id === novaDataId);
+    if (!nova || erro || enviando.current) return;
+    enviando.current = true;
+    setTrocando(true);
+    try {
+      const ok = await dlg.confirmar({
+        titulo: t("Trocar a data do seu NEXT?"),
+        mensagem: `${dataComHora(nova.data, nova.horario)}\n${localEncontro(nova)}`,
+        acao: t("Trocar data"),
+      });
+      if (!ok) return;
+      const resp = await trocarTurmaNext(nova.id);
+      await recarregar();
+      if (!resp.ok || resp.evento?.id !== nova.id) {
+        Alert.alert(t("Confira sua inscrição"), t("Não foi possível trocar a data. Atualize a tela e confira sua inscrição."));
+        return;
+      }
+      setTrocandoId(null);
+      setNovaDataId(null);
+      Alert.alert(
+        t("Data trocada!"),
+        `${dataComHora(resp.evento.data, resp.evento.horario)}\n${localEncontro(resp.evento)}`
+      );
+    } catch (e) {
+      await recarregar();
+      Alert.alert(t("Não foi possível trocar a data"), e instanceof Error ? e.message : t("Erro."));
+    } finally {
+      enviando.current = false;
+      setTrocando(false);
     }
   }
 
@@ -366,6 +403,34 @@ export default function NextScreen() {
                     <Text style={styles.cardData}>{dataComHora(enc.data, enc.horario)}</Text>
                     <Text style={styles.previaTxt}>{localEncontro(enc)}</Text>
                     {me.igreja && <Button title={t("Ver local no mapa")} variant="ghost" onPress={abrirMapa} />}
+
+                    {enc.pode_trocar_turma && !confirmado && (
+                      trocandoId === enc.id ? (
+                        <View style={styles.previaWrap}>
+                          <Text style={styles.section}>{t("Escolha a nova data")}</Text>
+                          {opcoesTrocaNext(me, enc).map(op => (
+                            <Pressable key={op.id} accessibilityRole="radio"
+                              accessibilityState={{ checked: novaDataId === op.id, disabled: trocando || !!erro }}
+                              disabled={trocando || !!erro}
+                              onPress={() => setNovaDataId(op.id)}
+                              style={[styles.card, { borderWidth: 2, borderColor: novaDataId === op.id ? colors.primary : colors.border }]}>
+                              <View style={styles.previaLinha}>
+                                <Ionicons name={novaDataId === op.id ? "radio-button-on" : "radio-button-off"} size={22} color={colors.primary} />
+                                <Text style={styles.cardData}>{dataComHora(op.data, op.horario)}</Text>
+                              </View>
+                              <Text style={styles.previaTxt}>{localEncontro(op)}</Text>
+                            </Pressable>
+                          ))}
+                          {!opcoesTrocaNext(me, enc).length && (
+                            <Text style={styles.vazioTxt}>{t("Nenhuma outra data disponível no momento.")}</Text>
+                          )}
+                          <Button title={t("Confirmar nova data")} onPress={confirmarTroca} loading={trocando} disabled={!novaDataId || !!erro} />
+                          <Button title={t("Cancelar")} variant="ghost" onPress={() => { setTrocandoId(null); setNovaDataId(null); }} />
+                        </View>
+                      ) : (
+                        <Button title={t("Trocar de data")} variant="ghost" onPress={() => { setTrocandoId(enc.id); setNovaDataId(null); }} />
+                      )
+                    )}
 
                     {confirmado ? null : podeAgora ? (
                       <Button

@@ -14,3 +14,8 @@ export function separarEncontrosNext(me: NextMe | null, hoje: string) {
       : [],
   };
 }
+
+/** Datas para onde dá pra trocar: as oferecidas, menos a turma em que a pessoa já está. */
+export function opcoesTrocaNext(me: NextMe | null, atual: { turma_id?: string }) {
+  return separarEncontrosNext(me, "").opcoes.filter(e => e.turma_id !== atual.turma_id);
+}
