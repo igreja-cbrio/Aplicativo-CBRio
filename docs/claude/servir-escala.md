@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Pessoas do Servir · a ficha salva AO FECHAR, sem confirmação (2026-12-07) — no FIM do arquivo
 - Liturgia sem o card "Músicas do Louvor" (2026-12-04) — no FIM do arquivo
 - Liturgia · pré-culto, blocos, baixar arquivos das músicas, voltar para a escala (2026-12-03) — no FIM do arquivo
 - Servir · Fase 5 · vincular a um time por área, com busca (2026-12-03) — no FIM do arquivo
@@ -698,3 +699,14 @@ Pedido do Marcos. Par do ERP #4177 (`docs/claude/voluntariado.md`).
 ## Liturgia sem o card "Músicas do Louvor" (2026-12-04)
 
 Pedido do Marcos: o card "Músicas do Louvor" no fim da liturgia (e o "Nenhuma música adicionada para este culto." quando vazio) saiu, porque as músicas já aparecem dentro dos blocos, com tom, link e arquivos para baixar. O card "Músicas do culto de hoje" do Servir (`MusicasCulto.tsx`) continua: é onde se adiciona música e leva até a liturgia. O servidor segue mandando `musicas`; a tela só não desenha mais.
+
+## Pessoas do Servir · a ficha salva AO FECHAR, sem confirmação (2026-12-07)
+
+Pedido do Marcos: cada toque na ficha da pessoa gravava e recarregava a ficha inteira. Quem serve só no domingo 9h30 precisava de 4 toques e 4 recargas. No iPhone, "Tornar supervisor de time" e "Tornar supervisor de culto" davam erro: diálogo de confirmação por cima da ficha (dois `<Modal>`) seguido da recarga.
+
+- Cultos do time, semanas ("Quando pode servir"), supervisor do time e supervisor de culto mudam um RASCUNHO (`lib/fichaServirRascunho.ts`). Sem diálogo de confirmação.
+- Fechar a ficha (X, tocar fora, voltar do Android) grava o rascunho, um pedido por vez (`operacoesDoRascunho`: tirar antes de pôr; "todos" sozinho; semanas como toques encadeados). Enquanto grava, o X vira "Salvando…" e a ficha não aceita toque.
+- Se algum pedido falhar, a ficha fica aberta com o que está gravado de verdade e o aviso "Nem tudo foi salvo" traz as mensagens do servidor.
+- Vincular a um time e tirar do time continuam na hora (mudam a estrutura) e recarregam a ficha sem o esqueleto.
+- Rascunho some se o app for fechado com a ficha aberta (não há gravação em segundo plano).
+- Teste: `test/fichaServirRascunho.test.ts`.

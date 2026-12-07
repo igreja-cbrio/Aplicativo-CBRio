@@ -34,7 +34,8 @@ import {
   type AdminPessoa, type AdminPessoaDetalhe, type AdminVinculo,
 } from "@/lib/api";
 
-import { corpoDoToque, normalizarSemanas, rotuloDoBloqueio, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
+import { alternar, normalizarSemanas, rotuloDoBloqueio, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
+import { alternarChaveSupervisao, operacoesDoRascunho, RASCUNHO_VAZIO, type FichaAtual, type OperacaoFicha, type RascunhoFicha } from "@/lib/fichaServirRascunho";
 
 function iniciais(nome: string): string {
   return (nome || "").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? "").join("");
@@ -112,18 +113,24 @@ export default function ServirPessoasScreen() {
   const [buscaTime, setBuscaTime] = useState("");                // busca dentro de "Vincular a um time"
   const [areasAbertas, setAreasAbertas] = useState<Record<string, boolean>>({});
   const [funcaoNova, setFuncaoNova] = useState<string>("");
+  // Salvar AO FECHAR (07/12/2026): cultos, semanas e supervisão viram rascunho.
+  const [rascunho, setRascunho] = useState<RascunhoFicha>(RASCUNHO_VAZIO);
+  const [salvando, setSalvando] = useState(false);
+  const salvandoRef = useRef(false);
 
-  const carregarDet = useCallback(async (id: string) => {
-    setDet(null); setDetErro(null);
+  // `recarga`: depois de vincular/tirar, troca a ficha sem piscar o esqueleto.
+  const carregarDet = useCallback(async (id: string, recarga = false) => {
+    if (!recarga) setDet(null);
+    setDetErro(null);
     try { setDet(await getPessoaServir(id)); }
     catch (e: any) { setDetErro(e?.message || t("Erro ao carregar a pessoa")); }
   }, [t]);
 
   function abrir(p: AdminPessoa) {
     setAberta(p); setTimeNovo(""); setFuncaoNova(""); setBuscaTime(""); setAreasAbertas({});
+    setRascunho(RASCUNHO_VAZIO);
     void carregarDet(p.id);
   }
-  function fechar() { setAberta(null); setDet(null); }
 
   // Reflete na lista da busca o que mudou na ficha (times), sem nova busca.
   useEffect(() => {
@@ -147,7 +154,7 @@ export default function ServirPessoasScreen() {
   async function agir(chave: string, fn: () => void | Promise<void>, erroPadrao: string) {
     if (ocupado) return;
     setOcupado(chave);
-    try { await fn(); if (aberta) await carregarDet(aberta.id); }
+    try { await fn(); if (aberta) await carregarDet(aberta.id, true); }
     catch (e: any) { void dlg.avisar(t("Erro"), e?.message || erroPadrao); }
     finally { setOcupado(null); }
   }
@@ -159,12 +166,16 @@ export default function ServirPessoasScreen() {
 
   function alternarCulto(grupo: { linhas: AdminVinculo[]; tipos: string[] | null; permitidos: string[] | null }, tipoId: string) {
     const todos = tiposDoGrupo(grupo).map(x => x.id);
-    const atual = grupo.tipos ?? todos;                       // null = serve em todos
+    const atual = cultosNaTela(grupo) ?? todos;               // null = serve em todos
     const novo = atual.includes(tipoId) ? atual.filter(x => x !== tipoId) : [...atual, tipoId];
     // ⚠️ Desmarcar o ÚLTIMO voltaria a NULL no servidor (= todos) — o oposto do
     // que a pessoa quis. A tela não deixa: avisa e mantém.
     if (novo.length === 0) { void dlg.avisar(t("Pelo menos um culto"), t("Pra tirar a pessoa do time, use o × ao lado da função.")); return; }
-    void agir(`tipo:${grupo.linhas[0].id}:${tipoId}`, () => atualizarVinculo(grupo.linhas[0].id, { service_type_ids: novo }).then(() => {}), t("Erro ao salvar os cultos"));
+    const teamId = grupo.linhas[0].team_id;
+    setRascunho(r => ({ ...r, cultos: { ...r.cultos, [teamId]: novo } }));
+  }
+  function cultosNaTela(grupo: { linhas: AdminVinculo[]; tipos: string[] | null }): string[] | null {
+    return rascunho.cultos[grupo.linhas[0].team_id] ?? grupo.tipos;
   }
 
   async function tirar(v: AdminVinculo) {
@@ -205,54 +216,63 @@ export default function ServirPessoasScreen() {
   // Card do time aberto no seletor de cultos da liderança.
   const [liderAberto, setLiderAberto] = useState<string | null>(null);
   const rotuloCulto = (chave: string) => t(det?.opcoes_culto?.find(o => o.chave === chave)?.rotulo ?? chave);
-  async function alternarLider(tm: { id: string; name: string; lideranca?: string[] }, chave: string) {
-    if (!det) return;
-    const pessoaId = det.pessoa.id, nome = det.pessoa.full_name;
-    const atual = tm.lideranca ?? [];
-    const tirar = atual.includes(chave);
-    const culto = chave === "todos" ? t("todos os cultos") : rotuloCulto(chave);
-    const ok = await dlg.confirmar(tirar ? {
-      titulo: t("Tirar supervisor do time"),
-      mensagem: t("{nome} deixa de supervisionar {time} em {culto}.").replace("{nome}", nome).replace("{time}", tm.name).replace("{culto}", culto),
-      acao: t("Tirar"),
-      perigo: true,
-    } : {
-      titulo: t("Tornar supervisor do time"),
-      mensagem: (chave === "todos"
-        ? t("{nome} vai ver e montar a escala de {time} em todos os cultos e gerenciar as pessoas do time.")
-        : t("{nome} vai ver e montar a escala de {time} em {culto}.")).replace("{nome}", nome).replace("{time}", tm.name).replace("{culto}", culto),
-      acao: t("Tornar supervisor do time"),
-    });
-    if (!ok) return;
-    void agir(`lider:${tm.id}:${chave}`, () => (tirar ? tirarLideranca(pessoaId, tm.id, chave) : tornarLider(pessoaId, tm.id, chave)).then(() => {}),
-      tirar ? t("Erro ao tirar o supervisor do time") : t("Erro ao tornar supervisor do time"));
+  // Sem diálogo de confirmação (07/12/2026): o toque muda o rascunho e grava ao fechar.
+  // No iPhone, o diálogo por cima da ficha + a recarga da ficha davam erro.
+  const liderancaNaTela = (tm: { id: string; lideranca?: string[] }) => rascunho.lideranca[tm.id] ?? tm.lideranca ?? [];
+  const editorNaTela = () => rascunho.editor ?? det?.editor_culto ?? [];
+  function alternarLider(tm: { id: string; lideranca?: string[] }, chave: string) {
+    const novo = alternarChaveSupervisao(liderancaNaTela(tm), chave);
+    setRascunho(r => ({ ...r, lideranca: { ...r.lideranca, [tm.id]: novo } }));
   }
-  async function alternarEditor(chave: string) {
-    if (!det) return;
-    const pessoaId = det.pessoa.id, nome = det.pessoa.full_name;
-    const tirar = (det.editor_culto ?? []).includes(chave);
-    const ok = await dlg.confirmar(tirar ? {
-      titulo: t("Tirar supervisor de culto"),
-      mensagem: t("{nome} deixa de montar a escala dos times em {culto}.").replace("{nome}", nome).replace("{culto}", chave === "todos" ? t("todos os cultos") : rotuloCulto(chave)),
-      acao: t("Tirar"),
-      perigo: true,
-    } : {
-      titulo: t("Tornar supervisor de culto"),
-      mensagem: t("{nome} vai ver e montar a escala de todos os times em {culto}.").replace("{nome}", nome).replace("{culto}", chave === "todos" ? t("todos os cultos") : rotuloCulto(chave)),
-      acao: t("Confirmar"),
-    });
-    if (!ok) return;
-    void agir(`editor:${chave}`, () => (tirar ? tirarEditorDeCulto(pessoaId, chave) : tornarEditorDeCulto(pessoaId, chave)).then(() => {}),
-      t("Erro ao salvar o supervisor de culto"));
+  function alternarEditor(chave: string) {
+    const novo = alternarChaveSupervisao(editorNaTela(), chave);
+    setRascunho(r => ({ ...r, editor: novo }));
+  }
+
+  function fichaAtual(d: AdminPessoaDetalhe): FichaAtual {
+    return {
+      semanas: normalizarSemanas(d.pessoa.rodizio_semanas, d.pessoa.rodizio_semana),
+      times: porTime.map(g => ({ teamId: g.team_id, vinculoId: g.linhas[0].id, cultos: g.tipos, permitidos: tiposDoGrupo(g).map(x => x.id) })),
+      lideranca: Object.fromEntries(d.times.map(tm => [tm.id, tm.lideranca ?? []])),
+      editor: d.editor_culto ?? [],
+    };
+  }
+  const pendentes = det ? operacoesDoRascunho(fichaAtual(det), rascunho).length : 0;
+
+  async function gravar(op: OperacaoFicha, perfilId: string, pessoaId: string) {
+    if (op.tipo === "culto") await atualizarVinculo(op.vinculoId, { service_type_ids: op.service_type_ids });
+    else if (op.tipo === "semana") await salvarDisponibilidadeDe(perfilId, op.corpo);
+    else if (op.tipo === "lider") await (op.por ? tornarLider(pessoaId, op.teamId, op.chave) : tirarLideranca(pessoaId, op.teamId, op.chave));
+    else await (op.por ? tornarEditorDeCulto(pessoaId, op.chave) : tirarEditorDeCulto(pessoaId, op.chave));
+  }
+
+  // Fechar a ficha (X, tocar fora, voltar do Android) grava o rascunho, um pedido
+  // por vez, sem confirmação. Se algo falhar, a ficha fica aberta com o que está
+  // gravado de verdade e o aviso diz o que não foi.
+  async function fechar() {
+    if (salvandoRef.current || ocupado) return;
+    const ops = aberta && det ? operacoesDoRascunho(fichaAtual(det), rascunho) : [];
+    if (!aberta || !det || ops.length === 0) { setAberta(null); setDet(null); setRascunho(RASCUNHO_VAZIO); return; }
+    const perfilId = aberta.id, pessoaId = det.pessoa.id;
+    salvandoRef.current = true; setSalvando(true);
+    const erros: string[] = [];
+    for (const op of ops) {
+      try { await gravar(op, perfilId, pessoaId); }
+      catch (e: any) { erros.push(e?.message || t("Erro ao salvar")); }
+    }
+    salvandoRef.current = false; setSalvando(false); setRascunho(RASCUNHO_VAZIO);
+    if (erros.length === 0) { setAberta(null); setDet(null); return; }
+    await carregarDet(perfilId, true);
+    void dlg.avisar(t("Nem tudo foi salvo"), [...new Set(erros)].join("\n"));
   }
 
   // Semanas da PESSOA (09/11/2026, 1..5, várias): as mesmas que ela marca no
   // app; fora delas o automático não escala. Cultos são por time (abaixo).
-  const semanasDet = det ? normalizarSemanas(det.pessoa.rodizio_semanas, det.pessoa.rodizio_semana) : [];
+  const semanasDet = det ? rascunho.semanas ?? normalizarSemanas(det.pessoa.rodizio_semanas, det.pessoa.rodizio_semana) : [];
   function mudarSemana(n: number) {
     if (!aberta || !det || det.pode_rodizio === false) return;
-    // O toque vai sozinho: o servidor aplica sobre o que está gravado (a ficha pode estar velha).
-    void agir(`semana:${n}`, () => salvarDisponibilidadeDe(aberta.id, corpoDoToque(semanasDet, n)).then(() => {}), t("Erro ao salvar a disponibilidade"));
+    // Ao fechar, cada semana mudada vai como um toque: o servidor aplica sobre o gravado.
+    setRascunho(r => ({ ...r, semanas: alternar(semanasDet, n) }));
   }
 
   const timeEscolhido = det?.times.find(x => x.id === timeNovo);
@@ -334,13 +354,21 @@ export default function ServirPessoasScreen() {
       {/* Ficha da pessoa */}
       <Modal visible={!!aberta} animationType="slide" transparent statusBarTranslucent onRequestClose={fechar}>
         <TecladoSeguro style={styles.modalWrap}>
+          {/* Tocar fora da ficha fecha e salva, igual ao X. */}
+          <Pressable style={StyleSheet.absoluteFill} onPress={fechar} accessible={false} />
           <View style={[styles.sheet, { paddingBottom: fundoDaFolha(insets.bottom), maxHeight: "92%" }]}>
             <View style={styles.sheetHead}>
               <Text style={styles.sheetTitle} numberOfLines={1}>{aberta?.full_name}</Text>
-              <Pressable onPress={fechar} hitSlop={12} accessibilityRole="button" accessibilityLabel={t("Fechar")}>
-                <Ionicons name="close" size={24} color={colors.text} />
-              </Pressable>
+              {salvando ? <ActivityIndicator color={colors.primary} accessibilityLabel={t("Salvando…")} /> : (
+                <Pressable onPress={fechar} hitSlop={12} accessibilityRole="button" accessibilityLabel={pendentes ? t("Fechar e salvar") : t("Fechar")}>
+                  <Ionicons name="close" size={24} color={colors.text} />
+                </Pressable>
+              )}
             </View>
+            {pendentes > 0 && !salvando && (
+              <Text style={[styles.pequeno, { color: colors.primary, marginBottom: 6 }]}>{t("As mudanças são salvas quando você fecha a ficha.")}</Text>
+            )}
+            {salvando && <Text style={[styles.pequeno, { color: colors.textMuted, marginBottom: 6 }]}>{t("Salvando…")}</Text>}
 
             {!det && !detErro ? (
               <SkeletonLista itens={3} alturaItem={84} style={{ marginTop: 16 }} />
@@ -350,7 +378,7 @@ export default function ServirPessoasScreen() {
                 <Text style={[styles.pequeno, { color: colors.primary, marginTop: 8 }]}>{t("Tentar de novo")}</Text>
               </Pressable>
             ) : det && (
-              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} pointerEvents={salvando ? "none" : "auto"}>
                 {det.pessoa.telefone ? <Text style={[styles.pequeno, { color: colors.textMuted }]}>{det.pessoa.telefone}</Text> : null}
                 {det.inscricao && (
                   <View style={[styles.cardTime, { marginTop: spacing.sm }]}>
@@ -422,17 +450,16 @@ export default function ServirPessoasScreen() {
                       </View>
                     ))}
                     <Text style={[styles.pequeno, { color: colors.textMuted, marginTop: 6 }]}>
-                      {g.tipos === null ? t("Serve em todos os cultos") : t("Serve só nestes cultos:")}
+                      {cultosNaTela(g) === null ? t("Serve em todos os cultos") : t("Serve só nestes cultos:")}
                     </Text>
                     <View style={styles.chips}>
                       {tiposDoGrupo(g).map(tp => {
-                        const marcado = g.tipos === null || g.tipos.includes(tp.id);
-                        const salvando = ocupado === `tipo:${g.linhas[0].id}:${tp.id}`;
+                        const naTela = cultosNaTela(g);
+                        const marcado = naTela === null || naTela.includes(tp.id);
                         return (
                           <Pressable key={tp.id} onPress={() => alternarCulto(g, tp.id)} disabled={!!ocupado} accessibilityRole="checkbox" accessibilityState={{ checked: marcado }}
                             style={[styles.chip, marcado && styles.chipAtivo]}>
-                            {salvando ? <ActivityIndicator size="small" color={colors.primary} />
-                              : <Text style={[styles.chipTxt, marcado && styles.chipTxtAtivo]}>{tp.name}</Text>}
+                            <Text style={[styles.chipTxt, marcado && styles.chipTxtAtivo]}>{tp.name}</Text>
                           </Pressable>
                         );
                       })}
@@ -441,7 +468,7 @@ export default function ServirPessoasScreen() {
                     {det.opcoes_culto && (() => {
                       const tm = det.times.find(x => x.id === g.team_id);
                       if (!tm) return null;
-                      const lid = tm.lideranca ?? [];
+                      const lid = liderancaNaTela(tm);
                       const aberto = liderAberto === g.team_id;
                       return (
                         <View style={styles.liderBox}>
@@ -462,12 +489,10 @@ export default function ServirPessoasScreen() {
                                   const marcado = lid.includes(o.chave);
                                   // "Todos" já cobre os avulsos: eles ficam apagados enquanto "Todos" estiver marcado.
                                   const coberto = o.chave !== "todos" && lid.includes("todos");
-                                  const salvando = ocupado === `lider:${tm.id}:${o.chave}`;
                                   return (
                                     <Pressable key={o.chave} onPress={() => alternarLider(tm, o.chave)} disabled={!!ocupado || coberto} accessibilityRole="checkbox" accessibilityState={{ checked: marcado || coberto, disabled: coberto }}
                                       style={[styles.chip, (marcado || coberto) && styles.chipAtivo, coberto && { opacity: 0.45 }]}>
-                                      {salvando ? <ActivityIndicator size="small" color={colors.primary} />
-                                        : <Text style={[styles.chipTxt, (marcado || coberto) && styles.chipTxtAtivo]}>{t(o.rotulo)}</Text>}
+                                      <Text style={[styles.chipTxt, (marcado || coberto) && styles.chipTxtAtivo]}>{t(o.rotulo)}</Text>
                                     </Pressable>
                                   );
                                 })}
@@ -497,7 +522,7 @@ export default function ServirPessoasScreen() {
                     <Text style={[styles.pequeno, { color: colors.textMuted, marginBottom: 6 }]}>{t("Monta a escala de todos os times no culto marcado.")}</Text>
                     <View style={styles.chips}>
                       {det.opcoes_culto.map(o => {
-                        const ed = det.editor_culto ?? [];
+                        const ed = editorNaTela();
                         const marcado = ed.includes(o.chave);
                         // "Todos os cultos" (01/12): o servidor grava um por culto e devolve ["todos"];
                         // os avulsos ficam apagados enquanto ele estiver marcado, como no supervisor de time.
@@ -505,8 +530,7 @@ export default function ServirPessoasScreen() {
                         return (
                           <Pressable key={o.chave} onPress={() => alternarEditor(o.chave)} disabled={!!ocupado || coberto} accessibilityRole="checkbox" accessibilityState={{ checked: marcado || coberto, disabled: coberto }}
                             style={[styles.chip, (marcado || coberto) && styles.chipAtivo, coberto && { opacity: 0.45 }]}>
-                            {ocupado === `editor:${o.chave}` ? <ActivityIndicator size="small" color={colors.primary} />
-                              : <Text style={[styles.chipTxt, (marcado || coberto) && styles.chipTxtAtivo]}>{t(o.rotulo)}</Text>}
+                            <Text style={[styles.chipTxt, (marcado || coberto) && styles.chipTxtAtivo]}>{t(o.rotulo)}</Text>
                           </Pressable>
                         );
                       })}
