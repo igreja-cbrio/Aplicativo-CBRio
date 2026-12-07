@@ -31,6 +31,34 @@ export const FRASE_PEDIR_HUMANO = "Quero falar com uma pessoa.";
 /** Espera sem resposta (ms) antes de trocar o "Digitando…" por uma dica. */
 export const LIMITE_DIGITANDO_MS = 18000;
 
+/**
+ * Sem resposta (ms) depois disso, a mensagem é dada como não respondida: some o
+ * "Digitando…" e aparece o aviso para tocar em "Falar com uma pessoa". Cobre o
+ * bot que não soube responder, rede e servidor (07/12/2026).
+ */
+export const LIMITE_SEM_RESPOSTA_MS = 60000;
+
+/** Conversa com o bot parada há mais que isso abre limpa ao voltar ao chat. */
+export const CONVERSA_PARADA_MS = 24 * 3600000;
+
+/** Idade (ms) da última mensagem; null sem mensagem ou data inválida. */
+export function idadeUltimaMs(msgs: MensagemChat[], agora: number): number | null {
+  const ultima = msgs[msgs.length - 1];
+  if (!ultima) return null;
+  const t = Date.parse(ultima.created_at);
+  return Number.isFinite(t) ? Math.max(0, agora - t) : null;
+}
+
+/**
+ * Ao voltar ao chat: conversa com o bot (não com a equipe) parada há mais de
+ * 24 h começa limpa. Nada é apagado: a antiga segue em "Conversas anteriores".
+ */
+export function conversaParada(msgs: MensagemChat[], escalado: boolean, agora: number): boolean {
+  if (escalado) return false;
+  const idade = idadeUltimaMs(msgs, agora);
+  return idade !== null && idade > CONVERSA_PARADA_MS;
+}
+
 /** Conversa ativa guardada no aparelho (uma por membro). */
 export type ConversaGuardada = { conversa_id: string; escalado: boolean };
 
