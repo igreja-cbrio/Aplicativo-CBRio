@@ -53,6 +53,10 @@ export function destinoInscricaoOutraPessoa(url?: string | null) {
     const grupo = new URL(segura).searchParams.get("grupo");
     return { pathname: "/inscricao-grupos-outra" as const, params: grupo && /^[0-9a-f-]{36}$/i.test(grupo) ? { grupo } : {} };
   }
+  // Apresentação de criança de outra família: tela nativa (07/12/2026).
+  if (segura && /^\/apresentacao-criancas\/?$/.test(new URL(segura).pathname)) {
+    return { pathname: "/inscricao-apresentacao-outra" as const, params: {} };
+  }
   return segura ? { pathname: "/inscricao-formulario" as const, params: { url: segura, para: "outra-pessoa" } } : null;
 }
 
