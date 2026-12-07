@@ -12,6 +12,8 @@ vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'conta'}})}));
 vi.mock('@/contexts/ThemeContext',()=>({useColors:()=>({})}));
 vi.mock('@/lib/i18n',()=>({useT:()=>(x:string)=>x}));
 vi.mock('@/lib/useAcessoVisitantes',()=>({useAcessoVisitantes:()=>({acesso:m.acesso,carregando:false,erro:'Sem autorização',atualizar:vi.fn()})}));
+vi.mock('@/components/visitantes/LeitorQrVisitante',()=>({LeitorQrVisitante:(p:any)=>React.createElement('Leitor',p)}));
+vi.mock('@/components/visitantes/PainelCultoVisitantes',()=>({PainelCultoVisitantes:(p:any)=>React.createElement('PainelCulto',p)}));
 vi.mock('@/lib/visitantes',()=>({codigoVisitante:(v:string)=>v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),visitantes:m}));
 import Screen from '../app/(app)/(principal)/visitantes';
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
@@ -76,3 +78,6 @@ it('falha na equipe não afirma lista vazia',async()=>{
  expect(tree.root.findAllByType('Text' as never).some(n=>n.props.children==='Nenhum voluntário autorizado nesta lista.')).toBe(false);
  expect(tree.root.findAllByType('Text' as never).some(n=>n.props.children==='Falha de conexão')).toBe(true);
 });
+it('QR lido registra a entrega na hora, sem segundo toque',async()=>{await montar();await act(async()=>botao('Ler QR code')!.props.onPress());const leitor=tree.root.findByType('Leitor' as never);expect(leitor.props.aberto).toBe(true);m.entregar.mockResolvedValueOnce({resgatado_agora:true,visita:{...v,voucher_status:'resgatado'}});await act(async()=>leitor.props.onLido('ABC123'));expect(m.entregar).toHaveBeenCalledWith('ABC123');expect(m.consultar).not.toHaveBeenCalled();expect(tree.root.findAllByType('Text' as never).some(n=>n.props.children==='Entrega confirmada')).toBe(true);});
+it('QR de código já usado não confirma entrega',async()=>{await montar();m.entregar.mockRejectedValueOnce(Object.assign(new Error('duplicado'),{status:409,corpo:{visita:{...v,voucher_status:'resgatado'}}}));await act(async()=>tree.root.findByType('Leitor' as never).props.onLido('ABC123'));expect(tree.root.findAllByType('Text' as never).some(n=>n.props.children==='Entrega confirmada')).toBe(false);expect(tree.root.findAllByType('Text' as never).some(n=>n.props.children==='Este código já foi usado ou não está disponível. Não faça outra entrega.')).toBe(true);});
+it('aba Por culto aparece para qualquer voluntário autorizado',async()=>{await montar();expect(tree.root.findAllByType('PainelCulto' as never)).toHaveLength(0);await act(async()=>botao('Por culto')!.props.onPress());expect(tree.root.findByType('PainelCulto' as never).props.ativo).toBe(true);expect(botao('Consultar código')).toBeUndefined();});

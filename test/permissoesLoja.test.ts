@@ -56,6 +56,13 @@ describe("textos de permissão do iPhone", () => {
     expect(plugin("expo-media-library").savePhotosPermission).toMatch(/batismo/);
   });
 
+  it("câmera: o MESMO texto no expo-image-picker e no expo-camera (leitor do QR dos visitantes)", () => {
+    const a = plugin("expo-image-picker").cameraPermission;
+    expect(typeof a).toBe("string");
+    expect(plugin("expo-camera").cameraPermission).toBe(a);
+    expect(plugin("expo-camera").microphonePermission).toBe(plugin("expo-image-picker").microphonePermission);
+  });
+
   it("microfone: o MESMO texto no áudio do chat, no ditado e no picker", () => {
     const a = plugin("expo-audio").microphonePermission;
     expect(typeof a).toBe("string");
@@ -111,11 +118,11 @@ describe("OTA × módulo nativo", () => {
   };
   for (const d of ["app", "lib", "components"]) varrer(join(raiz, d));
 
-  it("expo-audio e expo-media-library nunca são importados no topo do arquivo", () => {
+  it("expo-audio, expo-media-library e expo-camera nunca são importados no topo do arquivo", () => {
     expect(arquivos.length).toBeGreaterThan(50);
     const ruins = arquivos.filter((p) => {
       const fonte = semComentarios(readFileSync(p, "utf8"));
-      return /^\s*import\s+(?!type\b)[^;]*from\s+["'](expo-audio|expo-media-library)["']/m.test(fonte);
+      return /^\s*import\s+(?!type\b)[^;]*from\s+["'](expo-audio|expo-media-library|expo-camera)["']/m.test(fonte);
     });
     expect(ruins.map((p) => p.slice(raiz.length + 1))).toEqual([]);
   });

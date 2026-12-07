@@ -23,3 +23,13 @@
   `dialogoDaCasa` e `dialogoCancelamento`.
   Para publicar, validar também os componentes no iPhone/Android com serviço
   isolado e dados fictícios. Nunca baixar canecas reais para testar.
+
+## QR code do visitante + caneca POR CULTO (2026-12-07)
+
+Pedido do Marcos: o visitante mostra um QR no balcão; o voluntário lê pelo app e a entrega já fica registrada. E, no app, ver por culto quantos vieram, quantos pegaram a caneca e quantos faltam, para marcar a entrega pelo nome.
+
+- Abas da tela: Entrega · Por culto · Equipe (só gestor). "Por culto" aparece para todo voluntário autorizado.
+- **Ler QR code** (Entrega e Por culto): `components/visitantes/LeitorQrVisitante.tsx`. Lido o QR, a entrega é registrada NA HORA (`/voucher/:codigo/resgatar`), sem segundo toque. Código já usado = 409, a tela diz "já foi usado", nunca "entrega confirmada".
+- O QR traz o link `.../voluntarios/visitantes?codigo=XXXXXX` (ou o código puro). Leitura em `lib/visitantesCulto.ts` → `codigoDoQr`, gêmea do ERP (`backend/utils/visitanteEntregaCulto.js`), mesmo vetor de casos.
+- **Por culto**: `components/visitantes/PainelCultoVisitantes.tsx` lê `GET /voluntarios/visitantes/culto?dia=` (hoje BRT, `lib/dataBRT`). Números e lista vêm prontos do ERP; atualiza a cada minuto. Botão "Entregou" pede confirmação com o nome. Erro não vira lista vazia.
+- ⚠️⚠️ **`expo-camera` é módulo NATIVO novo** (dependência + plugin no app.json, mesmo texto de câmera/microfone do image-picker, cobrado em `permissoesLoja.test.ts`). Lido com `requireOptionalNativeModule('ExpoCamera')` + `require` dentro da guarda. No binário da loja anterior (iOS 54 / vc 17) o leitor diz "atualize o aplicativo"; o código e a busca por nome continuam valendo. **A câmera só funciona depois do próximo build de loja**, e a catraca do `npm run ota` passa a acusar mudança nativa pendente até o ledger registrar esse build.
