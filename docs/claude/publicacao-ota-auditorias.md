@@ -7,6 +7,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 ## Índice de seções
 
 - ⚠️⚠️ VERSÃO 1.0.6 · lojas fora do ledger, textos de permissão e envio seguro (2026-11-24)
+- VERSÃO 1.0.7 · binário novo só para atualizar o embutido (2026-12-07)
 - ⚠️⚠️ A PORTA DE ENTRADA DA LOJA ESTAVA VELHA · medido (03/09/2026)
 - ⚠️⚠️ INSTALOU E VEIO A VERSÃO ANTIGA · o portão na primeira abertura (29/08/2026)
 - ⚠️⚠️ AUDITORIA DO APP · ONDA 2 · A PUBLICAÇÃO (2026-08-07)
@@ -758,4 +759,21 @@ caminho do módulo no TestFlight ANTES de mandar à revisão.
 App Privacy (Audio Data) e Data safety (gravações de voz) para o áudio do chat; nota
 ao revisor sobre a busca por selfie (no aparelho, nada biométrico sai); senha da
 conta `appstore.review@cbrio.app` em `legal/` num repositório público.
+
+## VERSÃO 1.0.7 · binário novo só para atualizar o embutido (2026-12-07)
+
+**Por quê:** a catraca do `npm run ota` estava em ❌ desde ~05/12: iOS build 54 e
+Android vc 17 (os dois de `e45a90a`, 24/11) ficaram 95 commits e 12 dias atrás da
+`main`. Quem baixava o app abria primeiro com o pacote de 24/11, e todo OTA passou a
+exigir `CBRIO_OTA_EMBUTIDO_VELHO=1`.
+
+**O que muda:** só a `version` (1.0.6 → 1.0.7). Nada nativo mudou desde `e45a90a`
+(`package.json`, lock, `app.json` e `eas.json` idênticos), então o binário novo leva
+o mesmo nativo da 1.0.6 com o JS da `main`. A `version` precisa subir porque a Apple
+não aceita build novo numa versão já lançada; com o `runtimeVersion` literal `"1.0.0"`
+o OTA continua chegando à frota inteira. Contadores do EAS antes do build: iOS 54,
+Android vc 17 (`autoIncrement` ⇒ 55 e 18).
+
+**Depois de publicado nas lojas:** atualizar o `loja-publicado.json` com o que ficou
+vivo (build, vc, data, commit), conferido no App Store Connect e no Play Console.
 
