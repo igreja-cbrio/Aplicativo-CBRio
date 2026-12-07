@@ -3,6 +3,9 @@ import {
   listarIndisponibilidadesApi,
   adicionarIndisponibilidadeApi,
   removerIndisponibilidadeApi,
+  horariosDoDiaApi,
+  type EscalaNoBloqueio,
+  type HorarioDoDia,
 } from "./api";
 
 /**
@@ -33,6 +36,8 @@ export type Indisponibilidade = {
   unavailable_from: string; // ISO date
   unavailable_to: string; // ISO date
   reason: string | null;
+  /** Bloqueio de UM horário ('HH:MM') num dia só · null/ausente = o dia inteiro (07/12/2026). */
+  horario?: string | null;
 };
 
 /**
@@ -62,7 +67,8 @@ export async function listarIndisponibilidades(
   const hoje = hojeBRT();
   return todas
     .filter((i) => String(i.unavailable_to || i.unavailable_from) >= hoje)
-    .sort((a, b) => String(a.unavailable_from).localeCompare(String(b.unavailable_from)));
+    .sort((a, b) => String(a.unavailable_from).localeCompare(String(b.unavailable_from))
+      || String(a.horario || "").localeCompare(String(b.horario || "")));
 }
 
 export async function adicionarIndisponibilidade(
@@ -70,10 +76,18 @@ export async function adicionarIndisponibilidade(
   from: string,
   to: string,
   reason: string | null,
-): Promise<void> {
+  /** Só estes horários ('HH:MM') do dia `from` (07/12/2026). Ausente = o dia inteiro. */
+  horarios?: string[],
+): Promise<{ escalas_no_bloqueio: EscalaNoBloqueio[] }> {
   // Deixa o erro do servidor SUBIR: a tela precisa poder dizer que não deu.
   // Engolir aqui reproduziria o defeito antigo por outro caminho.
-  await adicionarIndisponibilidadeApi(from, to, reason);
+  const r = await adicionarIndisponibilidadeApi(from, to, reason, horarios);
+  return { escalas_no_bloqueio: Array.isArray(r?.escalas_no_bloqueio) ? r.escalas_no_bloqueio : [] };
+}
+
+/** Os horários de culto de um dia (AAAA-MM-DD). Vazio = não há culto nesse dia. */
+export async function horariosDoDia(dataISO: string): Promise<HorarioDoDia[]> {
+  return horariosDoDiaApi(dataISO);
 }
 
 export async function removerIndisponibilidade(id: string): Promise<void> {

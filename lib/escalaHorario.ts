@@ -138,3 +138,55 @@ export function cultoIdDoPedido(escolha: string | null | undefined, celebracoes:
   if (escolha === HORARIO_TODOS) return null;
   return ids(celebracoes).includes(String(escolha)) ? String(escolha) : undefined;
 }
+
+// ============================================================================
+// BLOQUEIO POR HORÁRIO (07/12/2026 · pedido do Matheus)
+//
+// O voluntário pode bloquear UM horário do dia (ex.: "nesse domingo não posso
+// às 9:30"). Quando o bloqueio deixa outro horário do culto livre, o servidor
+// NÃO marca `indisponivel` na lista de escalar: manda `bloqueio_horario`
+// (`horarios` bloqueados + `livres`) e a tela decide pelo horário escolhido.
+// A régua do servidor é `backend/utils/volDisponibilidade.js` (ERP); aqui só
+// se cruza o bloqueio com o horário da tela. O servidor recusa de qualquer
+// jeito (409 `indisponivel`), com "Escalar mesmo assim".
+// ============================================================================
+
+export type BloqueioHorario = {
+  horarios?: string[] | null;
+  livres?: string[] | null;
+  rotulo?: string | null;
+  motivo_pessoa?: string | null;
+  motivo?: string | null;
+};
+
+/** '9:30' | '09:30:00' → '09:30' (o formato do bloqueio). */
+function hhmm(hora: string | null | undefined): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hora || ""));
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+}
+
+/**
+ * O bloqueio por horário diante do horário escolhido na tela (`culto_id` de uma
+ * celebração, `HORARIO_TODOS` ou nada):
+ *  · `bloqueado` — o horário escolhido (ou "os dois") inclui um que ela bloqueou;
+ *  · `aviso`     — ainda não há horário escolhido: diz qual ela não pode;
+ *  · `null`      — sem bloqueio parcial, ou o horário escolhido está livre.
+ * Bloqueio de TODOS os horários do culto não passa por aqui: o servidor já
+ * marca `indisponivel`.
+ */
+export function bloqueioNoHorario(
+  b: BloqueioHorario | null | undefined,
+  celebracoes: Celebracao[] | null | undefined,
+  escolha: string | null | undefined,
+): { estado: "bloqueado" | "aviso"; horas: string; varios: boolean } | null {
+  if (!b || !Array.isArray(b.horarios) || !b.horarios.length) return null;
+  if (!Array.isArray(b.livres) || !b.livres.length) return null;
+  const bloq = [...new Set(b.horarios.map(hhmm).filter(Boolean))];
+  if (!bloq.length) return null;
+  const horas = bloq.map((h) => horaCurta(h)).join(" e ");
+  const varios = bloq.length > 1;
+  if (escolha === HORARIO_TODOS) return { estado: "bloqueado", horas, varios };
+  const c = escolha ? (celebracoes || []).find((x) => String(x.culto_id) === String(escolha)) : null;
+  if (c) return bloq.includes(hhmm(c.hora)) ? { estado: "bloqueado", horas, varios } : null;
+  return { estado: "aviso", horas, varios };
+}
