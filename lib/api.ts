@@ -1234,6 +1234,8 @@ export type NextEncontro = {
   horario?: string | null;
   local?: string | null;
   disponivel_inscricao?: boolean;
+  /** O servidor decide: matriculado e sem check-in. API antiga não manda o campo. */
+  pode_trocar_turma?: boolean;
 };
 
 export type NextMe = {
@@ -1259,6 +1261,11 @@ export type NextInscreverResp = {
 
 export function inscreverNext(encontroId: string): Promise<NextInscreverResp> {
   return apiPost<NextInscreverResp>("/app/next/inscrever", { encontro_id: encontroId });
+}
+
+/** Troca a data da inscrição (move a matrícula; não cria outra). */
+export function trocarTurmaNext(encontroId: string): Promise<NextInscreverResp> {
+  return apiPost<NextInscreverResp>("/app/next/trocar-turma", { encontro_id: encontroId });
 }
 
 export type NextCheckinErro = {
