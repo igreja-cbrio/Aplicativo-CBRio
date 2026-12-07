@@ -66,7 +66,14 @@
         "expo-image-picker",
         {
           "photosPermission": "O CBRio usa as fotos que você escolher para o seu perfil, o cadastro das crianças no Kids, a capa do grupo e as mensagens do chat.",
-          "cameraPermission": "O CBRio usa a câmera para você tirar fotos no app: a do seu perfil, a das crianças no Kids, as que você envia no chat e a selfie que encontra as suas fotos do batismo.",
+          "cameraPermission": "O CBRio usa a câmera para você tirar fotos no app (a do seu perfil, a das crianças no Kids, as que você envia no chat e a selfie que encontra as suas fotos do batismo) e para a equipe de boas-vindas ler o QR code dos visitantes.",
+          "microphonePermission": "O CBRio usa o microfone para gravar as mensagens de áudio que você escolhe enviar no chat e para transformar sua fala em texto quando você dita uma mensagem."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O CBRio usa a câmera para você tirar fotos no app (a do seu perfil, a das crianças no Kids, as que você envia no chat e a selfie que encontra as suas fotos do batismo) e para a equipe de boas-vindas ler o QR code dos visitantes.",
           "microphonePermission": "O CBRio usa o microfone para gravar as mensagens de áudio que você escolhe enviar no chat e para transformar sua fala em texto quando você dita uma mensagem."
         }
       ],
