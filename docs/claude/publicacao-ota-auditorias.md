@@ -8,6 +8,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 - ⚠️⚠️ VERSÃO 1.0.6 · lojas fora do ledger, textos de permissão e envio seguro (2026-11-24)
 - VERSÃO 1.0.7 · binário novo só para atualizar o embutido (2026-12-07)
+- VERSÃO 1.0.8 · binário com o expo-camera, no lugar do 1.0.7 (2026-12-07)
 - ⚠️⚠️ A PORTA DE ENTRADA DA LOJA ESTAVA VELHA · medido (03/09/2026)
 - ⚠️⚠️ INSTALOU E VEIO A VERSÃO ANTIGA · o portão na primeira abertura (29/08/2026)
 - ⚠️⚠️ AUDITORIA DO APP · ONDA 2 · A PUBLICAÇÃO (2026-08-07)
@@ -777,3 +778,27 @@ Android vc 17 (`autoIncrement` ⇒ 55 e 18).
 **Depois de publicado nas lojas:** atualizar o `loja-publicado.json` com o que ficou
 vivo (build, vc, data, commit), conferido no App Store Connect e no Play Console.
 
+
+## VERSÃO 1.0.8 · binário com o expo-camera, no lugar do 1.0.7 (2026-12-07)
+
+**Por quê:** os builds 1.0.7 (iOS 55, Android vc 18) saíram de `6c67ca7`, minutos antes
+da #356 (leitor de QR do visitante) entrar na `main` com o `expo-camera`, que é módulo
+nativo. O 1.0.7 nasceu sem a câmera: a equipe de boas-vindas não lê o QR pelo app (a tela
+pede para atualizar, graças à guarda `requireOptionalNativeModule('ExpoCamera')`) e a
+catraca do `npm run ota` continuaria em ❌ ("mudança NATIVA desde o binário publicado")
+mesmo com o `loja-publicado.json` apontando para o 1.0.7.
+
+**O que muda:** só a `version` (1.0.7 → 1.0.8). O nativo novo já está na `main`
+(`expo-camera ~17.0.10` no `package.json` e o plugin `expo-camera` no `app.json`, com as
+permissões de câmera e microfone). Contadores do EAS antes do build: iOS 55, Android vc 18
+(`autoIncrement` ⇒ 56 e 19). Os builds novos entram no lugar dos do 1.0.7: no Android o
+vc 19 vai para a faixa de produção e substitui o vc 18; no iOS a versão a mandar para a
+revisão da Apple passa a ser a 1.0.8 com o build 56 (o 1.0.7 não é lançado).
+
+**Lição:** antes de disparar o build de loja, conferir se há PR com mudança nativa prestes
+a entrar (`gh pr list` + `package.json`/`app.json` no diff); depois do build, rodar
+`npm run loja` contra a `main` para ver se apareceu "mudança NATIVA" nova.
+
+**Depois de publicado nas lojas:** atualizar o `loja-publicado.json` com o que ficou
+vivo (build 56, vc 19, data, commit do build), conferido no App Store Connect e no Play
+Console.

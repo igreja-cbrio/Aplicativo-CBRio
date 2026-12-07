@@ -47,7 +47,7 @@ está no ERP, em `docs/mapa/APPS.md`.
 
 - **OTA só sai de uma worktree LIMPA em `origin/main`** (um OTA tirado de branch antiga já derrubou 18 PRs da frota) → `batismo.md`.
 - **Build de LOJA também só sai de worktree limpa em `origin/main`, e o envio é sempre com `--id <build>`, nunca `--latest`**: o perfil `production` publica na Play de verdade; teste vai com `--profile interno` → `publicacao-ota-auditorias.md` (24/11/2026).
-- **`runtimeVersion` literal permanece `"1.0.0"`** (desacoplado de `version`, que acompanha a loja: 1.0.7 em 07/12/2026): módulos novos são opcionais no JS para binários antigos; não voltar à policy `appVersion` sem migração → `publicacao-ota-auditorias.md`.
+- **`runtimeVersion` literal permanece `"1.0.0"`** (desacoplado de `version`, que acompanha a loja: 1.0.8 em 07/12/2026, com o expo-camera): módulos novos são opcionais no JS para binários antigos; não voltar à policy `appVersion` sem migração → `publicacao-ota-auditorias.md`.
 - **Quem decide o que é válido é o BACKEND, não o app**: régua de negócio (o que está aberto, quem pode, qual status vale) vem de endpoint do ERP, nunca reproduzida aqui → `geral-integracao-erp.md`.
 - **`behavior` do `KeyboardAvoidingView` NUNCA é `undefined`** → `ui-navegacao.md`.
 - **`<Modal>` dentro de `<Modal>` nasce ATRÁS no iOS**: componente embutido (ex.: `CalendarioBR embutido`) dentro de modal → `ui-navegacao.md`.
