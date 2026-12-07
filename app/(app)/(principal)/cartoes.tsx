@@ -33,6 +33,9 @@ import { subirUmNivel } from "@/lib/hierarquia";
 const CARD_RADIUS = 22;
 const CARD_WIDTH = Dimensions.get("window").width - spacing.lg * 2;
 const CARD_HEIGHT = 500;
+// QR da frente: ocupa o espaço que sobra no cartão (até QR_MAX), com QR_PAD de margem branca.
+const QR_MAX = 200;
+const QR_PAD = spacing.sm;
 
 function statusLabel(s?: string | null) {
   // Espelha o passe do ERP: "Ativo" ou "Cadastro pendente".
@@ -61,6 +64,7 @@ export default function CartoesScreen() {
   const [vinculado, setVinculado] = useState(true);
   // ⚠️ Separa "não consegui perguntar" de "a resposta é não" — ver lib/cartaoQr.ts.
   const [qrFalhou, setQrFalhou] = useState(false);
+  const [qrLado, setQrLado] = useState(160);
   const [walletLoading, setWalletLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -205,9 +209,19 @@ export default function CartoesScreen() {
                         10/08, **26 das 54 contas do app não têm CPF**, e sem
                         CPF não existe QR possível (ele mapeia token → CPF).
                         A régua vive em `lib/cartaoQr.ts`, com teste. */}
+                    {/* ⚠️ O QR OCUPA O QUE SOBRA da face (flex:1), em vez de ter
+                        tamanho fixo: com 200px fixos ele era cortado embaixo em
+                        tela pequena (print do Matheus, Android, 07/12/2026).
+                        Mede o espaço livre e desenha o maior QR que cabe, até
+                        200px, sempre inteiro e com margem branca. */}
+                    <View style={styles.qrArea} onLayout={(e) => {
+                      const { width, height } = e.nativeEvent.layout;
+                      const lado = Math.floor(Math.min(width, height) - QR_PAD * 2);
+                      setQrLado(Math.max(96, Math.min(QR_MAX, lado)));
+                    }}>
                     <View style={styles.qrBox}>
                       {podeDesenharQr(qr) ? (
-                        <QRCode value={token!} size={200} quietZone={16} ecl="M" backgroundColor="#ffffff" color="#000000" />
+                        <QRCode value={token!} size={qrLado} quietZone={Math.max(8, Math.round(qrLado * 0.07))} ecl="M" backgroundColor="#ffffff" color="#000000" />
                       ) : qr === "sem_cpf" ? (
                         <Pressable onPress={() => router.navigate("/completar-cadastro")} accessibilityRole="button">
                           <Text allowFontScaling={false} style={styles.qrMissing}>
@@ -227,6 +241,7 @@ export default function CartoesScreen() {
                           </Text>
                         </Pressable>
                       )}
+                    </View>
                     </View>
                   </View>
                 }
@@ -317,12 +332,11 @@ const makeStyles = (colors: Palette) =>
       marginTop: spacing.xl,
     },
     value: { color: "#FFFFFF", fontSize: font.size.lg, marginTop: 2 },
+    qrArea: { flex: 1, alignItems: "center", justifyContent: "center", marginTop: spacing.md, minHeight: 0 },
     qrBox: {
-      alignSelf: "center",
       backgroundColor: "#fff",
-      padding: spacing.md,
-      borderRadius: radius.lg,
-      marginTop: spacing.xl,
+      padding: QR_PAD,
+      borderRadius: radius.md,
     },
     qrMissing: { color: colors.textMuted, padding: spacing.xl },
     erro: { color: colors.danger, fontSize: font.size.sm, textAlign: "center" },
