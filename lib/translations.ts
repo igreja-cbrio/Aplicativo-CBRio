@@ -1002,6 +1002,7 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Enviar": { en: "Send", es: "Enviar" },
   "Não foi possível enviar. Tente de novo.": { en: "Could not send. Try again.", es: "No se pudo enviar. Inténtalo de nuevo." },
   "Está demorando mais que o normal. Se preferir, toque em “Falar com uma pessoa”.": { en: "This is taking longer than usual. If you prefer, tap “Talk to a person”.", es: "Está tardando más de lo normal. Si prefieres, toca “Hablar con una persona”." },
+  "Essa eu não consegui te responder. Toque em “Falar com uma pessoa” que alguém da equipe te responde aqui mesmo.": { en: "I couldn't answer that one. Tap “Talk to a person” and someone from the team will reply right here.", es: "Esa no la pude responder. Toca “Hablar con una persona” y alguien del equipo te responde aquí mismo." },
   "Nova conversa": { en: "New conversation", es: "Nueva conversación" },
   "Voltar": { en: "Back", es: "Volver" },
   "Ok": { en: "OK", es: "OK" },

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   aguardandoResposta,
+  conversaParada,
+  idadeUltimaMs,
+  CONVERSA_PARADA_MS,
   maiorCriadoEm,
   maiorSequencia,
   menorSequencia,
@@ -180,5 +183,22 @@ describe("anexo + client_id no merge", () => {
     const loc = mensagemLocal(1, "membro", "oi", "2026-11-10T12:00:00Z");
     const r = mesclarMensagens([loc], [m("9", "membro", "01", "oi")]);
     expect(r.mensagens.map((x) => x.id)).toEqual(["9"]);
+  });
+});
+
+describe('sem resposta e conversa parada (07/12)', () => {
+  const em = (iso: string) => Date.parse(iso);
+  it('idade da última mensagem; vazia ou data ruim = null', () => {
+    expect(idadeUltimaMs([m('1', 'membro', '00')], em('2026-11-10T12:01:00Z'))).toBe(60000);
+    expect(idadeUltimaMs([], Date.now())).toBeNull();
+    expect(idadeUltimaMs([{ ...m('1', 'membro', '00'), created_at: 'x' }], Date.now())).toBeNull();
+  });
+  it('conversa com o bot parada há mais de 24 h abre limpa; com a equipe, nunca', () => {
+    const msgs = [m('1', 'membro', '00')];
+    const base = em('2026-11-10T12:00:00Z');
+    expect(conversaParada(msgs, false, base + CONVERSA_PARADA_MS + 1)).toBe(true);
+    expect(conversaParada(msgs, false, base + CONVERSA_PARADA_MS - 1)).toBe(false);
+    expect(conversaParada(msgs, true, base + 30 * CONVERSA_PARADA_MS)).toBe(false);
+    expect(conversaParada([], false, base + 30 * CONVERSA_PARADA_MS)).toBe(false);
   });
 });

@@ -25,6 +25,9 @@ import { escolherImagem, type ArquivoImagem } from "@/lib/escolherImagem";
 import {
   FRASE_PEDIR_HUMANO,
   LIMITE_DIGITANDO_MS,
+  LIMITE_SEM_RESPOSTA_MS,
+  conversaParada,
+  idadeUltimaMs,
   chaveConversa,
   ehLocal,
   restaurarConversa,
@@ -97,6 +100,7 @@ export default function FaleConoscoChatScreen() {
   const [enviando, setEnviando] = useState(false);
   const [escalado, setEscalado] = useState(false);
   const [demorou, setDemorou] = useState(false);
+  const [semResposta, setSemResposta] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [anexo, setAnexo] = useState<ArquivoImagem | null>(null);
   const [falhouFoto, setFalhouFoto] = useState(false);
@@ -241,8 +245,15 @@ export default function FaleConoscoChatScreen() {
         const ok = await buscar();
         if (!vigente()) return;
         setErroConversa(ok === "falha");
-        if (ok === "morta") {
+        // Conversa com o bot parada há mais de 24 h começa limpa (nada é apagado:
+        // segue em "Conversas anteriores"). Abrir uma conversa pela notificação não conta.
+        const parada = !destino && ok !== "falha" && conversaParada(msgsRef.current, escaladoRef.current, Date.now());
+        if (ok === "morta" || parada) {
           conversaRef.current = null; escaladoRef.current = false; setEscalado(false);
+          if (parada) {
+            desdeRef.current = null; msgsRef.current = []; setMsgs([]);
+            revisaoAcao.current++; aplicarAcao(null); setTemAnteriores(false);
+          }
           await persistirChat(() => AsyncStorage.removeItem(chave));
         } else guardar(escaladoRef.current);
       } finally {
@@ -254,11 +265,17 @@ export default function FaleConoscoChatScreen() {
 
   // "Digitando…" não dura para sempre: passado o limite, troca por uma dica.
   const ultimaId = msgs[msgs.length - 1]?.id;
+  // Passado LIMITE_SEM_RESPOSTA_MS (contado da própria mensagem, então vale ao
+  // reabrir o chat dias depois), a mensagem é dada como não respondida.
   useEffect(() => {
-    setDemorou(false);
+    setDemorou(false); setSemResposta(false);
     if (!aguardandoResposta(msgsRef.current, enviando) || escalado) return;
-    const h = setTimeout(() => setDemorou(true), LIMITE_DIGITANDO_MS);
-    return () => clearTimeout(h);
+    const idade = enviando ? 0 : idadeUltimaMs(msgsRef.current, Date.now()) ?? 0;
+    const falta = Math.max(0, LIMITE_SEM_RESPOSTA_MS - idade);
+    if (falta === 0) { setSemResposta(true); return; }
+    const h = setTimeout(() => setDemorou(true), Math.min(LIMITE_DIGITANDO_MS, falta));
+    const h2 = setTimeout(() => setSemResposta(true), falta);
+    return () => { clearTimeout(h); clearTimeout(h2); };
   }, [ultimaId, enviando, escalado]);
 
   const novaConversa = useCallback(() => {
@@ -465,7 +482,7 @@ export default function FaleConoscoChatScreen() {
   const campoBloqueado = restaurando || carregandoConversa || erroConversa || !user?.id;
   const bloqueado = enviando || campoBloqueado;
   const aguardando = aguardandoResposta(msgs, enviando) && !escalado;
-  const digitando = aguardando && !demorou;
+  const digitando = aguardando && !demorou && !semResposta;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right", "bottom"]}>
@@ -556,7 +573,11 @@ export default function FaleConoscoChatScreen() {
           </View>}
         />
 
-        {aguardando && demorou ? (
+        {aguardando && semResposta ? (
+          <Text style={styles.digitando} accessibilityLiveRegion="polite">
+            {t("Essa eu não consegui te responder. Toque em “Falar com uma pessoa” que alguém da equipe te responde aqui mesmo.")}
+          </Text>
+        ) : aguardando && demorou ? (
           <Text style={styles.digitando} accessibilityLiveRegion="polite">
             {t("Está demorando mais que o normal. Se preferir, toque em “Falar com uma pessoa”.")}
           </Text>
