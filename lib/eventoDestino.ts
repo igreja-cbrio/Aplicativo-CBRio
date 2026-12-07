@@ -44,6 +44,10 @@ export function destinoInscricaoOutraPessoa(url?: string | null) {
   if (segura && /^\/next(\/inscrever)?\/?$/.test(new URL(segura).pathname)) {
     return { pathname: "/inscricao-next-outra" as const, params: {} };
   }
+  // Quero servir de outra pessoa: tela nativa (07/12/2026), mesma porta pública do site.
+  if (segura && /^\/(quero-servir|inscricao-voluntariado)\/?$/.test(new URL(segura).pathname)) {
+    return { pathname: "/inscricao-servir-outra" as const, params: {} };
+  }
   return segura ? { pathname: "/inscricao-formulario" as const, params: { url: segura, para: "outra-pessoa" } } : null;
 }
 
