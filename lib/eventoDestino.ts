@@ -36,6 +36,10 @@ export function destinoInscricaoOutraPessoa(url?: string | null) {
     const slug = new URL(segura).pathname.match(/^\/evento\/([a-zA-Z0-9_-]+)\/?$/)?.[1];
     if (slug) return { pathname: "/inscricao-participante" as const, params: { slug } };
   }
+  // Batismo de outra pessoa: tela nativa (07/12/2026), mesma porta pública do site.
+  if (segura && /^\/inscricao-batismo\/?$/.test(new URL(segura).pathname)) {
+    return { pathname: "/inscricao-batismo-outra" as const, params: {} };
+  }
   return segura ? { pathname: "/inscricao-formulario" as const, params: { url: segura, para: "outra-pessoa" } } : null;
 }
 
