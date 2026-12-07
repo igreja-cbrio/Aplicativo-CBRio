@@ -77,4 +77,8 @@ describe("rotuloDoBloqueio", () => {
   it("um dia só não repete a data; sem motivo, só a data", () => {
     expect(rotuloDoBloqueio({ unavailable_from: "2026-12-06", unavailable_to: "2026-12-06", reason: null })).toBe("06/12");
   });
+  it("bloqueio de um horário mostra a hora (não é o dia inteiro)", () => {
+    expect(rotuloDoBloqueio({ unavailable_from: "2026-12-13", unavailable_to: "2026-12-13", horario: "09:30", reason: "aula" })).toBe("13/12 · 9:30 · aula");
+    expect(rotuloDoBloqueio({ unavailable_from: "2026-12-13", unavailable_to: "2026-12-13", horario: "19:00:00", reason: null })).toBe("13/12 · 19:00");
+  });
 });

@@ -143,7 +143,9 @@ export default function EscalaSupervisorScreen() {
   const [salvandoHorarioId, setSalvandoHorarioId] = useState<string | null>(null);
   // Recusa do servidor que dá para insistir (ausência registrada ou outro culto
   // no mesmo horário): o aviso abre na própria linha, com "Escalar mesmo assim".
-  const [travaServidor, setTravaServidor] = useState<{ id: string; texto: string } | null>(null);
+  // `horario`: o que foi recusado. "Escalar mesmo assim" repete o MESMO pedido
+  // (sem ele, perguntava o horário de novo e forçava em qualquer um).
+  const [travaServidor, setTravaServidor] = useState<{ id: string; texto: string; horario?: string } | null>(null);
   // Culto de dois horários sem horário escolhido: a pergunta abre NA LINHA da
   // pessoa (a folha já é um Modal; outro Modal nasce atrás no iOS).
   const [pedeHorario, setPedeHorario] = useState<{ id: string; forcar: boolean } | null>(null);
@@ -549,7 +551,7 @@ export default function EscalaSupervisorScreen() {
     } catch (e: any) {
       // Ausência registrada ou outro culto no mesmo horário: o servidor diz quem
       // e por quê, e o supervisor decide na própria linha se insiste.
-      if (!forcar && podeEscalarMesmoAssim(e?.corpo)) setTravaServidor({ id: vol.id, texto: motivoDaRecusa(e?.corpo) });
+      if (!forcar && podeEscalarMesmoAssim(e?.corpo)) setTravaServidor({ id: vol.id, texto: motivoDaRecusa(e?.corpo), horario: horarioEscolhido });
       else Alert.alert(t("Erro"), e?.message || t("Erro ao escalar"));
     } finally { setSalvandoId(null); }
   }
@@ -700,7 +702,11 @@ export default function EscalaSupervisorScreen() {
                 <Text style={[styles.pequeno, { color: colors.text, fontWeight: "700" }]}>{travado ? t("Entendi") : t("Cancelar")}</Text>
               </Pressable>
               {!travado && (
-                <Pressable onPress={() => { fecharAviso(); if (motivoTrava) void adicionar(v, true); else void adicionar(v); }} disabled={!!salvandoId}
+                <Pressable onPress={() => {
+                  const horarioRecusado = travaServidor?.id === v.id ? travaServidor.horario : undefined;
+                  fecharAviso();
+                  if (motivoTrava) void adicionar(v, true, horarioRecusado); else void adicionar(v);
+                }} disabled={!!salvandoId}
                   style={[styles.avisoBtn, { borderColor: colors.warning, backgroundColor: colors.warning }]} accessibilityRole="button">
                   <Text style={[styles.pequeno, { color: "#fff", fontWeight: "800" }]}>{t("Escalar mesmo assim")}</Text>
                 </Pressable>
@@ -719,9 +725,10 @@ export default function EscalaSupervisorScreen() {
       const novo = await definirHorarioNaEscala(item.id, cultoId);
       setEscala(prev => prev.map(e => e.id === item.id ? { ...e, culto_id: novo.culto_id ?? null, horario_fonte: novo.horario_fonte ?? null } : e));
       // Bloqueio por horário (07/12/2026): a troca grava, mas se a pessoa
-      // bloqueou o horário novo o servidor avisa (aviso, não recusa).
+      // bloqueou o horário novo, ou já serve em outro culto nele, o servidor
+      // avisa (aviso, não recusa).
       const aviso = (novo as { aviso?: string | null }).aviso;
-      if (aviso) Alert.alert(t("Horário bloqueado"), aviso);
+      if (aviso) Alert.alert(t("Confira o horário"), aviso);
     } catch (e: any) {
       Alert.alert(t("Erro"), e?.message || t("Erro ao trocar o horário"));
     } finally { setSalvandoHorarioId(null); }

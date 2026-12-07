@@ -17,6 +17,8 @@
  * por cima do que a pessoa tinha acabado de marcar em outra tela.
  */
 
+import { horaCurta } from "./escalaHorario";
+
 export const SEMANAS_DO_MES = [1, 2, 3, 4, 5] as const;
 
 /** Lista de semanas 1..5, sem repetição, em ordem. Cai na coluna antiga (1 valor). */
@@ -67,13 +69,19 @@ function _diaMes(iso: unknown): string {
   return m ? `${m[3]}/${m[2]}` : "";
 }
 
-/** "06/12 a 13/12 · viagem" · um dia só não repete a data; sem motivo, só as datas. */
-export function rotuloDoBloqueio(b: { unavailable_from?: unknown; unavailable_to?: unknown; reason?: unknown }): string {
+/**
+ * "06/12 a 13/12 · viagem" · um dia só não repete a data; sem motivo, só as datas.
+ * Bloqueio de UM horário (07/12/2026) leva a hora: "13/12 · 9:30 · aula" — sem
+ * ela, o supervisor lia o dia inteiro.
+ */
+export function rotuloDoBloqueio(b: { unavailable_from?: unknown; unavailable_to?: unknown; reason?: unknown; horario?: unknown }): string {
   const de = _diaMes(b.unavailable_from);
   const ate = _diaMes(b.unavailable_to);
   const datas = de && ate && de !== ate ? `${de} a ${ate}` : de || ate;
+  const hora = typeof b.horario === "string" && b.horario ? horaCurta(b.horario) : "";
+  const base = hora ? `${datas} · ${hora}` : datas;
   const motivo = typeof b.reason === "string" ? b.reason.trim() : "";
-  return motivo ? `${datas} · ${motivo}` : datas;
+  return motivo ? `${base} · ${motivo}` : base;
 }
 
 /**

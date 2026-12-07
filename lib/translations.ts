@@ -1802,7 +1802,7 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "data bloqueada": { en: "date blocked", es: "fecha bloqueada" },
   // Bloqueio por horário (07/12/2026)
   "horário bloqueado": { en: "time blocked", es: "horario bloqueado" },
-  "Horário bloqueado": { en: "Time blocked", es: "Horario bloqueado" },
+  "Confira o horário": { en: "Check the time", es: "Revise el horario" },
   "bloqueado": { en: "blocked", es: "bloqueado" },
   "bloqueou o horário das": { en: "blocked the time", es: "bloqueó el horario de las" },
   "bloqueou os horários das": { en: "blocked the times", es: "bloqueó los horarios de las" },

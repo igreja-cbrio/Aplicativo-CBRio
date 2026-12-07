@@ -111,6 +111,9 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
   useEffect(() => {
     setHorasSel([]);
     setHorariosDia([]);
+    // Uma busca cancelada no meio (trocou a data, fechou) não desliga o
+    // "carregando" no `.finally`: desliga aqui, antes da próxima.
+    setCarregandoHorarios(false);
     if (!aberto || !diaUnicoISO) return;
     let vivo = true;
     setCarregandoHorarios(true);
