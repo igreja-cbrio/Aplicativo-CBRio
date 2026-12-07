@@ -186,7 +186,7 @@ export default function FamiliaScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitulo}>{t("Check-in das crianças")}</Text>
                 <Text style={styles.cardSub}>
-                  {t("Prepare a entrada dos seus filhos no Kids e mostre o código na recepção.")}
+                  {t("Faça o pré-check-in dos seus filhos pelo celular e digite o código no totem do Kids.")}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

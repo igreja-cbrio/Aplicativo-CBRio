@@ -3,6 +3,7 @@ import { destinoDevocionalKids } from "@/lib/kidsDevocionalDestino";
 import { destinoAvisoKids } from "@/lib/kidsAvisoDestino";
 import { destinoCertificadoKids } from "@/lib/kidsCertificadoDestino";
 import { destinoNotificacaoBatismo } from "@/lib/batismoFotosDestino";
+import { destinoInclusaoKids, DESTINO_VESPERA_KIDS } from "@/lib/kidsInclusao";
 import { destinoNotificacaoChat } from "@/lib/assistenteChat";
 import { ScrollView, SectionList } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
@@ -35,6 +36,8 @@ const ICONES: Record<string, NomeIcone> = {
   kids_devocional: "book",
   kids_mural: "megaphone",
   kids_certificado_apresentacao: "ribbon",
+  kids_precheckin_vespera: "happy-outline",
+  kids_inclusao_confirmacao: "heart-circle",
   carta_transferencia_pronta: "document-text",
   escala: ICONE_SERVIR,
   sos: "alert-circle",
@@ -56,6 +59,8 @@ const CATEGORIA: Record<string, string> = {
   kids_devocional: "Devocionais Kids",
   kids_mural: "Kids",
   kids_certificado_apresentacao: "Kids",
+  kids_precheckin_vespera: "Kids",
+  kids_inclusao_confirmacao: "Kids",
   carta_transferencia_pronta: "Cuidados",
   escala: "Voluntariado",
   sos: "Cuidados",
@@ -142,6 +147,11 @@ export default function NotificacoesScreen() {
         router.navigate(destinoAvisoKids(data)); return;
       case "kids_certificado_apresentacao":
         router.navigate(destinoCertificadoKids(data)); return;
+      // Mesmo destino do toque na push (lib/notifTap.ts) · pré-check-in 07/12.
+      case "kids_precheckin_vespera":
+        router.navigate(DESTINO_VESPERA_KIDS); return;
+      case "kids_inclusao_confirmacao":
+        router.navigate(destinoInclusaoKids(data as Record<string, unknown>)); return;
       case "carta_transferencia_pronta":
         router.navigate("/carta-transferencia"); return;
       case "escala":

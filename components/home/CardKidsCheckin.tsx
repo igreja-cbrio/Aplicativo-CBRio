@@ -10,6 +10,11 @@ import { Text } from "@/components/ui/Typography";
 //  MESMO endpoint da tela `/kids` e manda a pessoa pra lá pra ver o QR. Duas
 //  implementações divergiriam no primeiro ajuste, e o sintoma seria "gerei pela
 //  Home e o código não é o mesmo da tela do Kids".
+//
+//  07/12/2026 · pré-check-in por culto: o card gera para o culto de HOJE (o
+//  primeiro que ainda não terminou). Família com criança de inclusão vai para a
+//  tela do Kids, porque autorizar o aviso à equipe é decisão do responsável e o
+//  card nunca marca isso por ele. A régua está em `lib/kidsPreCheckin.ts`.
 // ════════════════════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
@@ -19,31 +24,35 @@ import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
 import { apiGet, apiPost } from "@/lib/api";
 import { hojeBRT } from "@/lib/dataBRT";
-import { temKidsHoje, rotuloFilhos, codigoValido, type CultoDoDia } from "@/lib/kidsHoje";
+import { temKidsHoje, rotuloFilhos, type CultoDoDia } from "@/lib/kidsHoje";
+import {
+  cardPrecisaDaTela,
+  cultoDeHojeParaCard,
+  normalizarMeusFilhos,
+  preCheckinDoDia,
+  type MeusFilhosApp,
+} from "@/lib/kidsPreCheckin";
 import { trackEvento } from "@/lib/telemetria";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
-
-type Filho = { id: string; nome: string };
-type PreCheckin = { id: string; codigo: string; crianca_ids: string[]; expira_em: string };
-type MeusFilhos = { filhos: Filho[]; preCheckin: PreCheckin | null };
 
 export function CardKidsCheckin({ cultos }: { cultos: CultoDoDia[] }) {
   const colors = useColors();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const t = useT();
-  const [dados, setDados] = useState<MeusFilhos | null>(null);
+  const [dados, setDados] = useState<MeusFilhosApp | null>(null);
   const [gerando, setGerando] = useState(false);
 
   // ⚠️ A condição vem do que a Home JÁ carregou — nenhuma consulta nova só pra
   // decidir se o card existe. E só busca os filhos quando HOJE tem Kids: quem
   // não tem culto hoje não paga uma chamada de rede por um card invisível.
-  const hoje = temKidsHoje(cultos, hojeBRT());
+  const hojeISO = hojeBRT();
+  const hoje = temKidsHoje(cultos, hojeISO);
 
   const carregar = useCallback(async () => {
     if (!hoje) return;
     try {
-      setDados(await apiGet<MeusFilhos>("/app/kids/meus-filhos"));
+      setDados(normalizarMeusFilhos(await apiGet<unknown>("/app/kids/meus-filhos"), Date.now()));
     } catch {
       // ⚠️ Falha de rede esconde o card, nunca mostra card quebrado: a pessoa
       // ainda tem a tela /kids inteira pelo menu.
@@ -58,16 +67,29 @@ export function CardKidsCheckin({ cultos }: { cultos: CultoDoDia[] }) {
   const filhos = dados?.filhos ?? [];
   if (!hoje || filhos.length === 0) return null;
 
-  const pronto = codigoValido(dados?.preCheckin, Date.now());
+  // O código que vale HOJE (pode haver outro, de outro dia, na tela do Kids).
+  const preHoje = preCheckinDoDia(dados?.preCheckins ?? [], hojeISO, Date.now());
+  const pronto = !!preHoje;
   const nomes = rotuloFilhos(filhos.map((f) => f.nome));
 
   async function gerar() {
-    if (gerando) return;
+    if (gerando || !dados) return;
+    const cultoId = cultoDeHojeParaCard(dados.cultosKids, hojeISO);
+    // Criança de inclusão (a autorização é do responsável) ou nenhum culto de
+    // hoje ainda aberto: a escolha é feita na tela do Kids.
+    if (cardPrecisaDaTela(dados) || cultoId === null) {
+      router.navigate("/kids");
+      return;
+    }
     setGerando(true);
     try {
       // ⚠️ Gera pra TODOS os filhos: a família chega junta, e é isso que torna
       // o card "mais rápido" (o pedido). Quem precisa escolher ajusta em /kids.
-      await apiPost("/app/kids/pre-checkin", { crianca_ids: filhos.map((f) => f.id) });
+      // Servidor antigo (sem lista de cultos): sem `culto_id`, como antes.
+      await apiPost("/app/kids/pre-checkin", {
+        crianca_ids: filhos.map((f) => f.id),
+        ...(cultoId ? { culto_id: cultoId } : {}),
+      });
       trackEvento("kids_precheckin_home", { entity_id: filhos[0]?.id });
       router.navigate("/kids");
     } catch {
@@ -92,7 +114,7 @@ export function CardKidsCheckin({ cultos }: { cultos: CultoDoDia[] }) {
       <View style={styles.texto}>
         <Text style={styles.titulo}>{t("Check-in do Kids")}</Text>
         <Text style={styles.sub} numberOfLines={1}>
-          {pronto ? `${nomes} · ${t("código")} ${dados?.preCheckin?.codigo}` : nomes}
+          {pronto ? `${nomes} · ${t("código")} ${preHoje?.codigo}` : nomes}
         </Text>
       </View>
 
@@ -105,8 +127,8 @@ export function CardKidsCheckin({ cultos }: { cultos: CultoDoDia[] }) {
         {gerando
           ? <ActivityIndicator size="small" color={colors.primary} />
           // ⚠️ "Adiantar", nunca "Fazer check-in": o app NÃO faz check-in — ele
-          // gera o código que a pessoa apresenta na chegada. A entrada e a
-          // retirada seguem presenciais, por decisão de segurança do módulo.
+          // gera o código que a pessoa digita no totem ("Tenho um código"). A
+          // retirada segue presencial, por decisão de segurança do módulo.
           : <Text style={styles.botaoTexto}>{pronto ? t("Ver código") : t("Adiantar")}</Text>}
       </Pressable>
     </Pressable>

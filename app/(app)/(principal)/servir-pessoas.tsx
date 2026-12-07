@@ -35,10 +35,20 @@ import {
 } from "@/lib/api";
 
 import { alternar, normalizarSemanas, rotuloDoBloqueio, SEMANAS_DO_MES } from "@/lib/disponibilidadeSemanas";
+import { rotuloPreferenciaTurno } from "@/lib/volTurno";
 import { alternarChaveSupervisao, operacoesDoRascunho, RASCUNHO_VAZIO, type FichaAtual, type OperacaoFicha, type RascunhoFicha } from "@/lib/fichaServirRascunho";
 
 function iniciais(nome: string): string {
   return (nome || "").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? "").join("");
+}
+
+// Linha da inscrição na busca: etapa da fila e, se a pessoa escolheu, o turno de
+// PREFERÊNCIA de domingo (07/12/2026 · "Prefere manhã"/"Prefere noite"; sem turno,
+// nada). É só preferência: não restringe escala.
+function linhaInscricao(insc: NonNullable<AdminPessoa["inscricao"]>, t: (s: string) => string): string {
+  const etapa = `${t("Inscrição")} · ${t(ETAPA_INSCRICAO[insc.status] ?? insc.status)}`;
+  const turno = rotuloPreferenciaTurno(insc.turno_preferencia);
+  return turno ? `${etapa} · ${t(turno)}` : etapa;
 }
 
 // Etapas da fila de inscrição do voluntariado (vocabulário do ERP).
@@ -107,6 +117,8 @@ export default function ServirPessoasScreen() {
   // ── Ficha (modal) ──
   const [aberta, setAberta] = useState<AdminPessoa | null>(null);
   const [det, setDet] = useState<AdminPessoaDetalhe | null>(null);
+  // Turno de PREFERÊNCIA de domingo da inscrição (07/12/2026); sem turno → null.
+  const turnoInscricao = rotuloPreferenciaTurno(det?.inscricao?.turno_preferencia);
   const [detErro, setDetErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);   // chave da ação em andamento
   const [timeNovo, setTimeNovo] = useState<string>("");          // time escolhido pra vincular
@@ -341,8 +353,8 @@ export default function ServirPessoasScreen() {
             )}
             <View style={{ flex: 1 }}>
               <Text style={styles.pessoaNome} numberOfLines={1}>{p.full_name}</Text>
-              <Text style={[styles.pequeno, { color: colors.textMuted }]} numberOfLines={1}>
-                {p.inscricao ? `${t("Inscrição")} · ${t(ETAPA_INSCRICAO[p.inscricao.status] ?? p.inscricao.status)}` : p.times.length ? p.times.join(" · ") : t("Sem time")}
+              <Text style={[styles.pequeno, { color: colors.textMuted }]} numberOfLines={p.inscricao ? 2 : 1}>
+                {p.inscricao ? linhaInscricao(p.inscricao, t) : p.times.length ? p.times.join(" · ") : t("Sem time")}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -385,6 +397,9 @@ export default function ServirPessoasScreen() {
                     <Text style={[styles.pequeno, { color: colors.text, fontWeight: "700" }]}>
                       {t("Inscrição de voluntário")} · {t(ETAPA_INSCRICAO[det.inscricao.status] ?? det.inscricao.status)}
                     </Text>
+                    {!!turnoInscricao && (
+                      <Text style={[styles.pequeno, { color: colors.text }]}>{t(turnoInscricao)}</Text>
+                    )}
                     <Text style={[styles.pequeno, { color: colors.textMuted }]}>{t("Ao vincular a um time, a inscrição avança na fila do sistema.")}</Text>
                   </View>
                 )}
