@@ -263,7 +263,20 @@ it("quem serve vê o atalho para o QR, e ele abre o cartão com origem no Servir
   expect(m.track).toHaveBeenCalledWith("servir_qr_atalho");
 });
 
-it("quem ainda não serve não vê o atalho (o check-in recusa quem não é voluntário ativo)", async () => {
+it("o que pede resposta continua no topo: o atalho vem depois de \"Aguarda você\" e antes das abas", async () => {
+  m.escalas = escalasPendentes(1);
+  await montar();
+  const ordem = tree!.root.findAll((node) => typeof node.type === "string" && typeof node.props.accessibilityLabel === "string")
+    .map((node) => node.props.accessibilityLabel as string);
+  const pendencias = ordem.indexOf("Aguarda você — 1");
+  const atalho = ordem.indexOf("Mostrar meu QR");
+  const primeiraAba = ordem.indexOf("Escalas");
+  expect(pendencias).toBeGreaterThanOrEqual(0);
+  expect(atalho).toBeGreaterThan(pendencias);
+  expect(primeiraAba).toBeGreaterThan(atalho);
+});
+
+it("quem ainda não serve não vê o atalho (o leitor da equipe recusa o QR de quem não é voluntário ativo)", async () => {
   for (const me of [
     { inscricao: { status: "inscrito" }, voluntario_ativo: false },
     { inscricao: { status: "enviado_ministerio", area: "Recepção" }, voluntario_ativo: false },

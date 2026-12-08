@@ -1413,11 +1413,12 @@ const MUTANTES = [
     para: 'router.push("/cartoes");',
   },
   {
-    // O check-in recusa quem não é voluntário ativo: o atalho não pode aparecer para ele.
+    // O atalho mora no ramo de quem serve: abrir esse ramo para quem ainda não
+    // serve mostra o QR a quem o leitor da equipe recusa.
     nome: "Servir: o atalho do QR aparece para quem ainda não serve",
     arq: "app/(app)/(principal)/voluntariado.tsx",
-    de: '          {integrado && (\n            <Pressable\n              style={styles.supervisorCard}\n              onPress={() => {\n                trackEvento("servir_qr_atalho");',
-    para: '          {(integrado || true) && (\n            <Pressable\n              style={styles.supervisorCard}\n              onPress={() => {\n                trackEvento("servir_qr_atalho");',
+    de: "          ) : integrado ? (",
+    para: "          ) : (integrado || true) ? (",
   },
 ];
 
