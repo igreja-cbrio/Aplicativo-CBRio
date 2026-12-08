@@ -292,6 +292,15 @@ export type PoolVoluntario = {
   indisponivel_motivo_pessoa?: string | null;
   /** A pessoa marcou UM horário só do culto (só 9:30 ou só 11:30): o tipo dele. */
   horario_marcado_tipo?: string | null;
+  /** Por que está travada: "indisponivel" (ausência/outro culto) ou "antecedentes" (07/12/2026). */
+  indisponivel_codigo?: string | null;
+  /**
+   * false = o servidor NÃO aceita escalar, nem com "Escalar mesmo assim" (Kids e
+   * Bridge com background check em triagem · 07/12/2026). Ausente = servidor antigo.
+   */
+  escalavel?: boolean;
+  /** Marcou ESTE culto no vínculo do time (o servidor já pôs essas pessoas primeiro). */
+  culto_marcado?: boolean;
 };
 
 export function getSupervisorInfo() {
