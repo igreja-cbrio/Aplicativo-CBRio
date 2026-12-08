@@ -18,10 +18,10 @@
     "nota": "Versão 1.0.6 Ready for Distribution, build 54 associado, conferida no App Store Connect em 26/11/2026. Consulta pública Apple informa lançamento em 25/11/2026. EAS 387b8762-5a52-40de-a4bf-987a2cbab88f: versão 1.0.6, build 54, runtime 1.0.0, commit e45a90a. Inclui expo-media-library. Configuração nativa coincide com a correção de vídeo validada na PR 293."
   },
   "android": {
-    "rotulo": "versionCode 17",
-    "publicado_em": "2026-11-24",
-    "commit": "e45a90ab81608ef259a04edb3513c7a73c92d66d",
+    "rotulo": "versionCode 18",
+    "publicado_em": "2026-12-07",
+    "commit": "6c67ca7c1913410e8f10bcea9dcc1b0a7161ba84",
     "runtime": "1.0.0",
-    "nota": "Versão 1.0.6 Available on Google Play, produção, versionCode 17, conferida no Play Console em 26/11/2026. Console registra lançamento em 24/11/2026. EAS 38857151-b05d-4101-ba8d-49e56768867b: versão 1.0.6, versionCode 17, runtime 1.0.0, commit e45a90a. Inclui expo-media-library e som Gota suave. Configuração nativa coincide com a correção de vídeo validada na PR 293."
+    "nota": "Versão 1.0.7 'Disponível no Google Play', produção, versionCode 18, lançamento 07/12/2026 15:37, conferida no Play Console em 08/12/2026 (lista de pacotes para no vc 18; o vc 19 do 1.0.8 nunca subiu). EAS 9d738403-72d8-425e-b5db-41d636187ba8: versão 1.0.7, runtime 1.0.0, commit 6c67ca7, SEM expo-camera. Anterior: versionCode 17 (1.0.6, 24/11/2026, commit e45a90a, EAS 38857151). Texto antigo da nota do vc 17: Versão 1.0.6 Available on Google Play, produção, versionCode 17, conferida no Play Console em 26/11/2026. Console registra lançamento em 24/11/2026. EAS 38857151-b05d-4101-ba8d-49e56768867b: versão 1.0.6, versionCode 17, runtime 1.0.0, commit e45a90a. Inclui expo-media-library e som Gota suave. Configuração nativa coincide com a correção de vídeo validada na PR 293."
   }
 }
