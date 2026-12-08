@@ -10,6 +10,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - VERSÃO 1.0.7 · binário novo só para atualizar o embutido (2026-12-07)
 - VERSÃO 1.0.8 · binário com o expo-camera, no lugar do 1.0.7 (2026-12-07)
 - ⚠️⚠️ 1.0.8 BUILDADO E NÃO ENVIADO · Android serve o vc 18 (conferido 2026-12-08)
+- 1.0.8 ENVIADO às duas lojas · aguardando revisão (2026-12-08)
 - ⚠️⚠️ A PORTA DE ENTRADA DA LOJA ESTAVA VELHA · medido (03/09/2026)
 - ⚠️⚠️ INSTALOU E VEIO A VERSÃO ANTIGA · o portão na primeira abertura (29/08/2026)
 - ⚠️⚠️ AUDITORIA DO APP · ONDA 2 · A PUBLICAÇÃO (2026-08-07)
@@ -831,3 +832,28 @@ produção e o build 56 na Apple, atualizar o ledger dos dois lados e apagar o b
   `expo.modules.audio.service.AudioRecordingService.startForegroundWithNotification`
   (`expo-audio`). Pode derrubar o app nesses aparelhos.
 - Ação recomendada: o app usa APIs/parâmetros descontinuados de exibição de ponta a ponta.
+
+## 1.0.8 ENVIADO às duas lojas · aguardando revisão (2026-12-08)
+
+**Android:** `eas submit --platform android --profile production --id 6f840261-8254-4bf1-baf2-92250f4f4542`
+→ envio EAS `38de6e00`, faixa `production`, "Release status: COMPLETED", "Changes not sent for a
+review: false" (a Play manda para a revisão sozinha). Logo depois, a página pública da Play ainda
+mostrava o 1.0.7: o vc 19 entra no ar quando o Google aprovar. O envio passou de 10 minutos (o do
+1.0.7 levou poucos); não interromper.
+
+**iOS:** `eas submit --platform ios --profile production --id 1cbb803c-395b-4f02-9937-83c62ae7c646`
+só carrega o binário no App Store Connect. Não havia versão 1.0.7 preparada no iOS (só a 1.0.6,
+Pronto para distribuição): a 1.0.8 foi criada do zero no ASC, recebeu o build 56 e foi enviada à
+revisão em 08/12 às 11:32. Lançamento automático depois da aprovação, para todos de uma vez,
+mantendo as avaliações.
+
+**Lição:** versão nova no ASC COPIA da anterior o "O que há de novo" e as Notas para a revisão.
+Os dois foram reescritos: as novidades desde o 1.0.6 e, nas notas, a câmera do leitor de QR,
+que só aparece para contas autorizadas na equipe de boas-vindas (a conta de demonstração pode
+não ver).
+
+**Como saber que publicou (sem login):** Apple, `https://itunes.apple.com/lookup?bundleId=br.com.cbrio.app&country=br`
+devolve `version` e `currentVersionReleaseDate`; Google, a página
+`https://play.google.com/store/apps/details?id=br.com.cbrio.app` traz a versão no formato
+`[[["1.0.x"]]`. Só com as duas em 1.0.8 o `loja-publicado.json` muda (iOS build 56, vc 19,
+commit `2948ebb`) e o bloco de pendência do `CLAUDE.md` sai.
