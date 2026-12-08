@@ -42,6 +42,8 @@ vi.mock("@/lib/i18n", () => ({ useT: () => m.t }));
 vi.mock("@/lib/useMembro", () => ({ useMembro: () => ({ membro: m.membro, loading: false }) }));
 vi.mock("@/lib/useVoluntariadoSync", () => ({ useVoluntariadoSync: () => ({ me: m.me }) }));
 vi.mock("@/lib/usePendenciasLiturgia", () => ({ usePendenciasLiturgia: () => ({}) }));
+// A tela registra o toque no atalho do QR; o módulo real puxa o expo-modules-core.
+vi.mock("@/lib/telemetria", () => ({ trackEvento: vi.fn() }));
 vi.mock("expo-router", async () => {
   const react = await import("react");
   return { useRouter: () => ({ push: vi.fn() }), useFocusEffect: (callback: () => void) => react.useEffect(callback, [callback]) };

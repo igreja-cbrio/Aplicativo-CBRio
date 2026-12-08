@@ -40,6 +40,7 @@ import { SecaoRecolhivel } from "@/components/ui/SecaoRecolhivel";
 import { escalaPendeResposta } from "@/lib/resumoEscalas";
 import { avisoTurnoDoServidor, turnosDoServidor, AVISO_TURNO, TURNOS_DOMINGO, type TurnoOpcao, type TurnoValor } from "@/lib/volTurno";
 import { cachePapelInclusao } from "@/lib/cachePapelInclusao";
+import { trackEvento } from "@/lib/telemetria";
 
 type EscalaApi = {
   id: string;
@@ -558,6 +559,31 @@ export default function VoluntariadoScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.supervisorTitulo}>{t("Check-in dos voluntários")}</Text>
                 <Text style={styles.supervisorTxt}>{t("Hoje tem culto · marque quem chegou, da sua área.")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+            </Pressable>
+          )}
+
+          {/* Atalho para o QR do cartão de membro (08/12/2026). O check-in dos
+              voluntários já aceita esse QR (ERP · `resolverVoluntarioPorQr`), mas
+              o caminho era menu → nome → Meu perfil → Cartão de Membro. Só para
+              quem serve: o check-in recusa quem não é voluntário ativo.
+              `origem: "servir"` faz a seta do cartão voltar para cá
+              (`lib/hierarquia.ts`), e não para o Meu perfil. */}
+          {integrado && (
+            <Pressable
+              style={styles.supervisorCard}
+              onPress={() => {
+                trackEvento("servir_qr_atalho");
+                router.push({ pathname: "/cartoes", params: { origem: "servir" } });
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t("Mostrar meu QR")}
+            >
+              <Ionicons name="qr-code" size={22} color={colors.brandPale} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.supervisorTitulo}>{t("Mostrar meu QR")}</Text>
+                <Text style={styles.supervisorTxt}>{t("Mostre o QR do seu cartão de membro no check-in dos voluntários.")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
             </Pressable>

@@ -2,14 +2,17 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+const ME_INTEGRADO = { inscricao: null, voluntario_ativo: true, rodizio_semanas: [1] };
 const m = vi.hoisted(() => ({
   salvar: vi.fn(),
   get: vi.fn(),
   post: vi.fn(),
+  push: vi.fn(),
+  track: vi.fn(),
   escalas: [] as Record<string, unknown>[],
   t: (texto: string) => texto,
   membro: { membroId: "membro-teste", nome: "Teste", telefone: "", email: "", cpf: "", whatsappOptin: true },
-  me: { inscricao: null, voluntario_ativo: true, rodizio_semanas: [1] },
+  me: { inscricao: null, voluntario_ativo: true, rodizio_semanas: [1] } as Record<string, unknown>,
   colors: { surface: "white", border: "gray", text: "black" },
 }));
 
@@ -40,8 +43,9 @@ vi.mock("@/lib/useVoluntariadoSync", () => ({ useVoluntariadoSync: () => ({ me: 
 vi.mock("@/lib/usePendenciasLiturgia", () => ({ usePendenciasLiturgia: () => ({}) }));
 vi.mock("expo-router", async () => {
   const react = await import("react");
-  return { useRouter: () => ({ push: vi.fn() }), useFocusEffect: (callback: () => void) => react.useEffect(callback, [callback]) };
+  return { useRouter: () => ({ push: m.push }), useFocusEffect: (callback: () => void) => react.useEffect(callback, [callback]) };
 });
+vi.mock("@/lib/telemetria", () => ({ trackEvento: m.track }));
 vi.mock("@/lib/api", () => ({
   apiGet: m.get, apiPost: m.post, salvarDisponibilidade: m.salvar,
   criarInscricaoApi: vi.fn(), getVoluntariadoOpcoes: () => Promise.resolve([]),
@@ -57,6 +61,9 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   m.salvar.mockReset().mockResolvedValue(undefined);
   m.post.mockReset().mockResolvedValue({ ok: true });
+  m.push.mockReset();
+  m.track.mockReset();
+  m.me = { ...ME_INTEGRADO };
   m.escalas = [];
   m.get.mockReset().mockImplementation((path: string) => Promise.resolve(
     path === "/app/voluntariado/escalas"
@@ -240,4 +247,32 @@ it("falha ao confirmar mantém a pendência contada e disponível para tentar de
   await alternarPendencias(1);
   await alternarPendencias(1);
   expect(acaoDoCulto("Culto futuro 1", "Recusar")).toBeDefined();
+});
+
+// Atalho "Mostrar meu QR" (08/12/2026): o QR do cartão de membro já vale no
+// check-in dos voluntários; o atalho encurta menu → nome → perfil → cartão.
+const atalhoQr = () => tree!.root.findAllByProps({ accessibilityLabel: "Mostrar meu QR" })
+  .filter((node) => node.type === ("Pressable" as any));
+
+it("quem serve vê o atalho para o QR, e ele abre o cartão com origem no Servir", async () => {
+  await montar();
+  expect(atalhoQr()).toHaveLength(1);
+  await act(async () => atalhoQr()[0].props.onPress());
+  // Sem `origem: "servir"` a seta do cartão subiria para o Meu perfil.
+  expect(m.push).toHaveBeenCalledWith({ pathname: "/cartoes", params: { origem: "servir" } });
+  expect(m.track).toHaveBeenCalledWith("servir_qr_atalho");
+});
+
+it("quem ainda não serve não vê o atalho (o check-in recusa quem não é voluntário ativo)", async () => {
+  for (const me of [
+    { inscricao: { status: "inscrito" }, voluntario_ativo: false },
+    { inscricao: { status: "enviado_ministerio", area: "Recepção" }, voluntario_ativo: false },
+    { inscricao: null, voluntario_ativo: false },
+  ]) {
+    m.me = me;
+    await montar();
+    expect(atalhoQr(), JSON.stringify(me)).toHaveLength(0);
+    await act(async () => tree!.unmount());
+    tree = undefined;
+  }
 });

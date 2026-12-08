@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Atalho "Mostrar meu QR" na aba Servir (2026-12-08) — no FIM do arquivo
 - Pessoas do Servir · a ficha salva AO FECHAR, sem confirmação (2026-12-07) — no FIM do arquivo
 - Liturgia sem o card "Músicas do Louvor" (2026-12-04) — no FIM do arquivo
 - Liturgia · pré-culto, blocos, baixar arquivos das músicas, voltar para a escala (2026-12-03) — no FIM do arquivo
@@ -710,3 +711,14 @@ Pedido do Marcos: cada toque na ficha da pessoa gravava e recarregava a ficha in
 - Vincular a um time e tirar do time continuam na hora (mudam a estrutura) e recarregam a ficha sem o esqueleto.
 - Rascunho some se o app for fechado com a ficha aberta (não há gravação em segundo plano).
 - Teste: `test/fichaServirRascunho.test.ts`.
+
+## Atalho "Mostrar meu QR" na aba Servir (2026-12-08)
+
+O check-in dos voluntários aceita o QR do cartão de membro (`mem_qrcodes.token`; ERP: `POST /voluntariado/qr-lookup` → `resolverVoluntarioPorQr`). Em 08/12 saíram um tutorial e um comunicado pedindo aos voluntários que abram o cartão no app, mas o caminho era longo: menu (☰) → nome → Meu perfil → "Cartão de Membro". O conselho sugeriu um atalho onde o voluntário já entra.
+
+- `voluntariado.tsx` ganhou o cartão "Mostrar meu QR", no estilo dos atalhos do topo (Montar escala, Pessoas do Servir), depois deles. Abre `/cartoes`, onde o QR fica na frente do cartão.
+- Só aparece para quem serve (`integrado`, que vem do servidor). O check-in recusa quem não é voluntário ativo, então mostrar o atalho para quem está com a inscrição em análise prometeria algo que o totem nega.
+- `params: { origem: "servir" }`: a seta do cartão (e o voltar do Android) sobe para o Servir (`rotaPai` em `lib/hierarquia.ts`). Pelo Meu perfil, ou sem origem, continua subindo para o perfil.
+- Telemetria: `servir_qr_atalho` a cada toque, sem props. A visita de tela grava só `/cartoes`, sem dizer de onde veio, e é esse evento que mostra se o atalho está sendo usado.
+- O backend não mudou.
+- Teste: `test/servirAbasTela.test.ts` (atalho para quem serve, com origem; nenhum atalho para inscrito, encaminhado ou sem inscrição) e `test/appNavigation.test.ts` (`rotaPai`). Três mutantes em `scripts/mutantes.mjs`.

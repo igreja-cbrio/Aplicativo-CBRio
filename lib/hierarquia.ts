@@ -42,6 +42,7 @@ import { router, type Href } from "expo-router";
  *   │   ├── /escala-supervisor
  *   │   ├── /liturgia          (liturgia do culto · só leitura)
  *   │   ├── /kids-inclusao     (equipe de inclusão do Kids · também abre de /kids)
+ *   │   ├── /cartoes           (atalho "Mostrar meu QR" · origem=servir; o pai fixo é /perfil)
  *   │   └── /checkin-voluntarios   (só no dia do culto)
  *   ├── /cuidados          barra
  *   ├── /devocional        barra (casa de 5 portas · 23/09/2026)
@@ -221,6 +222,9 @@ export function rotaPai(rota: string, params: Record<string, unknown> = {}): str
   // continua voltando para o Servir.
   if (params.origem === "escala" && limpa === "/liturgia") return "/escala-supervisor";
   if (params.origem === "kids" && limpa === "/kids-inclusao") return "/kids";
+  // Atalho "Mostrar meu QR" na aba Servir (08/12/2026): o voluntário abre o
+  // cartão para o check-in e volta para o Servir, não para o Meu perfil.
+  if (params.origem === "servir" && limpa === "/cartoes") return "/voluntariado";
   return PAI[limpa] ?? "/";
 }
 

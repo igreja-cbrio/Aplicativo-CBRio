@@ -3128,4 +3128,7 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "outro": { en: "other", es: "otro" },
   "Confirmado em": { en: "Confirmed on", es: "Confirmado el" },
   "São informações de saúde de uma criança. Use só para se preparar para recebê-la e não compartilhe.": { en: "This is a child's health information. Use it only to get ready to welcome them and do not share it.", es: "Es información de salud de un niño. Úsala solo para prepararte para recibirlo y no la compartas." },
+  // ── Servir · atalho para o QR do cartão de membro (08/12/2026) ──
+  "Mostrar meu QR": { en: "Show my QR", es: "Mostrar mi QR" },
+  "Mostre o QR do seu cartão de membro no check-in dos voluntários.": { en: "Show the QR on your member card at volunteer check-in.", es: "Muestra el QR de tu tarjeta de miembro en el check-in de voluntarios." },
 };
