@@ -131,9 +131,12 @@ export default function VoluntariadoScreen() {
   // 7 status e esta tela tratava 3 — `nao_responde`/`nao_pode_ou_duplicata`/
   // `kids` caíam no `else` (formulário) enquanto o hub dizia "Pendente".
   const estadoVol = estadoVoluntariado(statusIns, me?.voluntario_ativo);
-  const inscrito = statusIns === "inscrito";
-  const enviadoMinisterio = statusIns === "enviado_ministerio";
   const integrado = estadoVol === "ativo";
+  // Quem já é voluntário ativo (servidor diz `voluntario_ativo`, ou status
+  // integrado/kids) nunca vê os cards "em análise"/"encaminhada": a inscrição do
+  // formulário pode ter ficado parada em `inscrito` sem a pessoa deixar de servir.
+  const inscrito = statusIns === "inscrito" && !integrado;
+  const enviadoMinisterio = statusIns === "enviado_ministerio" && !integrado;
   // A equipe encerrou a fila desta pessoa: o formulário é reoferecido (o dedup do
   // backend permite), mas dizendo o que aconteceu — em vez de fingir que ela
   // nunca se inscreveu.
