@@ -43,19 +43,23 @@ está no ERP, em `docs/mapa/APPS.md`.
 | `conta-identidade-cartao.md` | Conta e identidade: autenticação, cartão (Wallet), entrada de pessoa sob o Contrato de porta |
 | `geral-integracao-erp.md` | Integração com o ERP: varredura app × ERP, eventos, o que o web muda, censo, Cuidados, notificação com botão, ajuda, generosidade, telemetria, telas mortas, recado aberto ao Matheus (10/08) |
 
-## 🚨 PENDÊNCIA ABERTA DE LOJA (08/12/2026 · Matheus, ler ao começar o dia · apagar este bloco quando resolver)
+## 🚨 PENDÊNCIA ABERTA DE LOJA (08/12/2026 · apagar este bloco quando o 1.0.8 estiver publicado nas duas lojas)
 
-**O 1.0.8 foi BUILDADO mas NÃO foi ENVIADO.** Conferido no Play Console em 08/12: a produção
-serve o **1.0.7 (versionCode 18, sem câmera)** desde 07/12; a lista de pacotes para no vc 18,
-o **vc 19 nunca subiu**. iOS não foi conferido (App Store Connect sem login no Chrome do Marcos).
-Enquanto isso o leitor de QR da caneca (#356) mostra "atualize o aplicativo" na loja.
+**O 1.0.8 foi ENVIADO às duas lojas em 08/12 e espera a revisão. Não reenviar.**
+- Android: vc 19 (EAS `6f840261-8254-4bf1-baf2-92250f4f4542`, commit `2948ebb`) enviado à
+  faixa de produção (envio EAS `38de6e00`, status COMPLETED). Espera a revisão do Google; a
+  página pública da Play ainda mostrava o 1.0.7 depois do envio.
+- iOS: versão 1.0.8 criada no App Store Connect com o build 56 (EAS
+  `1cbb803c-395b-4f02-9937-83c62ae7c646`) e enviada à revisão em 08/12 às 11:32 (Aguardando
+  revisão). O 1.0.7 (build 55) nunca foi lançado no iOS.
 
-1. Android: `eas submit -p android --id 6f840261-8254-4bf1-baf2-92250f4f4542` (vc 19, commit
-   `2948ebb`) e promover na faixa de produção no lugar do vc 18.
-2. iOS: `eas submit -p ios --id 1cbb803c-395b-4f02-9937-83c62ae7c646` (build 56). Se o 1.0.7
-   (build 55) ainda estiver em revisão/aguardando, trocar pelo 56; se já saiu, abrir a 1.0.8 com o 56.
-3. Publicado: atualizar `loja-publicado.json` (iOS e Android) e apagar este bloco.
-4. Avisos do Play Console no 1.0.7 (não bloqueiam, mas entram na próxima versão):
+Até publicar, o leitor de QR da caneca (#356) mostra "atualize o aplicativo" em quem instala
+pela loja, e a catraca do `npm run ota` segue em ❌.
+
+1. Publicado nas duas lojas: atualizar `loja-publicado.json` (iOS build 56, Android vc 19,
+   commit `2948ebb`) e apagar este bloco. A tarefa agendada `ledger-loja-108`, no Mac do
+   Matheus, confere as páginas públicas das lojas duas vezes por dia e abre esse PR.
+2. Avisos do Play Console no 1.0.7 (não bloqueiam, mas entram na próxima versão):
    `expo-audio` inicia serviço em primeiro plano restrito a partir de `BOOT_COMPLETED`
    (`AudioControlsService`, `AudioRecordingService`: falha no Android 15+), e APIs
    descontinuadas de exibição de ponta a ponta. Detalhes → `publicacao-ota-auditorias.md`.
