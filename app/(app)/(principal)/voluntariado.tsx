@@ -21,7 +21,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useColors } from "@/contexts/ThemeContext";
 import { useMembro } from "@/lib/useMembro";
 import { SeusDados, fichaCompleta } from "@/components/inscricoes/SeusDados";
-import { apiGet, apiPost, criarInscricaoApi, getVoluntariadoOpcoes, getSupervisorInfo, getEscalaServicos, type VoluntariadoOpcao } from "@/lib/api";
+import { apiGet, apiPost, criarInscricaoApi, getCultosFuncoes, getSupervisorInfo, getEscalaServicos } from "@/lib/api";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { cultosDeHoje } from "@/lib/janelaCheckin";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -38,7 +38,8 @@ import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { SecaoRecolhivel } from "@/components/ui/SecaoRecolhivel";
 import { escalaPendeResposta } from "@/lib/resumoEscalas";
-import { avisoTurnoDoServidor, turnosDoServidor, AVISO_TURNO, TURNOS_DOMINGO, type TurnoOpcao, type TurnoValor } from "@/lib/volTurno";
+import { ESCOLHA_VAZIA, faltaNaEscolha, payloadDaEscolha, type CatalogoCultos, type EscolhaCulto } from "@/lib/volCulto";
+import { EscolhaCultoSeletor } from "@/components/voluntariado/EscolhaCulto";
 import { cachePapelInclusao } from "@/lib/cachePapelInclusao";
 
 type EscalaApi = {
@@ -56,7 +57,6 @@ type EscalaApi = {
 type CheckinHist = { id: string; checked_in_at: string | null; servico: string | null; data: string | null };
 type EscalasResp = { escalas: EscalaApi[]; historico: CheckinHist[]; vol_profile_id: string | null };
 
-const MAX_AREAS = 2;
 
 // ⚠️ (01/12/2026) Recortava o HH:MM do ISO em UTC: todo card mostrava +3h
 // (09:30 virava 12:30). Agora converte para Brasília (`lib/escalas`).
@@ -224,20 +224,17 @@ export default function VoluntariadoScreen() {
   }
 
   // ---- Inscrição de voluntariado ----
-  const [opcoes, setOpcoes] = useState<VoluntariadoOpcao[]>([]);
+  const [catalogo, setCatalogo] = useState<CatalogoCultos>({ cultos: [], max_funcoes: 2 });
+  const [tentativaCatalogo, setTentativaCatalogo] = useState(0);
   const [opcoesLoading, setOpcoesLoading] = useState(true);
   const [opcoesErro, setOpcoesErro] = useState<string | null>(null);
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [email, setEmail] = useState("");
-  const [areas, setAreas] = useState<string[]>([]);
-  // Turno de PREFERÊNCIA aos domingos (07/12/2026 · decisão do Matheus): vem
-  // ANTES da área, é obrigatório na inscrição nova e não restringe a escala.
-  // Catálogo e aviso vêm do servidor (`/public/voluntariado/textos`); o
-  // fallback local é idêntico (`lib/volTurno.ts`).
-  const [turnos, setTurnos] = useState<TurnoOpcao[]>(() => TURNOS_DOMINGO.map((o) => ({ ...o })));
-  const [avisoTurno, setAvisoTurno] = useState<string>(AVISO_TURNO);
-  const [turno, setTurno] = useState<TurnoValor | null>(null);
+  // Fase 2 do Servir (08/12/2026): substitui o turno de preferência e a lista
+  // de áreas (vol_form_opcoes). O turno sai dos horários marcados (o ERP calcula).
+  const [escolha, setEscolha] = useState<EscolhaCulto>(ESCOLHA_VAZIA);
+  const [consentAntecedentes, setConsentAntecedentes] = useState(false);
   const [cpf, setCpf] = useState("");
   // Consentimento WhatsApp (Matheus, 30/11/2026): a inscrição pelo app não
   // criava o aceite que alimenta Comunicação > Contatos — a pessoa ficava
@@ -267,23 +264,22 @@ export default function VoluntariadoScreen() {
   useEffect(() => {
     let alive = true;
     setOpcoesLoading(true);
-    getVoluntariadoOpcoes()
+    setOpcoesErro(null);
+    getCultosFuncoes()
       .then((data) => {
-        if (alive) setOpcoes(data);
+        if (!data.cultos.length) throw new Error("vazio");
+        if (alive) setCatalogo(data);
       })
-      .catch((e) => {
-        if (alive) setOpcoesErro(e instanceof Error ? e.message : t("Falha ao carregar áreas."));
+      .catch(() => {
+        if (alive) setOpcoesErro(t("Não foi possível carregar os cultos. Toque para tentar de novo."));
       })
       .finally(() => {
         if (alive) setOpcoesLoading(false);
       });
-    apiGet<{ termos_lgpd?: string; aviso_optin?: string; turnos?: unknown; aviso_turno?: unknown }>("/public/voluntariado/textos", { auth: false })
+    apiGet<{ termos_lgpd?: string; aviso_optin?: string }>("/public/voluntariado/textos", { auth: false })
       .then((tx) => {
         if (!alive) return;
         if (tx?.aviso_optin) setAvisoOptin(tx.aviso_optin);
-        // Servidor antigo (sem `turnos`/`aviso_turno`) fica no fallback idêntico.
-        setTurnos(turnosDoServidor(tx?.turnos));
-        setAvisoTurno(avisoTurnoDoServidor(tx?.aviso_turno));
       })
       .catch(() => {
         /* sem o texto canônico o checkbox usa o fallback fixo abaixo */
@@ -291,22 +287,11 @@ export default function VoluntariadoScreen() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [tentativaCatalogo]);
 
-  function toggleArea(a: string) {
-    setAreas((prev) =>
-      prev.includes(a)
-        ? prev.filter((x) => x !== a)
-        : prev.length >= MAX_AREAS || (opcoes.find(o => o.label === a)?.ministerio && prev.some(x => opcoes.find(o => o.label === x)?.ministerio === opcoes.find(o => o.label === a)?.ministerio))
-        ? prev
-        : [...prev, a]
-    );
-  }
-
-  const opcoesAntecedentes = (Array.isArray(opcoes) ? opcoes : []).filter(
-    (o) => areas.includes(o.label) && o.exige_dados_menor
-  );
-  const precisaAntecedentes = opcoesAntecedentes.length > 0;
+  const cultoSel = catalogo.cultos.find((c) => c.chave === escolha.culto);
+  // Kids e Bridge: CPF, nome da mãe e autorização (o ERP exige o mesmo).
+  const precisaAntecedentes = !!cultoSel?.exige_antecedentes;
 
   async function enviar() {
     setError(null);
@@ -318,16 +303,9 @@ export default function VoluntariadoScreen() {
       setError(t("Preencha pelo menos nome e telefone."));
       return;
     }
-    if (!turno) {
-      setError(t("Escolha o turno de preferência aos domingos."));
-      return;
-    }
-    if (areas.length === 0) {
-      setError(t("Escolha pelo menos uma área para servir."));
-      return;
-    }
-    if (areas.length > MAX_AREAS) {
-      setError(`${t("Escolha no máximo")} ${MAX_AREAS} ${t("áreas.")}`);
+    const falta = faltaNaEscolha(cultoSel, escolha);
+    if (falta) {
+      setError(t(falta));
       return;
     }
     if (precisaAntecedentes) {
@@ -337,6 +315,10 @@ export default function VoluntariadoScreen() {
       }
       if (!nomeMae.trim()) {
         setError(t("Para Kids/Bridge, informe o nome da mãe."));
+        return;
+      }
+      if (!consentAntecedentes) {
+        setError(t("Autorize a consulta de antecedentes criminais para servir no Kids/Bridge."));
         return;
       }
     }
@@ -357,15 +339,17 @@ export default function VoluntariadoScreen() {
         email: email.trim(),
         cpf: cpfDigits,
         nome_mae: precisaAntecedentes ? nomeMae.trim() : null,
-        areas,
-        turno_preferencia: turno,
+        ...payloadDaEscolha(escolha),
+        ...(precisaAntecedentes ? { consentimento_antecedentes: true } : {}),
         membro_id: membro?.membroId ?? null,
         // Só envia quando o checkbox apareceu (membro SEM aceite). Com aceite
         // prévio o campo fica oculto e o payload omite a chave — enviar false
         // aqui bloquearia o reuso do aceite que a pessoa já tem.
         ...(mostrarOptin ? { whatsapp_optin: whatsappOptin } : {}),
       });
-      setSucessoMsg(resp.message || t("Inscrição recebida! Nossa equipe entrará em contato."));
+      setSucessoMsg(resp.vinculado
+        ? t("Pronto! Você já está no time e na função que escolheu. A coordenação vai falar com você.")
+        : resp.message || t("Inscrição recebida! Nossa equipe entrará em contato."));
       setEnviado(true);
     } catch (e) {
       const err = e as Error & { status?: number };
@@ -749,79 +733,19 @@ export default function VoluntariadoScreen() {
                 </>
               )}
 
-              {/* Turno ANTES da área (07/12/2026): as áreas só aparecem depois
-                  dele. É preferência — o aviso diz isso ao escolher. */}
-              <Text style={styles.fieldLabel}>{t("Turno de preferência aos domingos")}</Text>
-              <View style={styles.turnos} accessibilityRole="radiogroup">
-                {turnos.map((o) => {
-                  const sel = turno === o.valor;
-                  return (
-                    <Pressable
-                      key={o.valor}
-                      onPress={() => setTurno(o.valor)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: sel }}
-                      accessibilityLabel={t(o.rotulo)}
-                      style={[styles.turno, sel && styles.turnoSel]}
-                    >
-                      <Text style={[styles.turnoRotulo, sel && styles.turnoTxtSel]}>{t(o.rotulo)}</Text>
-                      {!!o.detalhe && <Text style={[styles.turnoDetalhe, sel && styles.turnoTxtSel]}>{t(o.detalhe)}</Text>}
-                    </Pressable>
-                  );
-                })}
-              </View>
-              {!!turno && (
-                <View style={styles.aviso}>
-                  <Text style={styles.avisoTexto}>{t(avisoTurno)}</Text>
-                </View>
-              )}
-
-              {!turno ? (
-                <Text style={styles.muted}>{t("Escolha primeiro o turno de preferência para ver as áreas.")}</Text>
+              {/* Fase 2 do Servir (08/12/2026): culto → horários → até 2 funções.
+                  O catálogo e a régua são do ERP; Kids e Bridge pedem CPF, nome
+                  da mãe e a autorização de antecedentes. */}
+              {opcoesLoading ? (
+                <Text style={styles.muted}>{t("Carregando cultos…")}</Text>
+              ) : opcoesErro ? (
+                <Pressable onPress={() => setTentativaCatalogo((n) => n + 1)} accessibilityRole="button">
+                  <Text style={styles.error}>{t("Não foi possível carregar os cultos. Toque para tentar de novo.")}</Text>
+                </Pressable>
               ) : (
-                <>
-                  <Text style={styles.fieldLabel}>
-                    {t("Escolha seu primeiro e segundo interesse")}
-                  </Text>
-                  {opcoesLoading ? (
-                    <Text style={styles.muted}>{t("Carregando áreas…")}</Text>
-                  ) : opcoesErro ? (
-                    <Text style={styles.error}>{opcoesErro}</Text>
-                  ) : (
-                    <View style={styles.chips}>
-                      {opcoes.map((o) => {
-                        const sel = areas.includes(o.label);
-                        const disabled = !sel && (areas.length >= MAX_AREAS || (!!o.ministerio && areas.some(a => opcoes.find(x => x.label === a)?.ministerio === o.ministerio)));
-                        return (
-                          <Pressable
-                            key={o.label}
-                            style={[
-                              styles.chip,
-                              sel && styles.chipSel,
-                              disabled && { opacity: 0.4 },
-                            ]}
-                            onPress={() => !disabled && toggleArea(o.label)}
-                          >
-                            <Text style={[styles.chipTxt, sel && styles.chipTxtSel]}>{sel ? `${areas.indexOf(o.label) + 1}º · ` : ""}{o.label}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  )}
-
-                  <Text style={styles.muted}>{t("O segundo interesse é opcional e deve ser de outro ministério. A coordenação fará o primeiro contato.")}</Text>
-                  {areas.map((a, i) => <Text key={a} style={styles.fieldLabel}>{i + 1}º {t("interesse")}: {a}</Text>)}
-                  {areas.length === 2 && <Button title={t("Inverter interesses")} onPress={() => setAreas(([a,b]) => [b,a])} />}
-                </>
+                <EscolhaCultoSeletor catalogo={catalogo} value={escolha} onChange={(v) => { setEscolha(v); setError(null); }} />
               )}
 
-              {/* Antecedentes (Kids/Bridge — vem do form-opcoes) */}
-              {opcoesAntecedentes.map((o) => (
-                <View key={o.label} style={styles.aviso}>
-                  {!!o.aviso_titulo && <Text style={styles.avisoTitulo}>{o.aviso_titulo}</Text>}
-                  {!!o.aviso_texto && <Text style={styles.avisoTexto}>{o.aviso_texto}</Text>}
-                </View>
-              ))}
               {precisaAntecedentes && (
                 <>
                   <Input
@@ -838,6 +762,12 @@ export default function VoluntariadoScreen() {
                     onChangeText={setNomeMae}
                     placeholder={t("Nome completo da mãe")}
                     autoCapitalize="words"
+                  />
+                  <Checkbox
+                    label={t("Autorizo a CBRio a consultar os antecedentes criminais para a triagem de voluntariado no ministério infantil/adolescentes, conforme a LGPD.")}
+                    checked={consentAntecedentes}
+                    disabled={enviando || loading}
+                    onChange={setConsentAntecedentes}
                   />
                 </>
               )}

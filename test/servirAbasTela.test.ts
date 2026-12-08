@@ -44,7 +44,7 @@ vi.mock("expo-router", async () => {
 });
 vi.mock("@/lib/api", () => ({
   apiGet: m.get, apiPost: m.post, salvarDisponibilidade: m.salvar,
-  criarInscricaoApi: vi.fn(), getVoluntariadoOpcoes: () => Promise.resolve([]),
+  criarInscricaoApi: vi.fn(), getCultosFuncoes: () => Promise.resolve({ cultos: [], max_funcoes: 2 }),
   getSupervisorInfo: () => Promise.resolve({ supervisor: false }), getEscalaServicos: vi.fn(),
 }));
 
