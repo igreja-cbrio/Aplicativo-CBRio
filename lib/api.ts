@@ -10,6 +10,7 @@
 import type { CultoOpcao } from "./disponibilidadeSemanas";
 import { supabase } from "./supabase";
 import type { Marcadores } from "./marcadoresJornada";
+import type { TurnoValor } from "./volTurno";
 
 // Usar `www.` direto: cbrio.org -> www.cbrio.org redireciona 307 e
 // alguns clients dropam o header Authorization na hora de seguir.
@@ -432,6 +433,10 @@ export type InscricaoVoluntariado = {
   // Explícito: true grava o aceite (mem_membros + prova); false bloqueia o
   // reuso do aceite antigo pelo trigger; ausente = comportamento antigo.
   whatsapp_optin?: boolean;
+  // Turno de PREFERÊNCIA aos domingos (07/12/2026 · `lib/volTurno.ts`). Não é
+  // disponibilidade: não restringe escala. O servidor saneia (inválido vira
+  // ausente) e o binário antigo simplesmente não manda.
+  turno_preferencia?: TurnoValor;
 };
 
 export type InscricaoGrupo = {
@@ -567,8 +572,9 @@ export function sairDoTime(teamId: string) {
 
 // ===== ADMIN do Servir · pessoas × times × cultos (só papel admin; o servidor trava com 403) =====
 export type AdminPessoa = { id: string; full_name: string; avatar_url: string | null; rodizio_semana: number | null; times: string[];
-  /** Inscrita pelo formulário e ainda sem perfil: id `insc:<id>`, sem times. */
-  inscricao?: { id: string; status: string; area: string | null };
+  /** Inscrita pelo formulário e ainda sem perfil: id `insc:<id>`, sem times.
+   *  `turno_preferencia` (07/12/2026): só PREFERÊNCIA de domingo; ausente = servidor antigo. */
+  inscricao?: { id: string; status: string; area: string | null; turno_preferencia?: TurnoValor | null };
 };
 export type AdminVinculo = {
   id: string; team_id: string; team_name: string | null; team_area: string | null;
@@ -596,8 +602,9 @@ export type AdminPessoaDetalhe = {
   pode_rodizio?: boolean;
   /** Tem cadastro da igreja ligado ao perfil (sem ele não dá pra tornar líder). Servidor antigo não manda. */
   tem_cadastro?: boolean;
-  /** Inscrição do formulário (aberta). Sem perfil ainda: `pessoa.id` é `insc:<id>`. */
-  inscricao?: { id: string; status: string; area: string | null } | null;
+  /** Inscrição do formulário (aberta). Sem perfil ainda: `pessoa.id` é `insc:<id>`.
+   *  `turno_preferencia` (07/12/2026): só PREFERÊNCIA de domingo; ausente = servidor antigo. */
+  inscricao?: { id: string; status: string; area: string | null; turno_preferencia?: TurnoValor | null } | null;
   /** Cultos de liderança/editor, vindos do servidor (a lista não vive no app). */
   opcoes_culto?: { chave: string; rotulo: string }[];
   /** Só admin: torna editor de culto (escala todos os times daquele culto). */

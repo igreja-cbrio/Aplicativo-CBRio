@@ -41,6 +41,7 @@ import { router, type Href } from "expo-router";
  *   ├── /voluntariado      barra: Servir
  *   │   ├── /escala-supervisor
  *   │   ├── /liturgia          (liturgia do culto · só leitura)
+ *   │   ├── /kids-inclusao     (equipe de inclusão do Kids · também abre de /kids)
  *   │   └── /checkin-voluntarios   (só no dia do culto)
  *   ├── /cuidados          barra
  *   ├── /devocional        barra (casa de 5 portas · 23/09/2026)
@@ -110,6 +111,9 @@ const PAI: Record<string, string> = {
   // Check-in do supervisor: entra PELA aba Servir (pedido do Matheus, 25/08),
   // então o pai é /voluntariado — não /escala-supervisor, que é irmã.
   "/checkin-voluntarios": "/voluntariado",
+  // Equipe de inclusão do Kids (07/12/2026): entra pela aba Servir (e pela push
+  // da confirmação). Aberta pela tela do Kids (`origem=kids`), volta para ela.
+  "/kids-inclusao": "/voluntariado",
 
   // devocional
   "/anotacoes": "/devocional",
@@ -216,6 +220,7 @@ export function rotaPai(rota: string, params: Record<string, unknown> = {}): str
   // que estava escolhido (03/12/2026 · Marcos). Pelo card de Minhas escalas
   // continua voltando para o Servir.
   if (params.origem === "escala" && limpa === "/liturgia") return "/escala-supervisor";
+  if (params.origem === "kids" && limpa === "/kids-inclusao") return "/kids";
   return PAI[limpa] ?? "/";
 }
 

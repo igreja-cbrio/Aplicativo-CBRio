@@ -38,6 +38,8 @@ import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { SecaoRecolhivel } from "@/components/ui/SecaoRecolhivel";
 import { escalaPendeResposta } from "@/lib/resumoEscalas";
+import { avisoTurnoDoServidor, turnosDoServidor, AVISO_TURNO, TURNOS_DOMINGO, type TurnoOpcao, type TurnoValor } from "@/lib/volTurno";
+import { cachePapelInclusao } from "@/lib/cachePapelInclusao";
 
 type EscalaApi = {
   id: string;
@@ -99,6 +101,20 @@ export default function VoluntariadoScreen() {
       })
       .catch(() => {});
   }, []));
+  // Equipe de inclusão do Kids (07/12/2026): lista do admin + escaladas do time
+  // Inclusão Kids. Quem decide é o SERVIDOR; falha esconde o cartão (a tela em si
+  // mostra o erro, nunca uma lista vazia). A resposta fica 5 minutos em memória
+  // por conta (`lib/cachePapelInclusao`): o foco da aba não pergunta toda vez.
+  const [equipeInclusao, setEquipeInclusao] = useState(false);
+  const uid = user?.id ?? null;
+  useFocusEffect(useCallback(() => {
+    let vivo = true;
+    cachePapelInclusao
+      .obter(uid, () => apiGet<unknown>("/app/kids/inclusao/papel", uid ? { expectedUserId: uid } : undefined))
+      .then((p) => { if (vivo) setEquipeInclusao(p.equipe); })
+      .catch(() => { if (vivo) setEquipeInclusao(false); });
+    return () => { vivo = false; };
+  }, [uid]));
   const colors = useColors();
   const t = useT();
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -215,6 +231,13 @@ export default function VoluntariadoScreen() {
   const [telefone, setTelefone] = useState("");
   const [email, setEmail] = useState("");
   const [areas, setAreas] = useState<string[]>([]);
+  // Turno de PREFERÊNCIA aos domingos (07/12/2026 · decisão do Matheus): vem
+  // ANTES da área, é obrigatório na inscrição nova e não restringe a escala.
+  // Catálogo e aviso vêm do servidor (`/public/voluntariado/textos`); o
+  // fallback local é idêntico (`lib/volTurno.ts`).
+  const [turnos, setTurnos] = useState<TurnoOpcao[]>(() => TURNOS_DOMINGO.map((o) => ({ ...o })));
+  const [avisoTurno, setAvisoTurno] = useState<string>(AVISO_TURNO);
+  const [turno, setTurno] = useState<TurnoValor | null>(null);
   const [cpf, setCpf] = useState("");
   // Consentimento WhatsApp (Matheus, 30/11/2026): a inscrição pelo app não
   // criava o aceite que alimenta Comunicação > Contatos — a pessoa ficava
@@ -254,9 +277,13 @@ export default function VoluntariadoScreen() {
       .finally(() => {
         if (alive) setOpcoesLoading(false);
       });
-    apiGet<{ termos_lgpd: string; aviso_optin: string }>("/public/voluntariado/textos", { auth: false })
+    apiGet<{ termos_lgpd?: string; aviso_optin?: string; turnos?: unknown; aviso_turno?: unknown }>("/public/voluntariado/textos", { auth: false })
       .then((tx) => {
-        if (alive && tx?.aviso_optin) setAvisoOptin(tx.aviso_optin);
+        if (!alive) return;
+        if (tx?.aviso_optin) setAvisoOptin(tx.aviso_optin);
+        // Servidor antigo (sem `turnos`/`aviso_turno`) fica no fallback idêntico.
+        setTurnos(turnosDoServidor(tx?.turnos));
+        setAvisoTurno(avisoTurnoDoServidor(tx?.aviso_turno));
       })
       .catch(() => {
         /* sem o texto canônico o checkbox usa o fallback fixo abaixo */
@@ -289,6 +316,10 @@ export default function VoluntariadoScreen() {
     }
     if (!nome || !telefone) {
       setError(t("Preencha pelo menos nome e telefone."));
+      return;
+    }
+    if (!turno) {
+      setError(t("Escolha o turno de preferência aos domingos."));
       return;
     }
     if (areas.length === 0) {
@@ -327,6 +358,7 @@ export default function VoluntariadoScreen() {
         cpf: cpfDigits,
         nome_mae: precisaAntecedentes ? nomeMae.trim() : null,
         areas,
+        turno_preferencia: turno,
         membro_id: membro?.membroId ?? null,
         // Só envia quando o checkbox apareceu (membro SEM aceite). Com aceite
         // prévio o campo fica oculto e o payload omite a chave — enviar false
@@ -495,6 +527,22 @@ export default function VoluntariadoScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.supervisorTitulo}>{t("Pessoas do Servir")}</Text>
                 <Text style={styles.supervisorTxt}>{t("Vincule pessoas aos seus times e diga em quais cultos elas servem.")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+            </Pressable>
+          )}
+
+          {equipeInclusao && (
+            <Pressable
+              style={styles.supervisorCard}
+              onPress={() => router.push("/kids-inclusao" as any)}
+              accessibilityRole="button"
+              accessibilityLabel={t("Inclusão Kids")}
+            >
+              <Ionicons name="heart-circle" size={22} color={colors.brandPale} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.supervisorTitulo}>{t("Inclusão Kids")}</Text>
+                <Text style={styles.supervisorTxt}>{t("Veja as crianças de inclusão que vêm aos próximos cultos e se prepare para recebê-las.")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
             </Pressable>
@@ -701,38 +749,71 @@ export default function VoluntariadoScreen() {
                 </>
               )}
 
-              <Text style={styles.fieldLabel}>
-                {t("Escolha seu primeiro e segundo interesse")}
-              </Text>
-              {opcoesLoading ? (
-                <Text style={styles.muted}>{t("Carregando áreas…")}</Text>
-              ) : opcoesErro ? (
-                <Text style={styles.error}>{opcoesErro}</Text>
-              ) : (
-                <View style={styles.chips}>
-                  {opcoes.map((o) => {
-                    const sel = areas.includes(o.label);
-                    const disabled = !sel && (areas.length >= MAX_AREAS || (!!o.ministerio && areas.some(a => opcoes.find(x => x.label === a)?.ministerio === o.ministerio)));
-                    return (
-                      <Pressable
-                        key={o.label}
-                        style={[
-                          styles.chip,
-                          sel && styles.chipSel,
-                          disabled && { opacity: 0.4 },
-                        ]}
-                        onPress={() => !disabled && toggleArea(o.label)}
-                      >
-                        <Text style={[styles.chipTxt, sel && styles.chipTxtSel]}>{sel ? `${areas.indexOf(o.label) + 1}º · ` : ""}{o.label}</Text>
-                      </Pressable>
-                    );
-                  })}
+              {/* Turno ANTES da área (07/12/2026): as áreas só aparecem depois
+                  dele. É preferência — o aviso diz isso ao escolher. */}
+              <Text style={styles.fieldLabel}>{t("Turno de preferência aos domingos")}</Text>
+              <View style={styles.turnos} accessibilityRole="radiogroup">
+                {turnos.map((o) => {
+                  const sel = turno === o.valor;
+                  return (
+                    <Pressable
+                      key={o.valor}
+                      onPress={() => setTurno(o.valor)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: sel }}
+                      accessibilityLabel={t(o.rotulo)}
+                      style={[styles.turno, sel && styles.turnoSel]}
+                    >
+                      <Text style={[styles.turnoRotulo, sel && styles.turnoTxtSel]}>{t(o.rotulo)}</Text>
+                      {!!o.detalhe && <Text style={[styles.turnoDetalhe, sel && styles.turnoTxtSel]}>{t(o.detalhe)}</Text>}
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {!!turno && (
+                <View style={styles.aviso}>
+                  <Text style={styles.avisoTexto}>{t(avisoTurno)}</Text>
                 </View>
               )}
 
-              <Text style={styles.muted}>{t("O segundo interesse é opcional e deve ser de outro ministério. A coordenação fará o primeiro contato.")}</Text>
-              {areas.map((a, i) => <Text key={a} style={styles.fieldLabel}>{i + 1}º {t("interesse")}: {a}</Text>)}
-              {areas.length === 2 && <Button title={t("Inverter interesses")} onPress={() => setAreas(([a,b]) => [b,a])} />}
+              {!turno ? (
+                <Text style={styles.muted}>{t("Escolha primeiro o turno de preferência para ver as áreas.")}</Text>
+              ) : (
+                <>
+                  <Text style={styles.fieldLabel}>
+                    {t("Escolha seu primeiro e segundo interesse")}
+                  </Text>
+                  {opcoesLoading ? (
+                    <Text style={styles.muted}>{t("Carregando áreas…")}</Text>
+                  ) : opcoesErro ? (
+                    <Text style={styles.error}>{opcoesErro}</Text>
+                  ) : (
+                    <View style={styles.chips}>
+                      {opcoes.map((o) => {
+                        const sel = areas.includes(o.label);
+                        const disabled = !sel && (areas.length >= MAX_AREAS || (!!o.ministerio && areas.some(a => opcoes.find(x => x.label === a)?.ministerio === o.ministerio)));
+                        return (
+                          <Pressable
+                            key={o.label}
+                            style={[
+                              styles.chip,
+                              sel && styles.chipSel,
+                              disabled && { opacity: 0.4 },
+                            ]}
+                            onPress={() => !disabled && toggleArea(o.label)}
+                          >
+                            <Text style={[styles.chipTxt, sel && styles.chipTxtSel]}>{sel ? `${areas.indexOf(o.label) + 1}º · ` : ""}{o.label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )}
+
+                  <Text style={styles.muted}>{t("O segundo interesse é opcional e deve ser de outro ministério. A coordenação fará o primeiro contato.")}</Text>
+                  {areas.map((a, i) => <Text key={a} style={styles.fieldLabel}>{i + 1}º {t("interesse")}: {a}</Text>)}
+                  {areas.length === 2 && <Button title={t("Inverter interesses")} onPress={() => setAreas(([a,b]) => [b,a])} />}
+                </>
+              )}
 
               {/* Antecedentes (Kids/Bridge — vem do form-opcoes) */}
               {opcoesAntecedentes.map((o) => (
@@ -876,6 +957,23 @@ const makeStyles = (colors: Palette) =>
     chipSel: { backgroundColor: colors.primary, borderColor: colors.primary },
     chipTxt: { color: colors.text, fontSize: font.size.sm },
     chipTxtSel: { color: "#fff", fontWeight: "700" },
+    turnos: { flexDirection: "row", gap: spacing.sm },
+    turno: {
+      flex: 1,
+      minHeight: 64,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceAlt,
+      justifyContent: "center",
+      gap: 2,
+    },
+    turnoSel: { backgroundColor: colors.primary, borderColor: colors.primary },
+    turnoRotulo: { color: colors.text, fontSize: font.size.md, fontWeight: "800" },
+    turnoDetalhe: { color: colors.textMuted, fontSize: font.size.sm },
+    turnoTxtSel: { color: "#fff" },
     aviso: {
       backgroundColor: colors.surface,
       borderRadius: radius.md,

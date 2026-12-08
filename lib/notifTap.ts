@@ -3,6 +3,7 @@ import { destinoDevocionalKids } from "@/lib/kidsDevocionalDestino";
 import { destinoAvisoKids } from "@/lib/kidsAvisoDestino";
 import { destinoCertificadoKids } from "@/lib/kidsCertificadoDestino";
 import { destinoNotificacaoBatismo } from "@/lib/batismoFotosDestino";
+import { destinoInclusaoKids, DESTINO_VESPERA_KIDS } from "@/lib/kidsInclusao";
 import { destinoNotificacaoChat } from "@/lib/assistenteChat";
 import { router } from "expo-router";
 import * as Notifications from "expo-notifications";
@@ -163,6 +164,16 @@ export function attachNotifTapListener(): () => void {
       // Kids chamando o responsável no culto: leva à área Kids (sem dado clínico).
       case "kids_chamar_responsavel":
         router.navigate("/kids");
+        return;
+      // Pré-check-in do Kids (07/12/2026). ⚠️ Os DOIS mapas andam juntos
+      // (aqui e `notificacoes.tsx`). Véspera do culto → tela do pré-check-in;
+      // confirmação de criança de inclusão (só a equipe recebe) → lista da
+      // equipe no culto do aviso. A push não leva nome nem condição.
+      case "kids_precheckin_vespera":
+        router.navigate(DESTINO_VESPERA_KIDS);
+        return;
+      case "kids_inclusao_confirmacao":
+        router.navigate(destinoInclusaoKids(data as Record<string, unknown>));
         return;
       case "comunicado": {
         router.navigate(destinoNotificacaoComunicado(data));
