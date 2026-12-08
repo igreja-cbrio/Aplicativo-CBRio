@@ -1386,8 +1386,16 @@ const MUTANTES = [
     // "Escalar mesmo assim" só existe quando o servidor disse quem e por quê.
     nome: "erroEscalar: oferece insistir sem o servidor ter dito quem foi recusado",
     arq: "lib/erroEscalar.ts",
-    de: " && Array.isArray(corpo.pulados) && corpo.pulados.length > 0;",
+    de: ' && Array.isArray(corpo.pulados)\n    && corpo.pulados.some((p) => p?.codigo !== "antecedentes");',
     para: ";",
+  },
+  {
+    // Background check em triagem (Kids, Bridge · 07/12/2026) nunca cede ao
+    // "Escalar mesmo assim": recusa só de antecedentes não oferece insistir.
+    nome: "erroEscalar: oferece insistir em quem está em triagem do background check",
+    arq: "lib/erroEscalar.ts",
+    de: '    && corpo.pulados.some((p) => p?.codigo !== "antecedentes");',
+    para: "    && corpo.pulados.length > 0;",
   },
   {
     // A linha só avisa quando o servidor MARCOU a pessoa: texto que sobrou no
