@@ -30,6 +30,12 @@ describe("menu lateral e atalhos do app", () => {
     expect(destinations).not.toContain("/carta-transferencia");
     expect(rotaPai("/carta-transferencia")).toBe("/perfil");
     expect(rotaPai("/carta-transferencia", { origem: "cuidados" })).toBe("/cuidados");
+    // 08/12/2026: o cartão aberto pelo atalho "Mostrar meu QR" do Servir volta
+    // para o Servir; pelo Meu perfil (ou sem origem) continua voltando ao perfil.
+    expect(rotaPai("/cartoes")).toBe("/perfil");
+    expect(rotaPai("/cartoes", { origem: "servir" })).toBe("/voluntariado");
+    expect(rotaPai("/cartoes?origem=servir", { origem: "servir" })).toBe("/voluntariado");
+    expect(rotaPai("/cartoes", { origem: "kids" })).toBe("/perfil");
     // Conteúdos mudou pra dentro do Devocional (porta própria), fora do menu.
     expect(destinations).not.toContain("/conteudos");
     expect(destinations).toContain("/videos");

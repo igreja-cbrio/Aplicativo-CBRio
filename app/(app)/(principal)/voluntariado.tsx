@@ -40,6 +40,7 @@ import { SecaoRecolhivel } from "@/components/ui/SecaoRecolhivel";
 import { escalaPendeResposta } from "@/lib/resumoEscalas";
 import { avisoTurnoDoServidor, turnosDoServidor, AVISO_TURNO, TURNOS_DOMINGO, type TurnoOpcao, type TurnoValor } from "@/lib/volTurno";
 import { cachePapelInclusao } from "@/lib/cachePapelInclusao";
+import { trackEvento } from "@/lib/telemetria";
 
 type EscalaApi = {
   id: string;
@@ -563,6 +564,7 @@ export default function VoluntariadoScreen() {
             </Pressable>
           )}
 
+
           {inscrito ? (
             <View style={styles.section}>
               <View style={styles.statusCard}>
@@ -608,6 +610,33 @@ export default function VoluntariadoScreen() {
                   </SecaoRecolhivel>
                 )
               )}
+
+              {/* Atalho para o QR do cartão de membro (08/12/2026). O check-in dos
+                  voluntários aceita esse QR (ERP · `resolverVoluntarioPorQr`), mas o
+                  caminho era menu → nome → Meu perfil → Cartão de Membro. Fica
+                  DEPOIS do que pede resposta (que segue no topo) e antes das abas.
+                  Só para quem o servidor já trata como voluntário (`integrado`):
+                  quem está com a inscrição em análise ainda não tem time, e o
+                  leitor da equipe recusa o QR dele (o totem resolve na hora, mas
+                  pedindo à equipe a área, por cima da análise do ministério).
+                  `origem: "servir"` faz a seta do cartão voltar para cá
+                  (`lib/hierarquia.ts`), e não para o Meu perfil. */}
+              <Pressable
+                style={[styles.supervisorCard, styles.atalhoQr]}
+                onPress={() => {
+                  trackEvento("servir_qr_atalho");
+                  router.push({ pathname: "/cartoes", params: { origem: "servir" } });
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t("Mostrar meu QR")}
+              >
+                <Ionicons name="qr-code" size={22} color={colors.brandPale} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.supervisorTitulo}>{t("Mostrar meu QR")}</Text>
+                  <Text style={styles.supervisorTxt}>{t("Mostre o QR do seu cartão de membro no check-in dos voluntários.")}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+              </Pressable>
 
               <View style={styles.abasRow} accessibilityRole="tablist">
                 {([
@@ -929,6 +958,8 @@ const makeStyles = (colors: Palette) =>
       alignItems: "center",
       marginBottom: spacing.md,
     },
+    // Dentro da seção (que já tem `gap`), sem a margem de baixo dos atalhos do topo.
+    atalhoQr: { marginBottom: 0 },
     painelDisponibilidade: { gap: spacing.md },
     painelOculto: { display: "none" },
     escalaCompacta: { padding: 14, gap: 10 },

@@ -1397,6 +1397,29 @@ const MUTANTES = [
     de: '  if (!v || v.indisponivel !== true) return "";',
     para: '  if (!v) return "";',
   },
+  // ── Atalho "Mostrar meu QR" na aba Servir (08/12/2026) ──
+  {
+    // Sem a regra, o cartão aberto pelo Servir sobe para o Meu perfil.
+    nome: "hierarquia: o cartão aberto pelo Servir volta para o Meu perfil",
+    arq: "lib/hierarquia.ts",
+    de: '  if (params.origem === "servir" && limpa === "/cartoes") return "/voluntariado";',
+    para: "",
+  },
+  {
+    // A tela abre o cartão sem dizer de onde veio: a seta perde o caminho de volta.
+    nome: "Servir: o atalho do QR abre o cartão sem origem",
+    arq: "app/(app)/(principal)/voluntariado.tsx",
+    de: 'router.push({ pathname: "/cartoes", params: { origem: "servir" } });',
+    para: 'router.push("/cartoes");',
+  },
+  {
+    // O atalho mora no ramo de quem serve: abrir esse ramo para quem ainda não
+    // serve mostra o QR a quem o leitor da equipe recusa.
+    nome: "Servir: o atalho do QR aparece para quem ainda não serve",
+    arq: "app/(app)/(principal)/voluntariado.tsx",
+    de: "          ) : integrado ? (",
+    para: "          ) : (integrado || true) ? (",
+  },
 ];
 
 // ⚠️ O working tree deste repo tem arquivos com CRLF (Windows), então casar a
