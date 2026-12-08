@@ -61,7 +61,7 @@ import {
   HORARIO_TODOS, horarioMarcado, faltaEscolherHorario, type Celebracao,
 } from "@/lib/escalaHorario";
 import { aposEscalarDeNovo, podeEscalarDeNovo } from "@/lib/escalaReescalar";
-import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato, rotuloDoCandidato } from "@/lib/erroEscalar";
+import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato, rotuloDoCandidato, travadoPorAntecedentes } from "@/lib/erroEscalar";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { useT } from "@/lib/i18n";
 import { fundoDaFolha } from "@/lib/folha";
@@ -615,10 +615,14 @@ export default function EscalaSupervisorScreen() {
     const fora = !!opcoes?.fora;
     const escalado = v.id ? jaNoTime.has(v.id) : false;
     const pref = rotuloPreferencia(v);
-    const travado = fora && v.pode_escalar === false;
+    // Background check em triagem (Kids, Bridge · 07/12/2026): não escala nem com
+    // "Escalar mesmo assim"; o toque só explica.
+    const semCheck = travadoPorAntecedentes(v);
+    const travado = (fora && v.pode_escalar === false) || semCheck;
     // Marcada pelo servidor (ausência registrada ou outro culto no horário), ou
     // recusada agora: o toque abre o aviso em vez de escalar.
     const motivoTrava = travaServidor?.id === v.id ? travaServidor.texto : (avisoDoCandidato(v) ? `${v.full_name} ${avisoDoCandidato(v)}` : "");
+    const marcouCulto = !fora && v.culto_marcado === true && !v.indisponivel;
     const comAviso = fora || !!motivoTrava;
     const confirmando = comAviso && (confirmarId === v.id || travaServidor?.id === v.id);
     const fecharAviso = () => { setConfirmarId(null); if (travaServidor?.id === v.id) setTravaServidor(null); };
@@ -642,6 +646,8 @@ export default function EscalaSupervisorScreen() {
               <Text style={[styles.pequeno, { color: colors.warning }]} numberOfLines={2}>{`${t("Não é do time")} ${nomeDoTimeAdd} · ${ondeServe}`}</Text>
             ) : rotuloDoCandidato(v, t) ? (
               <Text style={[styles.pequeno, { color: colors.danger }]} numberOfLines={2}>{rotuloDoCandidato(v, t)}</Text>
+            ) : marcouCulto ? (
+              <Text style={[styles.pequeno, { color: colors.success }]} numberOfLines={1}>{t("marcou este culto")}</Text>
             ) : pref && <Text style={[styles.pequeno, { color: pref.fora ? colors.warning : colors.success }]} numberOfLines={1}>{pref.txt}</Text>}
           </View>
           {salvandoId === v.id ? <ActivityIndicator color={colors.primary} />
@@ -669,7 +675,9 @@ export default function EscalaSupervisorScreen() {
         {confirmando && (
           <View style={[styles.avisoFora, { borderColor: colors.warning + "88", backgroundColor: colors.warning + "14" }]}>
             <Text style={[styles.pequeno, { color: colors.text }]}>
-              {travado
+              {semCheck
+                ? `${v.full_name} ${t("está em triagem do background check e só pode ser escalado(a) neste culto depois que a coordenação concluir a triagem.")}`
+                : travado
                 ? `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}. ${t("Só admin ou supervisor do culto escala quem não é do time. Vincule a pessoa ao time em Pessoas do Servir e escale de novo.")}`
                 : `${[fora ? `${v.full_name} ${t("não está no time")} ${nomeDoTimeAdd}` : "", motivoTrava].filter(Boolean).join(". ")}. ${t("Escalar mesmo assim?")}`}
             </Text>

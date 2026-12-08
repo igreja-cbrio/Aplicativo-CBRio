@@ -11,12 +11,22 @@
 // `ErroApi` carrega.
 // ============================================================================
 
-export type Pulado = { nome?: string | null; motivo?: string | null };
+export type Pulado = { nome?: string | null; motivo?: string | null; codigo?: string | null };
 export type CorpoErroEscalar = { error?: string; codigo?: string; pulados?: Pulado[] } | null | undefined;
 
-/** A recusa é das que o supervisor pode passar por cima? */
+/**
+ * A recusa é das que o supervisor pode passar por cima?
+ * ⚠️ Background check em triagem (Kids, Bridge · 07/12/2026) NUNCA cede: o
+ * servidor responde `codigo: "antecedentes"` ou marca o pulado com esse código.
+ */
 export function podeEscalarMesmoAssim(corpo: CorpoErroEscalar): boolean {
-  return !!corpo && corpo.codigo === "indisponivel" && Array.isArray(corpo.pulados) && corpo.pulados.length > 0;
+  return !!corpo && corpo.codigo === "indisponivel" && Array.isArray(corpo.pulados)
+    && corpo.pulados.some((p) => p?.codigo !== "antecedentes");
+}
+
+/** A pessoa da lista está travada pelo background check (não há como insistir). */
+export function travadoPorAntecedentes(v: { escalavel?: boolean; indisponivel_codigo?: string | null } | null | undefined): boolean {
+  return !!v && (v.escalavel === false || v.indisponivel_codigo === "antecedentes");
 }
 
 /** "Fulana marcou que não pode neste culto". Vazio quando não há o que dizer. */

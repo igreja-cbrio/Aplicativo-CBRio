@@ -1800,6 +1800,13 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "marcou só": { en: "only signed up for", es: "marcó solo" },
   "só": { en: "only", es: "solo" },
   "data bloqueada": { en: "date blocked", es: "fecha bloqueada" },
+  "marcou este culto": { en: "chose this service", es: "marcó este culto" },
+  "Em triagem do background check": { en: "Background check in review", es: "Verificación de antecedentes en análisis" },
+  "Background check não aprovado": { en: "Background check not approved", es: "Verificación de antecedentes no aprobada" },
+  "está em triagem do background check e só pode ser escalado(a) neste culto depois que a coordenação concluir a triagem.": {
+    en: "has a background check in review and can only be scheduled for this service after the coordinators finish it.",
+    es: "tiene la verificación de antecedentes en análisis y solo puede ser escalado(a) en este culto cuando la coordinación la concluya.",
+  },
   "não pode neste culto": { en: "unavailable for this service", es: "no puede en este culto" },
   "Viagem, prova, etc.": { en: "Travel, exam, etc.", es: "Viaje, examen, etc." },
   "Data de início inválida (DD/MM/AAAA).": { en: "Invalid start date (DD/MM/YYYY).", es: "Fecha de inicio inválida (DD/MM/AAAA)." },
