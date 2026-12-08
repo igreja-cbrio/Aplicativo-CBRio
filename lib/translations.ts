@@ -3128,4 +3128,17 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "outro": { en: "other", es: "otro" },
   "Confirmado em": { en: "Confirmed on", es: "Confirmado el" },
   "São informações de saúde de uma criança. Use só para se preparar para recebê-la e não compartilhe.": { en: "This is a child's health information. Use it only to get ready to welcome them and do not share it.", es: "Es información de salud de un niño. Úsala solo para prepararte para recibirlo y no la compartas." },
+  // Servir · Fase 2 (08/12/2026): culto → horário → função
+  "Carregando cultos…": { en: "Loading services…", es: "Cargando cultos…" },
+  "Não foi possível carregar os cultos. Toque para tentar de novo.": { en: "Could not load the services. Tap to try again.", es: "No fue posible cargar los cultos. Toca para intentar de nuevo." },
+  "Pronto! Você já está no time e na função que escolheu. A coordenação vai falar com você.": { en: "Done! You are already on the team and in the role you chose. The coordinators will contact you.", es: "¡Listo! Ya estás en el equipo y en la función que elegiste. La coordinación hablará contigo." },
+  "Pronto! A pessoa já está no time e na função escolhida. A coordenação vai falar com ela.": { en: "Done! The person is already on the team and in the chosen role. The coordinators will contact them.", es: "¡Listo! La persona ya está en el equipo y en la función elegida. La coordinación hablará con ella." },
+  "Aguarde o carregamento dos cultos antes de enviar.": { en: "Wait for the services to load before sending.", es: "Espera a que carguen los cultos antes de enviar." },
+  "Escolha o culto em que você quer servir.": { en: "Choose the service you want to serve in.", es: "Elige el culto en el que quieres servir." },
+  "Escolha em qual horário você pode servir.": { en: "Choose which time you can serve.", es: "Elige en qué horario puedes servir." },
+  "Escolha ao menos uma função.": { en: "Choose at least one role.", es: "Elige al menos una función." },
+  "Em qual culto você quer servir?": { en: "Which service do you want to serve in?", es: "¿En qué culto quieres servir?" },
+  "Em quais horários você pode servir? Pode marcar mais de um.": { en: "Which times can you serve? You can pick more than one.", es: "¿En qué horarios puedes servir? Puedes marcar más de uno." },
+  "Escolha até": { en: "Choose up to", es: "Elige hasta" },
+  "funções, começando pela que você mais quer.": { en: "roles, starting with the one you want most.", es: "funciones, empezando por la que más quieres." },
 };

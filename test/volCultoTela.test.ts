@@ -1,11 +1,26 @@
-// Turno de preferência na inscrição do voluntário (07/12/2026): o turno vem
-// ANTES das áreas, as áreas só aparecem depois dele, o aviso de "é só
-// preferência" aparece ao escolher, e o envio leva `turno_preferencia`.
-// Servidor antigo (sem `turnos`) cai no fallback local idêntico.
+// Inscrição do voluntário no app · Fase 2 do Servir (08/12/2026): 1 culto →
+// horários (Kids e Domingo) → até 2 funções, do catálogo do ERP
+// (`/public/voluntariado/cultos-funcoes`). Kids/Bridge pedem CPF, nome da mãe e
+// autorização. Também cobre a entrada da Inclusão Kids na aba Servir.
+// (Arquivo nasceu com o turno de preferência, 07/12, que a Fase 2 substituiu.)
 // Molde de `servirAbasTela.test.ts`.
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const CATALOGO = {
+  max_funcoes: 2,
+  cultos: [
+    { chave: "domingo", rotulo: "Domingo", pede_horario: true, exige_antecedentes: false,
+      horarios: [{ id: "d930", rotulo: "9:30" }, { id: "d19", rotulo: "19:00" }],
+      funcoes: [
+        { id: "recep", time: "Integração", funcao: "Recepção", rotulo: "Recepção (Integração)", horarios: ["d930", "d19"] },
+        { id: "coz", time: "Voluntariado", funcao: "Cozinha", rotulo: "Cozinha (Voluntariado)", horarios: ["d930"] },
+      ] },
+    { chave: "bridge", rotulo: "Bridge", pede_horario: false, exige_antecedentes: true, horarios: [],
+      funcoes: [{ id: "baixo", time: "Banda", funcao: "Baixo", rotulo: "Baixo (Banda)", horarios: [] }] },
+  ],
+};
 
 const m = vi.hoisted(() => ({
   get: vi.fn(),
@@ -17,6 +32,22 @@ const m = vi.hoisted(() => ({
   colors: { surface: "white", border: "gray", text: "black" },
 }));
 
+vi.mock("@/components/voluntariado/EscolhaCulto", async () => {
+  const real = await vi.importActual<typeof import("../lib/volCulto")>("../lib/volCulto");
+  const react = await import("react");
+  // Versão crua do seletor: os mesmos botões, sem estilo nem tema.
+  return {
+    EscolhaCultoSeletor: ({ catalogo, value, onChange }: any) => {
+      const culto = catalogo.cultos.find((c: any) => c.chave === value.culto);
+      const botoes = [
+        ...catalogo.cultos.map((c: any) => react.createElement("Pressable", { key: c.chave, accessibilityLabel: c.rotulo, onPress: () => onChange(real.escolherCulto(value, c.chave)) })),
+        ...(culto?.pede_horario ? culto.horarios : []).map((h: any) => react.createElement("Pressable", { key: h.id, accessibilityLabel: h.rotulo, onPress: () => onChange(real.alternarHorario(culto, value, h.id)) })),
+        ...real.funcoesVisiveis(culto, value.horarios).map((f: any) => react.createElement("Pressable", { key: f.id, accessibilityLabel: f.rotulo, onPress: () => onChange({ ...value, funcoes: real.alternarFuncao(value.funcoes, f.id, 2) }) })),
+      ];
+      return react.createElement("View", null, botoes);
+    },
+  };
+});
 vi.mock("react-native", () => ({
   View: "View", Pressable: "Pressable", Alert: { alert: vi.fn() },
   StyleSheet: { create: (styles: unknown) => styles },
@@ -49,15 +80,11 @@ vi.mock("expo-router", async () => {
 vi.mock("@/lib/api", () => ({
   apiGet: m.get, apiPost: vi.fn(), salvarDisponibilidade: vi.fn(),
   criarInscricaoApi: m.criar,
-  getVoluntariadoOpcoes: () => Promise.resolve([
-    { label: "Louvor", area_canonica: "louvor", exige_dados_menor: false, aviso_titulo: null, aviso_texto: null, ministerio: "louvor" },
-    { label: "Recepção", area_canonica: "recepcao", exige_dados_menor: false, aviso_titulo: null, aviso_texto: null, ministerio: "integracao" },
-  ]),
+  getCultosFuncoes: () => Promise.resolve(CATALOGO),
   getSupervisorInfo: () => Promise.resolve({ supervisor: false }), getEscalaServicos: vi.fn(),
 }));
 
 import Tela from "../app/(app)/(principal)/voluntariado";
-import { AVISO_TURNO } from "../lib/volTurno";
 import { cachePapelInclusao } from "../lib/cachePapelInclusao";
 
 let tree: ReactTestRenderer | undefined;
@@ -93,45 +120,50 @@ const enviar = async () => {
   await act(async () => { await botao!.props.onPress(); });
 };
 
-it("o turno vem antes: sem turno não há área; ao escolher aparece o aviso e as áreas", async () => {
-  await montar();
-  expect(radios().map((r) => r.props.accessibilityLabel)).toEqual(["Manhã", "Noite"]);
-  expect(temTexto("Escolha primeiro o turno de preferência para ver as áreas.")).toBe(true);
-  expect(chip("Louvor")).toBeUndefined();
-  expect(temTexto(AVISO_TURNO)).toBe(false);
+const botao = (rotulo: string) => tree!.root.findAllByProps({ accessibilityLabel: rotulo }).find((n) => typeof n.type === "string");
 
-  // Enviar sem turno: recusa com a mensagem do turno, sem chamar o servidor.
+it("culto → horário → função: sem escolha não envia; o corpo leva culto, horários e funções", async () => {
+  await montar();
+  expect(botao("Domingo")).toBeDefined();
+  expect(botao("Recepção (Integração)")).toBeUndefined();
+
   await enviar();
-  expect(temTexto("Escolha o turno de preferência aos domingos.")).toBe(true);
+  expect(temTexto("Escolha o culto em que você quer servir.")).toBe(true);
   expect(m.criar).not.toHaveBeenCalled();
 
-  await act(async () => radios()[1].props.onPress());
-  expect(radios()[1].props.accessibilityState.checked).toBe(true);
-  expect(temTexto(AVISO_TURNO)).toBe(true);
-  expect(chip("Louvor")).toBeDefined();
-  expect(temTexto("Escolha primeiro o turno de preferência para ver as áreas.")).toBe(false);
+  await act(async () => botao("Domingo")!.props.onPress());
+  expect(botao("Recepção (Integração)")).toBeUndefined();
+  await enviar();
+  expect(temTexto("Escolha em qual horário você pode servir.")).toBe(true);
 
-  await act(async () => chip("Louvor")!.props.onPress());
+  await act(async () => botao("19:00")!.props.onPress());
+  expect(botao("Cozinha (Voluntariado)")).toBeUndefined();
+  await act(async () => botao("Recepção (Integração)")!.props.onPress());
   await enviar();
   expect(m.criar).toHaveBeenCalledTimes(1);
-  expect(m.criar.mock.calls[0][0]).toMatchObject({ areas: ["Louvor"], turno_preferencia: "noite" });
+  const corpo = m.criar.mock.calls[0][0];
+  expect(corpo).toMatchObject({ tipo: "voluntariado", culto: "domingo", horarios: ["d19"], funcoes: ["recep"] });
+  expect(corpo).not.toHaveProperty("areas");
+  expect(corpo).not.toHaveProperty("turno_preferencia");
+  expect(corpo).not.toHaveProperty("consentimento_antecedentes");
 });
 
-it("catálogo e aviso do servidor mandam; entrada fora do vocabulário é descartada", async () => {
-  m.textos = {
-    turnos: [
-      { valor: "manha", rotulo: "Manhã (servidor)", detalhe: "9h30 e 11h30" },
-      { valor: "tarde", rotulo: "Tarde", detalhe: "não existe" },
-    ],
-    aviso_turno: "Aviso vindo do servidor.",
-  };
+it("Bridge pede CPF, nome da mãe e a autorização de antecedentes antes de enviar", async () => {
   await montar();
-  expect(radios().map((r) => r.props.accessibilityLabel)).toEqual(["Manhã (servidor)"]);
-  await act(async () => radios()[0].props.onPress());
-  expect(temTexto("Aviso vindo do servidor.")).toBe(true);
-  await act(async () => chip("Recepção")!.props.onPress());
+  await act(async () => botao("Bridge")!.props.onPress());
+  await act(async () => botao("Baixo (Banda)")!.props.onPress());
+  const inputs = () => tree!.root.findAllByType("Input" as any);
+  expect(inputs().map((x) => x.props.label)).toEqual(expect.arrayContaining(["CPF", "Nome da mãe"]));
+  await act(async () => inputs().find((x) => x.props.label === "CPF")!.props.onChangeText("52998224725"));
+  await act(async () => inputs().find((x) => x.props.label === "Nome da mãe")!.props.onChangeText("Maria da Silva"));
   await enviar();
-  expect(m.criar.mock.calls[0][0]).toMatchObject({ areas: ["Recepção"], turno_preferencia: "manha" });
+  expect(temTexto("Autorize a consulta de antecedentes criminais para servir no Kids/Bridge.")).toBe(true);
+  expect(m.criar).not.toHaveBeenCalled();
+
+  const aceite = tree!.root.findAllByType("Checkbox" as any).find((c) => String(c.props.label).includes("antecedentes"));
+  await act(async () => aceite!.props.onChange(true));
+  await enviar();
+  expect(m.criar.mock.calls[0][0]).toMatchObject({ culto: "bridge", funcoes: ["baixo"], nome_mae: "Maria da Silva", consentimento_antecedentes: true, cpf: "52998224725" });
 });
 
 it("a entrada da Inclusão Kids na aba Servir só aparece com `equipe: true` do servidor", async () => {

@@ -406,6 +406,8 @@ export type VoluntariadoOpcao = {
   aviso_texto: string | null;
 };
 
+import { catalogoDoServidor, type CatalogoCultos } from "./volCulto";
+
 export async function getVoluntariadoOpcoes(): Promise<VoluntariadoOpcao[]> {
   // Tolera diferentes formatos: array puro, { opcoes: [...] }, { data: [...] }.
   const raw = await apiGet<unknown>("/public/voluntariado/form-opcoes", { auth: false });
@@ -418,6 +420,14 @@ export async function getVoluntariadoOpcoes(): Promise<VoluntariadoOpcao[]> {
   return [];
 }
 
+// ===== GET /public/voluntariado/cultos-funcoes (Fase 2 do Servir · 08/12/2026) =====
+// Cultos → horários → funções, dos modelos de escala do ERP. Erro de rede sobe
+// (a tela mostra "tentar de novo"); formato inesperado vira catálogo vazio.
+export async function getCultosFuncoes(): Promise<CatalogoCultos> {
+  const raw = await apiGet<unknown>("/public/voluntariado/cultos-funcoes", { auth: false });
+  return catalogoDoServidor(raw);
+}
+
 // ===== POST /app/inscricoes (genérico, todos os tipos) =====
 export type InscricaoVoluntariado = {
   tipo: "voluntariado";
@@ -428,7 +438,15 @@ export type InscricaoVoluntariado = {
   telefone: string;
   cpf: string;
   nome_mae: string | null;
-  areas: string[];
+  // Fluxo antigo (vol_form_opcoes). No fluxo novo o servidor preenche a partir das funções.
+  areas?: string[];
+  // Fase 2 do Servir (08/12/2026 · `lib/volCulto.ts`): 1 culto, horários (Kids e
+  // Domingo) e até 2 funções; o ERP valida e vincula. Kids/Bridge exigem
+  // `consentimento_antecedentes: true` e `nome_mae`.
+  culto?: string;
+  horarios?: string[];
+  funcoes?: string[];
+  consentimento_antecedentes?: boolean;
   membro_id: string | null;
   // Explícito: true grava o aceite (mem_membros + prova); false bloqueia o
   // reuso do aceite antigo pelo trigger; ausente = comportamento antigo.
@@ -482,8 +500,9 @@ export function buscarGruposPublico(): Promise<GrupoPublico[]> {
 export type InscricaoQualquer = InscricaoVoluntariado | InscricaoGrupo | (Record<string, unknown> & { tipo: string });
 
 // `pastor_avisado` só vem no SOS (01/12/2026): false = o WhatsApp do pastor não saiu.
-export function criarInscricaoApi(body: InscricaoQualquer): Promise<{ ok: boolean; message?: string; pastor_avisado?: boolean }> {
-  return apiPost<{ ok: boolean; message?: string; pastor_avisado?: boolean }>("/app/inscricoes", body);
+// `vinculado` só vem no voluntariado por culto (08/12/2026): true = já entrou no time.
+export function criarInscricaoApi(body: InscricaoQualquer): Promise<{ ok: boolean; message?: string; pastor_avisado?: boolean; vinculado?: boolean }> {
+  return apiPost<{ ok: boolean; message?: string; pastor_avisado?: boolean; vinculado?: boolean }>("/app/inscricoes", body);
 }
 
 import { normalizarVoluntariadoMe } from "./voluntariadoMe";
