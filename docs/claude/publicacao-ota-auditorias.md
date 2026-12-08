@@ -9,6 +9,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - ⚠️⚠️ VERSÃO 1.0.6 · lojas fora do ledger, textos de permissão e envio seguro (2026-11-24)
 - VERSÃO 1.0.7 · binário novo só para atualizar o embutido (2026-12-07)
 - VERSÃO 1.0.8 · binário com o expo-camera, no lugar do 1.0.7 (2026-12-07)
+- ⚠️⚠️ 1.0.8 BUILDADO E NÃO ENVIADO · Android serve o vc 18 (conferido 2026-12-08)
 - ⚠️⚠️ A PORTA DE ENTRADA DA LOJA ESTAVA VELHA · medido (03/09/2026)
 - ⚠️⚠️ INSTALOU E VEIO A VERSÃO ANTIGA · o portão na primeira abertura (29/08/2026)
 - ⚠️⚠️ AUDITORIA DO APP · ONDA 2 · A PUBLICAÇÃO (2026-08-07)
@@ -802,3 +803,31 @@ a entrar (`gh pr list` + `package.json`/`app.json` no diff); depois do build, ro
 **Depois de publicado nas lojas:** atualizar o `loja-publicado.json` com o que ficou
 vivo (build 56, vc 19, data, commit do build), conferido no App Store Connect e no Play
 Console.
+
+## ⚠️⚠️ 1.0.8 BUILDADO E NÃO ENVIADO · Android serve o vc 18 (conferido 2026-12-08)
+
+**O que foi visto no Play Console (08/12, conta CBRio Devs):** Produção → "Última versão:
+1.0.7", status "Disponível no Google Play", lançamento 07/12 15:37, 389 instalações.
+Explorador de pacotes: o mais alto é o **vc 18** (1.0.7, enviado 07/12 17:37, Ativo); o
+**vc 19 não existe** lá. No EAS os dois builds do 1.0.8 estão FINISHED a partir de `2948ebb`
+(que contém a #356 / `92d80da`): Android `6f840261-8254-4bf1-baf2-92250f4f4542` (vc 19) e
+iOS `1cbb803c-395b-4f02-9937-83c62ae7c646` (build 56). Ou seja: o build saiu, o `eas submit`
+não. O iOS não foi conferido (sem sessão no App Store Connect).
+
+**Efeito:** quem instala ou atualiza pela loja recebe binário SEM `expo-camera`. O OTA continua
+chegando (runtime 1.0.0), então a aba "Por culto" e a entrega pelo nome/código funcionam; só o
+leitor de QR cai no estado "atualize o aplicativo". O `loja-publicado.json` do Android passou
+a apontar o vc 18 (commit `6c67ca7`), que é o que está vivo; a catraca do `npm run ota` acusa
+a mudança nativa da câmera até o vc 19 estar publicado e registrado.
+
+**Para fechar:** `eas submit` com os `--id` acima (nunca `--latest`), promover o vc 19 na
+produção e o build 56 na Apple, atualizar o ledger dos dois lados e apagar o bloco
+"PENDÊNCIA ABERTA DE LOJA" do `CLAUDE.md`.
+
+**Avisos do Play Console sobre o 1.0.7 (próxima versão):**
+- "Tipos de serviços em primeiro plano restritos": no Android 15+ não se pode iniciar certos
+  serviços em primeiro plano a partir de `BOOT_COMPLETED`; o console aponta
+  `expo.modules.audio.service.AudioControlsService.postOrStartForegroundNotification` e
+  `expo.modules.audio.service.AudioRecordingService.startForegroundWithNotification`
+  (`expo-audio`). Pode derrubar o app nesses aparelhos.
+- Ação recomendada: o app usa APIs/parâmetros descontinuados de exibição de ponta a ponta.
