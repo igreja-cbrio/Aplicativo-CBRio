@@ -292,6 +292,12 @@ export type PoolVoluntario = {
   indisponivel_motivo_pessoa?: string | null;
   /** A pessoa marcou UM horário só do culto (só 9:30 ou só 11:30): o tipo dele. */
   horario_marcado_tipo?: string | null;
+  /**
+   * Bloqueou UM horário deste culto (07/12/2026): `horarios` bloqueados e
+   * `livres`. Com horário livre, `indisponivel` vem false e a tela decide pelo
+   * horário escolhido (`lib/escalaHorario.bloqueioNoHorario`). Ausente = servidor antigo.
+   */
+  bloqueio_horario?: import("./escalaHorario").BloqueioHorario | null;
 };
 
 export function getSupervisorInfo() {
@@ -583,7 +589,7 @@ export type AdminPessoaDetalhe = {
   escopo?: "admin" | "lider";
   vinculos: AdminVinculo[];
   /** Datas que a pessoa bloqueou e ainda não passaram (03/12/2026). Ausente = servidor antigo. */
-  indisponibilidades?: { id: string; unavailable_from: string; unavailable_to: string; reason: string | null }[];
+  indisponibilidades?: { id: string; unavailable_from: string; unavailable_to: string; reason: string | null; horario?: string | null }[];
   /** Vínculos em times que ESTA pessoa não lidera (escondidos, mas declarados). */
   vinculos_fora?: number;
   /** Pode mexer no domingo de preferência (líder só se a pessoa está num time dele). */
@@ -713,7 +719,30 @@ export type IndisponibilidadeApi = {
   unavailable_from: string;
   unavailable_to: string;
   reason: string | null;
+  /** Bloqueio de UM horário ('HH:MM', Brasília) num dia só · null = dia inteiro (07/12/2026). */
+  horario?: string | null;
 };
+
+/** Escala já feita que cai no bloqueio novo: bloquear NÃO tira ninguém dela. */
+export type EscalaNoBloqueio = {
+  schedule_id: string;
+  service_id: string;
+  culto: string | null;
+  quando: string | null;
+  equipe: string | null;
+  funcao: string | null;
+};
+
+/** Um horário de culto do dia, com os nomes dos cultos que começam nele. */
+export type HorarioDoDia = { hora: string; nomes: string[] };
+
+/** Os horários de culto de um dia (AAAA-MM-DD), para bloquear um horário só. Vazio = não há culto. */
+export async function horariosDoDiaApi(dataISO: string): Promise<HorarioDoDia[]> {
+  const r = await apiGet<{ data: string; horarios: HorarioDoDia[] }>(
+    `/app/voluntariado/horarios-do-dia?data=${encodeURIComponent(dataISO)}`,
+  );
+  return Array.isArray(r?.horarios) ? r.horarios : [];
+}
 
 /** Janelas em que o voluntário não pode servir. */
 export async function listarIndisponibilidadesApi(): Promise<IndisponibilidadeApi[]> {
@@ -725,11 +754,14 @@ export async function adicionarIndisponibilidadeApi(
   inicio: string,
   fim: string,
   motivo: string | null,
-): Promise<IndisponibilidadeApi> {
-  return apiPost<IndisponibilidadeApi>("/app/voluntariado/indisponibilidade", {
+  /** Só alguns horários de UM dia ('HH:MM'). Ausente = o dia inteiro (07/12/2026). */
+  horarios?: string[],
+): Promise<IndisponibilidadeApi & { escalas_no_bloqueio?: EscalaNoBloqueio[]; dia_inteiro?: boolean }> {
+  return apiPost<IndisponibilidadeApi & { escalas_no_bloqueio?: EscalaNoBloqueio[]; dia_inteiro?: boolean }>("/app/voluntariado/indisponibilidade", {
     inicio,
     fim,
     motivo: motivo?.trim() || null,
+    ...(horarios && horarios.length ? { horarios } : {}),
   });
 }
 

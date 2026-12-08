@@ -58,7 +58,7 @@ import {
 } from "@/lib/escalaTimes";
 import {
   temHorarios, apareceNoHorario, contarPorHorario, rotuloDoHorario, horaCurta, cultoIdDoPedido,
-  HORARIO_TODOS, horarioMarcado, faltaEscolherHorario, type Celebracao,
+  HORARIO_TODOS, horarioMarcado, faltaEscolherHorario, bloqueioNoHorario, type Celebracao,
 } from "@/lib/escalaHorario";
 import { aposEscalarDeNovo, podeEscalarDeNovo } from "@/lib/escalaReescalar";
 import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato, rotuloDoCandidato } from "@/lib/erroEscalar";
@@ -143,7 +143,9 @@ export default function EscalaSupervisorScreen() {
   const [salvandoHorarioId, setSalvandoHorarioId] = useState<string | null>(null);
   // Recusa do servidor que dá para insistir (ausência registrada ou outro culto
   // no mesmo horário): o aviso abre na própria linha, com "Escalar mesmo assim".
-  const [travaServidor, setTravaServidor] = useState<{ id: string; texto: string } | null>(null);
+  // `horario`: o que foi recusado. "Escalar mesmo assim" repete o MESMO pedido
+  // (sem ele, perguntava o horário de novo e forçava em qualquer um).
+  const [travaServidor, setTravaServidor] = useState<{ id: string; texto: string; horario?: string } | null>(null);
   // Culto de dois horários sem horário escolhido: a pergunta abre NA LINHA da
   // pessoa (a folha já é um Modal; outro Modal nasce atrás no iOS).
   const [pedeHorario, setPedeHorario] = useState<{ id: string; forcar: boolean } | null>(null);
@@ -549,7 +551,7 @@ export default function EscalaSupervisorScreen() {
     } catch (e: any) {
       // Ausência registrada ou outro culto no mesmo horário: o servidor diz quem
       // e por quê, e o supervisor decide na própria linha se insiste.
-      if (!forcar && podeEscalarMesmoAssim(e?.corpo)) setTravaServidor({ id: vol.id, texto: motivoDaRecusa(e?.corpo) });
+      if (!forcar && podeEscalarMesmoAssim(e?.corpo)) setTravaServidor({ id: vol.id, texto: motivoDaRecusa(e?.corpo), horario: horarioEscolhido });
       else Alert.alert(t("Erro"), e?.message || t("Erro ao escalar"));
     } finally { setSalvandoId(null); }
   }
@@ -618,7 +620,14 @@ export default function EscalaSupervisorScreen() {
     const travado = fora && v.pode_escalar === false;
     // Marcada pelo servidor (ausência registrada ou outro culto no horário), ou
     // recusada agora: o toque abre o aviso em vez de escalar.
-    const motivoTrava = travaServidor?.id === v.id ? travaServidor.texto : (avisoDoCandidato(v) ? `${v.full_name} ${avisoDoCandidato(v)}` : "");
+    // Bloqueio por HORÁRIO (07/12/2026): ela bloqueou um dos horários deste
+    // culto e o outro está livre. No horário bloqueado (ou "os dois") o toque
+    // pede a confirmação; sem horário escolhido, a linha só avisa qual ela não pode.
+    const hb = bloqueioNoHorario(v.bloqueio_horario, celebracoes, addHorario || horarioSel);
+    const textoHb = hb ? `${hb.varios ? t("bloqueou os horários das") : t("bloqueou o horário das")} ${hb.horas}` : "";
+    const motivoTrava = travaServidor?.id === v.id ? travaServidor.texto
+      : avisoDoCandidato(v) ? `${v.full_name} ${avisoDoCandidato(v)}`
+      : hb?.estado === "bloqueado" ? `${v.full_name} ${textoHb}` : "";
     const comAviso = fora || !!motivoTrava;
     const confirmando = comAviso && (confirmarId === v.id || travaServidor?.id === v.id);
     const fecharAviso = () => { setConfirmarId(null); if (travaServidor?.id === v.id) setTravaServidor(null); };
@@ -642,6 +651,12 @@ export default function EscalaSupervisorScreen() {
               <Text style={[styles.pequeno, { color: colors.warning }]} numberOfLines={2}>{`${t("Não é do time")} ${nomeDoTimeAdd} · ${ondeServe}`}</Text>
             ) : rotuloDoCandidato(v, t) ? (
               <Text style={[styles.pequeno, { color: colors.danger }]} numberOfLines={2}>{rotuloDoCandidato(v, t)}</Text>
+            ) : hb ? (
+              <Text style={[styles.pequeno, { color: hb.estado === "bloqueado" ? colors.danger : colors.warning }]} numberOfLines={2}>
+                {hb.estado === "bloqueado"
+                  ? `${t("horário bloqueado")} · ${v.bloqueio_horario?.motivo_pessoa || hb.horas}`
+                  : `${t("não pode às")} ${hb.horas}`}
+              </Text>
             ) : pref && <Text style={[styles.pequeno, { color: pref.fora ? colors.warning : colors.success }]} numberOfLines={1}>{pref.txt}</Text>}
           </View>
           {salvandoId === v.id ? <ActivityIndicator color={colors.primary} />
@@ -653,13 +668,22 @@ export default function EscalaSupervisorScreen() {
           <View style={[styles.avisoFora, { borderColor: colors.primary + "88", backgroundColor: colors.primary + "14" }]}>
             <Text style={[styles.pequeno, { color: colors.text, fontWeight: "700" }]}>{t("Selecione o horário dessa pessoa")}</Text>
             <View style={styles.horarioLinha}>
-              {[...celebracoes.map(c => ({ chave: c.culto_id, rotulo: horaCurta(c.hora) })), { chave: HORARIO_TODOS, rotulo: t("os dois") }].map(op => (
-                <Pressable key={op.chave} disabled={!!salvandoId} accessibilityRole="button"
-                  onPress={() => { void adicionar(v, pedeHorario.forcar, op.chave); }}
-                  style={[styles.teamPick, { borderColor: colors.primary }]}>
-                  <Text style={[styles.pequeno, { color: colors.primary, fontWeight: "700" }]}>{op.rotulo}</Text>
-                </Pressable>
-              ))}
+              {[...celebracoes.map(c => ({ chave: c.culto_id, rotulo: horaCurta(c.hora) })), { chave: HORARIO_TODOS, rotulo: t("os dois") }].map(op => {
+                // O horário que a pessoa bloqueou aparece marcado: o servidor
+                // recusa e a linha oferece "Escalar mesmo assim".
+                const bloqueada = bloqueioNoHorario(v.bloqueio_horario, celebracoes, op.chave)?.estado === "bloqueado";
+                const corOp = bloqueada ? colors.danger : colors.primary;
+                return (
+                  <Pressable key={op.chave} disabled={!!salvandoId} accessibilityRole="button"
+                    accessibilityLabel={bloqueada ? `${op.rotulo}, ${t("horário bloqueado")}` : op.rotulo}
+                    onPress={() => { void adicionar(v, pedeHorario.forcar, op.chave); }}
+                    style={[styles.teamPick, { borderColor: corOp }]}>
+                    <Text style={[styles.pequeno, { color: corOp, fontWeight: "700" }]}>
+                      {bloqueada ? `${op.rotulo} · ${t("bloqueado")}` : op.rotulo}
+                    </Text>
+                  </Pressable>
+                );
+              })}
               <Pressable onPress={() => setPedeHorario(null)} accessibilityRole="button" style={[styles.teamPick, { borderColor: colors.border }]}>
                 <Text style={[styles.pequeno, { color: colors.text }]}>{t("Cancelar")}</Text>
               </Pressable>
@@ -678,7 +702,11 @@ export default function EscalaSupervisorScreen() {
                 <Text style={[styles.pequeno, { color: colors.text, fontWeight: "700" }]}>{travado ? t("Entendi") : t("Cancelar")}</Text>
               </Pressable>
               {!travado && (
-                <Pressable onPress={() => { fecharAviso(); if (motivoTrava) void adicionar(v, true); else void adicionar(v); }} disabled={!!salvandoId}
+                <Pressable onPress={() => {
+                  const horarioRecusado = travaServidor?.id === v.id ? travaServidor.horario : undefined;
+                  fecharAviso();
+                  if (motivoTrava) void adicionar(v, true, horarioRecusado); else void adicionar(v);
+                }} disabled={!!salvandoId}
                   style={[styles.avisoBtn, { borderColor: colors.warning, backgroundColor: colors.warning }]} accessibilityRole="button">
                   <Text style={[styles.pequeno, { color: "#fff", fontWeight: "800" }]}>{t("Escalar mesmo assim")}</Text>
                 </Pressable>
@@ -696,6 +724,11 @@ export default function EscalaSupervisorScreen() {
     try {
       const novo = await definirHorarioNaEscala(item.id, cultoId);
       setEscala(prev => prev.map(e => e.id === item.id ? { ...e, culto_id: novo.culto_id ?? null, horario_fonte: novo.horario_fonte ?? null } : e));
+      // Bloqueio por horário (07/12/2026): a troca grava, mas se a pessoa
+      // bloqueou o horário novo, ou já serve em outro culto nele, o servidor
+      // avisa (aviso, não recusa).
+      const aviso = (novo as { aviso?: string | null }).aviso;
+      if (aviso) Alert.alert(t("Confira o horário"), aviso);
     } catch (e: any) {
       Alert.alert(t("Erro"), e?.message || t("Erro ao trocar o horário"));
     } finally { setSalvandoHorarioId(null); }

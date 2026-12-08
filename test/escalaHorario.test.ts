@@ -160,7 +160,10 @@ describe("a tela Montar escala usa as réguas", () => {
     expect(tela).toContain("if (faltaEscolherHorario(horarioEscolhido, celebracoes)) { setPedeHorario({ id: vol.id, forcar }); return; }");
     expect(tela).toContain('t("Selecione o horário dessa pessoa")');
     expect(tela).toContain("podeEscalarMesmoAssim(e?.corpo)");
-    expect(tela).toContain("void adicionar(v, true)");
+    // "Escalar mesmo assim" repete o MESMO horário que o servidor recusou
+    // (07/12/2026): sem ele, a tela perguntava de novo e forçava em qualquer um.
+    expect(tela).toContain("horario: horarioEscolhido });");
+    expect(tela).toContain("void adicionar(v, true, horarioRecusado)");
   });
   it("o relógio da liturgia some quando o servidor diz que o culto não tem liturgia", () => {
     expect(tela).toContain("servicoSel.tem_liturgia !== false");

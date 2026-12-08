@@ -17,8 +17,12 @@ import {
   listarIndisponibilidades,
   adicionarIndisponibilidade,
   removerIndisponibilidade,
+  horariosDoDia,
   type Indisponibilidade,
 } from "@/lib/disponibilidade";
+import type { EscalaNoBloqueio, HorarioDoDia } from "@/lib/api";
+import { horaCurta } from "@/lib/escalaHorario";
+import { fmtDataHoraBRT } from "@/lib/escalaQuando";
 import { janelaIndisponibilidadeBR, type ErroJanela } from "@/lib/validators";
 import { hojeBRT } from "@/lib/dataBRT";
 import { aoDigitarMotivo, MOTIVO_MAX_LETRAS } from "@/lib/disponibilidadeSemanas";
@@ -41,6 +45,12 @@ function brParaISO(br: string) {
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
 }
 
+/** "13/12/2026" ou "13/12/2026 · 19:00" (bloqueio de um horário · 07/12/2026). */
+function rotuloDoBloqueio(i: Indisponibilidade) {
+  const periodo = `${fmtIso(i.unavailable_from)}${i.unavailable_from !== i.unavailable_to ? ` – ${fmtIso(i.unavailable_to)}` : ""}`;
+  return i.horario ? `${periodo} · ${horaCurta(i.horario)}` : periodo;
+}
+
 export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
   const colors = useColors();
   const t = useT();
@@ -54,6 +64,15 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [calendario, setCalendario] = useState<null | "de" | "ate">(null);
+  // Bloqueio por HORÁRIO (07/12/2026 · pedido do Matheus): num dia só com mais de
+  // um culto (domingo: 9:30, 11:30, 19:00), a pessoa escolhe os horários em que
+  // não pode. Nada marcado = o dia inteiro (como sempre foi). Quem diz quais
+  // horários o dia tem é o servidor.
+  const [horariosDia, setHorariosDia] = useState<HorarioDoDia[]>([]);
+  const [horasSel, setHorasSel] = useState<string[]>([]);
+  const [carregandoHorarios, setCarregandoHorarios] = useState(false);
+  // Escala já feita que cai no bloqueio recém-salvo: bloquear não tira a pessoa dela.
+  const [escalasAfetadas, setEscalasAfetadas] = useState<EscalaNoBloqueio[]>([]);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -82,6 +101,38 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
     setDe("");
     setAte("");
     setMotivo("");
+    setHorasSel([]);
+    setHorariosDia([]);
+  }
+
+  // Um dia só → busca os horários de culto daquele dia. Faixa de vários dias
+  // continua sendo bloqueio do dia inteiro.
+  const diaUnicoISO = de && de === ate ? brParaISO(de) : null;
+  useEffect(() => {
+    setHorasSel([]);
+    setHorariosDia([]);
+    // Uma busca cancelada no meio (trocou a data, fechou) não desliga o
+    // "carregando" no `.finally`: desliga aqui, antes da próxima.
+    setCarregandoHorarios(false);
+    if (!aberto || !diaUnicoISO) return;
+    let vivo = true;
+    setCarregandoHorarios(true);
+    horariosDoDia(diaUnicoISO)
+      .then((h) => { if (vivo) setHorariosDia(h); })
+      // Sem os horários a tela continua bloqueando o dia inteiro: nada se perde.
+      .catch(() => { if (vivo) setHorariosDia([]); })
+      .finally(() => { if (vivo) setCarregandoHorarios(false); });
+    return () => { vivo = false; };
+  }, [aberto, diaUnicoISO]);
+  const escolheHorario = horariosDia.length >= 2;
+
+  function alternarHora(hora: string) {
+    setErro(null);
+    setHorasSel((atual) => {
+      const nova = atual.includes(hora) ? atual.filter((h) => h !== hora) : [...atual, hora];
+      // Marcar TODOS os horários é o mesmo que o dia inteiro.
+      return nova.length >= horariosDia.length ? [] : nova;
+    });
   }
 
   const MENSAGEM_ERRO: Record<ErroJanela, string> = {
@@ -103,7 +154,9 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
     }
     setSalvando(true);
     try {
-      await adicionarIndisponibilidade(volProfileId, janela.de, janela.ate, motivo);
+      const horas = escolheHorario && janela.de === janela.ate && horasSel.length ? horasSel : undefined;
+      const r = await adicionarIndisponibilidade(volProfileId, janela.de, janela.ate, motivo, horas);
+      setEscalasAfetadas(r.escalas_no_bloqueio);
       fecharForm();
       await carregar();
     } catch (e) {
@@ -116,7 +169,7 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
   function confirmarRemocao(item: Indisponibilidade) {
     Alert.alert(
       t("Remover indisponibilidade"),
-      `${t("Liberar")} ${fmtIso(item.unavailable_from)} – ${fmtIso(item.unavailable_to)}?`,
+      `${t("Liberar")} ${rotuloDoBloqueio(item)}?`,
       [
         { text: t("Cancelar"), style: "cancel" },
         {
@@ -158,7 +211,7 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
   // a aba Servir ganhou "Quando posso servir" e "Meus times", e um quadro grande
   // dizendo "nenhum bloqueio" só empurrava o resto pra baixo. Com data
   // bloqueada (ou erro de carregamento, que não pode virar silêncio) o quadro volta.
-  const compacto = !carregando && !erro && itens.length === 0;
+  const compacto = !carregando && !erro && itens.length === 0 && escalasAfetadas.length === 0;
 
   return (
     <View style={compacto ? undefined : styles.box}>
@@ -190,6 +243,22 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
         {t("Por padrão você está disponível. Bloqueie as datas em que não pode servir (viagem, prova, etc.) — a coordenação não vai te escalar nesse período.")}
       </Text>
 
+      {escalasAfetadas.length > 0 && (
+        <View style={styles.avisoEscalas}>
+          <Text style={styles.avisoEscalasTxt}>
+            {t("Você já estava escalado nesse bloqueio, e a escala continua de pé. Se não puder ir, recuse a escala ou avise a coordenação.")}
+          </Text>
+          {escalasAfetadas.map((e) => (
+            <Text key={e.schedule_id} style={styles.itemMotivo}>
+              {[e.culto, fmtDataHoraBRT(e.quando) || null, e.equipe].filter(Boolean).join(" · ")}
+            </Text>
+          ))}
+          <Pressable onPress={() => setEscalasAfetadas([])} hitSlop={6}>
+            <Text style={styles.linkAcao}>{t("Entendi")}</Text>
+          </Pressable>
+        </View>
+      )}
+
       {carregando ? (
         <ActivityIndicator color={colors.primary} />
       ) : erro && !aberto ? (
@@ -205,10 +274,7 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
         itens.map((i) => (
           <View key={i.id} style={styles.item}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.itemPeriodo}>
-                {fmtIso(i.unavailable_from)}
-                {i.unavailable_from !== i.unavailable_to ? ` – ${fmtIso(i.unavailable_to)}` : ""}
-              </Text>
+              <Text style={styles.itemPeriodo}>{rotuloDoBloqueio(i)}</Text>
               {!!i.reason && <Text style={styles.itemMotivo}>{i.reason}</Text>}
             </View>
             <Pressable
@@ -290,6 +356,35 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
                 />
               </View>
 
+              {/* Um dia só com mais de um culto: escolher os horários. */}
+              {carregandoHorarios ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : escolheHorario ? (
+                <View style={{ gap: spacing.xs }}>
+                  <Text style={styles.campoLabel}>{t("Horários em que não posso")}</Text>
+                  <View style={styles.chips}>
+                    <Chip
+                      rotulo={t("Dia inteiro")}
+                      ativo={horasSel.length === 0}
+                      onPress={() => { setErro(null); setHorasSel([]); }}
+                      colors={colors}
+                    />
+                    {horariosDia.map((h) => (
+                      <Chip
+                        key={h.hora}
+                        rotulo={horaCurta(h.hora)}
+                        ativo={horasSel.includes(h.hora)}
+                        onPress={() => alternarHora(h.hora)}
+                        colors={colors}
+                        acessivel={h.nomes.length ? `${horaCurta(h.hora)} · ${h.nomes.join(", ")}` : undefined}
+                      />
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
+              <Text style={styles.itemMotivo}>{t("Bloquear não tira você de escala já feita.")}</Text>
+
               <Input
                 label={t("Motivo (opcional, até 3 palavras)")}
                 value={motivo}
@@ -311,6 +406,37 @@ export function Disponibilidade({ volProfileId }: { volProfileId: string }) {
         </TecladoSeguro>
       </Modal>
     </View>
+  );
+}
+
+function Chip({
+  rotulo,
+  ativo,
+  onPress,
+  colors,
+  acessivel,
+}: {
+  rotulo: string;
+  ativo: boolean;
+  onPress: () => void;
+  colors: Palette;
+  acessivel?: string;
+}) {
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: ativo }}
+      accessibilityLabel={acessivel || rotulo}
+      style={({ pressed }) => [
+        styles.chip,
+        ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "1A" },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Text style={[styles.chipTxt, ativo && { color: colors.primary }]}>{rotulo}</Text>
+    </Pressable>
   );
 }
 
@@ -425,6 +551,27 @@ const makeStyles = (colors: Palette) =>
     erroBox: { gap: spacing.xs, paddingVertical: spacing.sm },
     erro: { color: colors.danger, fontSize: font.size.sm },
     campoLabel: { color: colors.textMuted, fontSize: font.size.sm, fontWeight: "600" },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      minHeight: 40,
+      justifyContent: "center",
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surfaceAlt,
+    },
+    chipTxt: { color: colors.text, fontSize: font.size.sm, fontWeight: "700" },
+    avisoEscalas: {
+      gap: 4,
+      padding: spacing.sm,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.warning,
+      backgroundColor: colors.warning + "14",
+    },
+    avisoEscalasTxt: { color: colors.text, fontSize: font.size.sm },
     campoData: {
       flexDirection: "row",
       alignItems: "center",
