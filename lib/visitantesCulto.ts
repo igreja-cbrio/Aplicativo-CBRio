@@ -22,3 +22,12 @@ export const ROTULO_STATUS: Record<StatusCaneca, string> = {
   sem_voucher: 'Sem caneca',
 };
 
+
+/** Pede a permissão da câmera sem deixar erro síncrono escapar para o ErrorBoundary. */
+export function pedirPermissaoCamera(m: { Camera: { requestCameraPermissionsAsync(): Promise<{ granted: boolean }> } }): Promise<{ granted: boolean }> {
+  try {
+    return Promise.resolve(m.Camera.requestCameraPermissionsAsync());
+  } catch {
+    return Promise.resolve({ granted: false });
+  }
+}

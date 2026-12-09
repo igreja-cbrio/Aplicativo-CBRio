@@ -15,7 +15,7 @@ import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import { Text } from '@/components/ui/Typography';
 import { useT } from '@/lib/i18n';
-import { codigoDoQr } from '@/lib/visitantesCulto';
+import { codigoDoQr, pedirPermissaoCamera } from '@/lib/visitantesCulto';
 
 type LeituraQr = { data: string };
 type PropsCamera = {
@@ -24,10 +24,14 @@ type PropsCamera = {
   barcodeScannerSettings?: { barcodeTypes: string[] };
   onBarcodeScanned?: (r: LeituraQr) => void;
 };
+// ⚠️ No expo-camera 17 o pedido de permissão NÃO é export de topo: mora em `Camera`.
+// Chamar `modulo.requestCameraPermissionsAsync()` dava "undefined is not a function"
+// dentro do useEffect e caía no ErrorBoundary ("Algo deu errado") no iOS 1.0.8 (09/12/2026).
 type ModuloCamera = {
   CameraView: React.ComponentType<PropsCamera>;
-  requestCameraPermissionsAsync(): Promise<{ granted: boolean; canAskAgain?: boolean }>;
+  Camera: { requestCameraPermissionsAsync(): Promise<{ granted: boolean; canAskAgain?: boolean }> };
 };
+
 
 export function cameraDisponivel(): boolean {
   return Platform.OS !== 'web' && !!requireOptionalNativeModule('ExpoCamera');
@@ -53,7 +57,7 @@ export function LeitorQrVisitante({ aberto, onLido, onFechar }: Props) {
     const m = moduloCamera();
     if (!m) { setEstado('sem_camera'); return; }
     let vivo = true; setEstado('pedindo');
-    m.requestCameraPermissionsAsync()
+    pedirPermissaoCamera(m)
       .then((p) => { if (vivo) setEstado(p.granted ? 'pronto' : 'negado'); })
       .catch(() => { if (vivo) setEstado('negado'); });
     return () => { vivo = false; if (timer.current) clearTimeout(timer.current); };
