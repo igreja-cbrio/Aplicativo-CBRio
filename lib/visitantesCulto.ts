@@ -22,3 +22,16 @@ export const ROTULO_STATUS: Record<StatusCaneca, string> = {
   sem_voucher: 'Sem caneca',
 };
 
+
+const semAcento = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Busca da lista "Por culto" pelo nome (sem acento, qualquer parte) ou pelo código. Vazio = todos. */
+export function filtrarPessoasCulto<T extends { nome: string; codigo: string | null }>(pessoas: T[], termo: string): T[] {
+  const q = semAcento(String(termo || '').trim());
+  if (!q) return pessoas;
+  const palavras = q.split(/\s+/).filter(Boolean);
+  return pessoas.filter((p) => {
+    const nome = semAcento(p.nome || '');
+    return (p.codigo ? semAcento(p.codigo).includes(q) : false) || palavras.every((w) => nome.includes(w));
+  });
+}

@@ -4,13 +4,13 @@
 // A lista e os números vêm prontos do ERP (`GET /voluntarios/visitantes/culto`);
 // quem decide se a entrega vale é o servidor.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/Typography';
 import { useColors } from '@/contexts/ThemeContext';
 import { useT } from '@/lib/i18n';
 import { visitantes } from '@/lib/visitantes';
 import { hojeBRT } from '@/lib/dataBRT';
-import { ROTULO_STATUS, type EntregaDoDia, type PessoaCulto } from '@/lib/visitantesCulto';
+import { ROTULO_STATUS, filtrarPessoasCulto, type EntregaDoDia, type PessoaCulto } from '@/lib/visitantesCulto';
 import type { ErroApi } from '@/lib/api';
 import type { Palette } from '@/constants/theme';
 import { LeitorQrVisitante } from './LeitorQrVisitante';
@@ -27,6 +27,7 @@ export function PainelCultoVisitantes({ ativo, confirmar }: { ativo: boolean; co
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState(''), [aviso, setAviso] = useState('');
   const [leitor, setLeitor] = useState(false);
+  const [busca, setBusca] = useState('');
   const geracao = useRef(0), trava = useRef(false);
 
   const carregar = useCallback(async () => {
@@ -97,6 +98,7 @@ export function PainelCultoVisitantes({ ativo, confirmar }: { ativo: boolean; co
           {botao(t('Ler QR code'), () => { setErro(''); setAviso(''); setLeitor(true); })}
           {botao(t('Atualizar'), () => void carregar(), true)}
         </View>
+        <TextInput accessibilityLabel={t('Buscar por nome ou código')} placeholder={t('Buscar por nome ou código')} placeholderTextColor={c.textMuted} value={busca} onChangeText={setBusca} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={s.busca} />
         <Text style={s.body}>{t('A lista se atualiza sozinha a cada minuto.')}</Text>
       </View>
 
@@ -105,7 +107,7 @@ export function PainelCultoVisitantes({ ativo, confirmar }: { ativo: boolean; co
       {!!aviso && <Text accessibilityRole="alert" style={s.success}>{aviso}</Text>}
 
       {dados && dados.cultos.length === 0 && <Text style={s.body}>{t('Nenhum visitante registrado hoje até agora.')}</Text>}
-      {dados?.cultos.map((culto) => (
+      {dados?.cultos.map((culto) => { const pessoas = filtrarPessoasCulto(culto.pessoas, busca); return (
         <View key={culto.culto_id || 'sem'} style={s.card}>
           <Text style={s.subtitle}>{culto.nome}</Text>
           <View style={s.numeros}>
@@ -114,7 +116,8 @@ export function PainelCultoVisitantes({ ativo, confirmar }: { ativo: boolean; co
             {numero(culto.faltam, t('faltam'), culto.faltam > 0 ? c.danger : undefined)}
           </View>
           {culto.ja_tinham > 0 && <Text style={s.body}>{culto.ja_tinham} {t('já tinham recebido em outra visita.')}</Text>}
-          {culto.pessoas.map((p) => (
+          {!!busca.trim() && pessoas.length === 0 && <Text style={s.body}>{t('Nenhum visitante encontrado.')}</Text>}
+          {pessoas.map((p) => (
             <View key={p.id} style={s.pessoa}>
               <View style={s.pessoaTexto}>
                 <Text style={s.nome}>{p.nome}</Text>
@@ -130,7 +133,7 @@ export function PainelCultoVisitantes({ ativo, confirmar }: { ativo: boolean; co
             </View>
           ))}
         </View>
-      ))}
+      ); })}
 
       <LeitorQrVisitante aberto={leitor} onFechar={() => setLeitor(false)} onLido={(codigo) => { setLeitor(false); void registrar(codigo); }} />
     </View>
@@ -154,6 +157,7 @@ const styles = (c: Palette) => StyleSheet.create({
   disabled: { opacity: 0.45 },
   error: { fontSize: 16, lineHeight: 24, color: c.danger },
   success: { fontSize: 17, lineHeight: 24, color: c.success, fontWeight: '600' },
+  busca: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.background, paddingHorizontal: 14, fontSize: 16, color: c.text },
   pessoa: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderColor: c.border },
   pessoaTexto: { flex: 1, gap: 2 },
   nome: { fontSize: 17, fontWeight: '600', color: c.text },
