@@ -52,8 +52,11 @@ export type OpcaoPorta = {
 export const OPCOES_PORTA: readonly OpcaoPorta[] = [
   {
     tipo: "aconselhamento",
-    titulo: "Marcar conversa com um pastor",
-    ajuda: "Um pastor ou líder entra em contato com você.",
+    // 09/12/2026 (Marcos): o pedido não marca mais horário pela equipe. A
+    // resposta chega no chat do app, com o contato do pastor Wesley para
+    // agendamento pastoral (texto montado no servidor).
+    titulo: "Conversar com um pastor",
+    ajuda: "A resposta chega no chat do app, com o contato do pastor para agendamento pastoral.",
     icone: "chatbubbles",
     exigeMensagem: false,
   },

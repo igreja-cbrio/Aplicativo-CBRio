@@ -120,7 +120,7 @@ export default function FalarComAIgrejaScreen() {
                 {escolhida?.ajuda ? t(escolhida.ajuda) : t("A equipe lê e responde.")}
               </Text>
               <Text style={styles.okTxt}>
-                {t("Você acompanha em Cuidados, na sua lista de pedidos.")}
+                {t("Você acompanha a conversa no chat do app e o pedido em Cuidados.")}
               </Text>
             </View>
           ) : !escolhida ? (

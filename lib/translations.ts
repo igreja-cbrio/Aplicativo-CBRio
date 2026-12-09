@@ -1695,6 +1695,8 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "O que você precisa hoje?": { en: "What do you need today?", es: "¿Qué necesitas hoy?" },
   "Conversa com pastor, pedido de oração, dúvida ou sugestão — num lugar só.": { en: "Talk to a pastor, prayer request, question or suggestion — all in one place.", es: "Hablar con un pastor, pedido de oración, duda o sugerencia — en un solo lugar." },
   "Marcar conversa com um pastor": { en: "Schedule a talk with a pastor", es: "Agendar una conversación con un pastor" },
+  "A resposta chega no chat do app, com o contato do pastor para agendamento pastoral.": { en: "The reply arrives in the app chat, with the pastor's contact to schedule a pastoral meeting.", es: "La respuesta llega al chat de la app, con el contacto del pastor para agendar una cita pastoral." },
+  "Você acompanha a conversa no chat do app e o pedido em Cuidados.": { en: "Follow the conversation in the app chat and the request in Care.", es: "Sigue la conversación en el chat de la app y el pedido en Cuidados." },
   "Um pastor ou líder entra em contato com você.": { en: "A pastor or leader will get in touch with you.", es: "Un pastor o líder se pondrá en contacto contigo." },
   "Pedir oração": { en: "Ask for prayer", es: "Pedir oración" },
   "Sua equipe de cuidado ora por você.": { en: "Your care team prays for you.", es: "Tu equipo de cuidado ora por ti." },
