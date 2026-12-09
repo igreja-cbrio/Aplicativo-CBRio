@@ -34,4 +34,11 @@ export function filtrarPessoasCulto<T extends { nome: string; codigo: string | n
     const nome = semAcento(p.nome || '');
     return (p.codigo ? semAcento(p.codigo).includes(q) : false) || palavras.every((w) => nome.includes(w));
   });
+/** Pede a permissão da câmera sem deixar erro síncrono escapar para o ErrorBoundary. */
+export function pedirPermissaoCamera(m: { Camera: { requestCameraPermissionsAsync(): Promise<{ granted: boolean }> } }): Promise<{ granted: boolean }> {
+  try {
+    return Promise.resolve(m.Camera.requestCameraPermissionsAsync());
+  } catch {
+    return Promise.resolve({ granted: false });
+  }
 }
