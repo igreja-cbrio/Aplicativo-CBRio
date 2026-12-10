@@ -60,7 +60,7 @@ export function MinhaDisponibilidade({ semanasIniciais }: { semanasIniciais: num
     <View style={styles.box}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Ionicons name="calendar-number-outline" size={18} color={colors.primary} />
-        <Text style={styles.titulo}>{t("Quando posso servir")}</Text>
+        <Text style={[styles.titulo, { flexShrink: 1 }]}>{t("Quando posso servir")}</Text>
       </View>
       <Text style={styles.hint}>
         {t("Marque as semanas do mês em que você pode ser escalado. Fora delas, a escala automática não te coloca. Sem nada marcado, você fica disponível em todas.")}
