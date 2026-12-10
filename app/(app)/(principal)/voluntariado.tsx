@@ -610,7 +610,10 @@ export default function VoluntariadoScreen() {
                     accessibilityState={{ selected: abaServir === k }}
                     style={[styles.aba, abaServir === k && styles.abaAtiva]}
                   >
-                    <Text style={[styles.abaTxt, abaServir === k && styles.abaTxtAtiva]} numberOfLines={2}>{rotulo}</Text>
+                    {/* Uma linha que encolhe para caber: "Disponibilidade" é uma palavra só
+                        e, com 3 colunas em tela de 360 e letra grande, quebrava no
+                        meio da palavra / vazava da aba (relato de 10/12/2026). */}
+                    <Text style={[styles.abaTxt, abaServir === k && styles.abaTxtAtiva]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{rotulo}</Text>
                   </Pressable>
                 ))}
               </View>
