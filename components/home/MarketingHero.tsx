@@ -100,7 +100,7 @@ export function MarketingHero({ notices, unreadCount = 0, background = HOME_BACK
         </View>
         <View style={styles.welcome}>
           <Text style={[styles.eyebrow, { fontSize: titleSize * 0.5, lineHeight: titleSize * 0.55 }]}>{t("seja muito")}</Text>
-          <Text accessibilityRole="header" style={[styles.title, { fontSize: titleSize, lineHeight: titleSize * 1.05, marginTop: -8 * Math.min(fontScale, tetoDoSistema(fontMultiplier)) }]}>{t("bem-vindo!")}</Text>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { fontSize: titleSize, lineHeight: titleSize * 1.05, marginTop: -8 * Math.min(fontScale, tetoDoSistema(fontMultiplier)) }]}>{t("bem-vindo!")}</Text>
           <Pressable onPress={() => router.navigate(DESTINO_AVISOS)} accessibilityRole="button" style={({ pressed }) => [styles.news, pressed && styles.pressed]}>
             <Text style={styles.newsLabel}>{t("veja o que está acontecendo")}</Text>
             <Ionicons name="arrow-forward" size={18} color="#fff" />

@@ -46,10 +46,10 @@ export function AnexoChatEquipe({ conversa, mensagem, mime, ativo, ativar, meu =
         <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: tinta, alignItems: "center", justifyContent: "center", opacity: 0.9 }}>
           <Ionicons name="play" size={18} color={tinta} style={{ marginLeft: 2 }} />
         </View>
-        <View style={{ flex: 1, height: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 1 }}>
+        <View style={{ flex: 1, height: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 1, overflow: "hidden" }}>
           {onda.map((h, i) => <View key={i} style={{ width: 3, height: h, borderRadius: 2, backgroundColor: tinta, opacity: 0.35 }} />)}
         </View>
-        {falhou ? <Text style={{ color: tinta, fontSize: 12 }}>{t("Tentar novamente")}</Text> : null}
+        {falhou ? <Text style={{ flexShrink: 1, color: tinta, fontSize: 12 }}>{t("Tentar novamente")}</Text> : null}
       </> : <>
         <Ionicons name="document-outline" size={28} color={tinta} />
         <Text style={{ color: tinta, flex: 1 }}>{falhou ? t("Tentar novamente") : t("Abrir documento")}</Text>

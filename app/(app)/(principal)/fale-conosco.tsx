@@ -128,7 +128,7 @@ function Canal({
   return (
     <Pressable style={styles.canal} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
       <Ionicons name={icon} size={22} color={colors.brandMid} />
-      <Text style={styles.canalTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text>
+      <Text style={styles.canalTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>{label}</Text>
     </Pressable>
   );
 }

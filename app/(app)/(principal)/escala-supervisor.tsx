@@ -769,7 +769,7 @@ export default function EscalaSupervisorScreen() {
                   accessibilityRole="button" accessibilityState={{ expanded: editandoHorario }}
                   accessibilityLabel={`${t("Horário de")} ${item.volunteer_name}: ${selo}`}
                   style={[styles.seloHorario, { borderColor: item.culto_id || item.horario_fonte ? colors.border : colors.warning }]}>
-                  <Text style={[styles.pequeno, { color: item.culto_id || item.horario_fonte ? colors.text : colors.warning, fontWeight: "700" }]}>{selo}</Text>
+                  <Text numberOfLines={1} style={[styles.pequeno, { color: item.culto_id || item.horario_fonte ? colors.text : colors.warning, fontWeight: "700" }]}>{selo}</Text>
                 </Pressable>
           )}
           {!somenteLeitura && podeEscalarDeNovo(item) && (
@@ -777,7 +777,7 @@ export default function EscalaSupervisorScreen() {
               : <Pressable onPress={() => reescalar(item)} hitSlop={8} accessibilityRole="button"
                   accessibilityLabel={`${t("Escalar de novo")} ${item.volunteer_name}`}
                   style={[styles.seloHorario, { borderColor: colors.primary }]}>
-                  <Text style={[styles.pequeno, { color: colors.primary, fontWeight: "700" }]}>{t("Escalar de novo")}</Text>
+                  <Text numberOfLines={1} style={[styles.pequeno, { color: colors.primary, fontWeight: "700" }]}>{t("Escalar de novo")}</Text>
                 </Pressable>
           )}
           {removendoId === item.id ? <ActivityIndicator color={colors.textMuted} />
@@ -873,7 +873,7 @@ export default function EscalaSupervisorScreen() {
             {podeEscrever && (
               <Pressable onPress={() => abrirAdd(time)} style={styles.addInline} accessibilityRole="button">
                 <Ionicons name="add" size={16} color={colors.primary} />
-                <Text style={[styles.pequeno, { color: colors.primary }]}>{t("Adicionar a")} {rotuloTime(time.nome)}</Text>
+                <Text style={[styles.pequeno, { flexShrink: 1, color: colors.primary }]}>{t("Adicionar a")} {rotuloTime(time.nome)}</Text>
               </Pressable>
             )}
           </View>
@@ -1370,7 +1370,8 @@ function makeStyles(c: Palette) {
     avisoBotoes: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 },
     horarios: { paddingHorizontal: spacing.md, paddingBottom: 6, gap: 4 },
     horarioLinha: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 0, paddingVertical: 4 },
-    seloHorario: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1 },
+    // flexShrink: com letra grande os dois selos empurravam o X de remover para fora do cartão.
+    seloHorario: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full, borderWidth: 1 },
     avisoBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1 },
     sheetHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
     sheetTitle: { color: c.text, fontSize: font.size.lg, fontWeight: "800" },

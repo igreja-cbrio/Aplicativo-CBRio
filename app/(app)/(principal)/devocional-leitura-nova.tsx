@@ -108,8 +108,9 @@ export default function NovaLeitura() {
         const info = LIVROS_BIBLIA[l.livro - 1];
         return <View key={`${l.livro}-${i}`} style={s.card}>
           <View style={s.linha}><Text style={[s.cardTitle, s.flex]}>{info.nome}</Text><Pressable onPress={() => removerLivro(i)} hitSlop={8} accessibilityLabel={t("Remover")}><Ionicons name="close-circle-outline" size={22} color={c.textMuted} /></Pressable></View>
-          {info.capitulos > 1 && <View style={s.linha}>
-            <Text style={[s.muted, s.flex]}>{t("Capítulos")}</Text>
+          {info.capitulos > 1 && <View style={[s.linha, { flexWrap: "wrap" }]}>
+            {/* Rótulo na linha de cima: ao lado dos dois seletores "Capítulos" ficava com ~40dp e quebrava no meio. */}
+            <Text style={[s.muted, { flexBasis: "100%" }]}>{t("Capítulos")}</Text>
             <Passo valor={l.cap_inicio} menos={() => mudarCap(i, "ini", -1)} mais={() => mudarCap(i, "ini", 1)} s={s} c={c} />
             <Text style={s.muted}>{t("até")}</Text>
             <Passo valor={l.cap_fim} menos={() => mudarCap(i, "fim", -1)} mais={() => mudarCap(i, "fim", 1)} s={s} c={c} />

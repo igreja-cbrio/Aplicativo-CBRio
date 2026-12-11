@@ -83,5 +83,5 @@ const css = (c: any) => StyleSheet.create({
   erroBox: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, padding: 14, flexWrap: "wrap" }, erroTxt: { color: c.textMuted, fontSize: 13, flex: 1 }, erroRetry: { color: c.primary, fontSize: 13, fontWeight: "800" },
   vazioTxt: { color: c.textMuted, fontSize: 13, lineHeight: 19 },
   grupoAcoes: { flexDirection: "row", gap: 8 }, grupoBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: c.primary }, grupoBtnPrim: { backgroundColor: c.primary },
-  grupoBtnTxt: { color: c.primary, fontWeight: "800", fontSize: 14 }, cardLeitura: { minHeight: 84 },
+  grupoBtnTxt: { flexShrink: 1, textAlign: "center", color: c.primary, fontWeight: "800", fontSize: 14 }, cardLeitura: { minHeight: 84 },
 });

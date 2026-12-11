@@ -800,6 +800,6 @@ const makeStyles = (colors: Palette) =>
     selo: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
     seloTxt: { color: colors.brandMid, fontSize: 12, fontWeight: "700" },
     presencaLinha: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 3 },
-    presencaNome: { color: colors.text, fontSize: font.size.md },
+    presencaNome: { flexShrink: 1, color: colors.text, fontSize: font.size.md },
     comentario: { color: colors.text, fontSize: font.size.md, lineHeight: 22 },
   });

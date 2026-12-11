@@ -120,7 +120,7 @@ const css = (c: any) => StyleSheet.create({
   card: { backgroundColor: c.surface, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: c.border },
   pessoa: { flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 9 }, nome: { color: c.text, fontWeight: "700" }, conta: { color: c.textMuted, fontWeight: "800", fontSize: 13 },
   barra: { height: 6, borderRadius: 3, backgroundColor: c.background, marginTop: 6, overflow: "hidden" }, barraCheia: { height: 6, borderRadius: 3, backgroundColor: c.primary },
-  convidar: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: c.primary }, convidarTxt: { color: c.primary, fontWeight: "800" },
+  convidar: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: c.primary }, convidarTxt: { flexShrink: 1, textAlign: "center", color: c.primary, fontWeight: "800" },
   diaLinha: { flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }, diaTitulo: { color: c.text, fontWeight: "700" }, diaSub: { color: c.textMuted, fontSize: 12, marginTop: 2 },
   flex: { flex: 1 }, pressed: { opacity: .7 }, sair: { alignItems: "center", padding: 14, marginTop: 8 }, sairTxt: { color: "#A44343", fontWeight: "800" },
 });

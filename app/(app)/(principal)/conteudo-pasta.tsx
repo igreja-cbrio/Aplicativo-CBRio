@@ -95,7 +95,7 @@ const makeStyles = (colors: Palette) =>
     descricao: { color: colors.textMuted, fontSize: font.size.md, lineHeight: 20 },
     secao: { color: colors.text, fontSize: font.size.md, fontWeight: "800", marginTop: spacing.sm },
     parte: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.glassBorder, borderRadius: radius.lg, padding: spacing.md },
-    parteNum: { color: colors.brandMid, fontSize: font.size.lg, fontWeight: "800", width: 26, textAlign: "center" },
+    parteNum: { color: colors.brandMid, fontSize: font.size.lg, fontWeight: "800", minWidth: 26, textAlign: "center" },
     parteTitulo: { color: colors.text, fontSize: font.size.md, fontWeight: "600" },
     parteDur: { color: colors.textMuted, fontSize: font.size.sm },
   });

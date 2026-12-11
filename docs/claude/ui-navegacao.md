@@ -18,6 +18,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 - Menu enxuto: avisos + notificações numa tela, família no perfil, Censo condicional (25/11/2026)
 - Legendas completas no dock nativo (16/11/2026)
+- ⚠️ LETRA GRANDE · 2ª varredura com a largura REAL da Gotham (11/12/2026)
 - ⚠️ LETRA GRANDE · varredura de telas espremidas ou vazando em 360dp + regras de layout (2026-11-14)
 - Login compacto e logo única no vídeo (13/11/2026)
 
@@ -857,3 +858,29 @@ que grava em cadastro só é montado quando o cadastro existe.
 
 Testes: `test/consentWhatsAppPopup.test.ts` (6 casos) e 3 mutantes em
 `scripts/mutantes.mjs`. Não conferido em aparelho.
+
+## LETRA GRANDE · 2ª varredura com a largura real da Gotham (11/12/2026)
+
+Relato: na aba Servir, "Disponibilidade" passava da sub-aba (#376). Varredura de
+`app/` e `components/` medindo cada rótulo com as larguras reais da fonte
+(Gotham em `assets/fonts`, lidas com fontTools), no pior caso: tela de 360dp e
+letra a 1,3x (`TETO_FONTE`). A Gotham é mais larga que a estimativa de 0,6 x
+tamanho por letra; medir pela fonte de verdade.
+
+Regras que saíram dela:
+- **Palavra única em coluna fixa** (abas `flex: 1`, blocos de número, botões
+  lado a lado) não quebra em espaço: `numberOfLines={2}` não ajuda. Usar
+  `numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6..0.75}`.
+- **Texto em linha com ícone/botão** precisa de `flexShrink: 1` (e
+  `textAlign: "center"` em botão), senão empurra o vizinho para fora do cartão.
+- **Caixa de largura fixa com número** (`width: 26`) vira `minWidth`.
+- Quando nem encolhendo cabe ("Capítulos" ao lado de dois seletores), o rótulo
+  vai para a linha de cima (`flexWrap` + `flexBasis: "100%"`).
+
+Corrigidos: Notificações (abas), Next e Batismo (abas e números do topo),
+visitantes por culto, biometria, telefone do cadastro (o campo desce de linha),
+áudio com falha no chat, título da Home, escala do supervisor (selos empurravam
+o X), ferramentas das fotos do batismo, Configurações avançadas, leitura nova,
+Devocional, Generosidade, certificados do Kids, Bíblia, convite da leitura,
+Inscrições, Liturgia, pasta de conteúdo, Fale conosco, planos e visita do grupo.
+Não conferido em aparelho.
