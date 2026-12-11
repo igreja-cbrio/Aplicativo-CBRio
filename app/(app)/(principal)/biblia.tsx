@@ -207,7 +207,7 @@ export default function Biblia() {
       {temMarcacaoSelecionada
         ? <Pressable style={styles.removeMark} onPress={removerMarcacao}><Ionicons name="close-circle-outline" size={20} color="#A44343" /><Text style={styles.removeMarkText}>{t("Remover marcação")}</Text></Pressable>
         : <View style={styles.colors}>{CORES.map(x => <Pressable key={x.nome} onPress={() => marcar(x.nome)} style={[styles.color, { backgroundColor: x.cor }]} accessibilityLabel={t("Marcar versículo")} />)}</View>}
-      <View style={styles.actionRule} /><Pressable style={styles.action} onPress={() => comentar(true)}><Ionicons name="bookmark-outline" size={20} color="#263234" /><Text style={styles.actionText}>{t("Salvar")}</Text></Pressable><Pressable style={styles.action} onPress={() => comentar(false)}><Ionicons name="chatbubble-outline" size={20} color="#263234" /><Text style={styles.actionText}>{t("Comentários")}</Text></Pressable>
+      <View style={styles.actionRule} /><Pressable style={styles.action} onPress={() => comentar(true)}><Ionicons name="bookmark-outline" size={20} color="#263234" /><Text style={styles.actionText}>{t("Salvar")}</Text></Pressable><Pressable style={styles.action} onPress={() => comentar(false)}><Ionicons name="chatbubble-outline" size={20} color="#263234" /><Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t("Comentários")}</Text></Pressable>
     </View>}
     {capitulo && <View style={[styles.chapterNav, { bottom: rodape + 12 }]}>
       <Pressable disabled={carregando || capitulo <= 1} onPress={() => abrirCapitulo(capitulo - 1)} style={[styles.chapterArrow, capitulo <= 1 && styles.chapterArrowDisabled]}><Ionicons name="chevron-back" size={22} color="#263234" /><Text style={styles.chapterArrowText}>{t("Anterior")}</Text></Pressable>
@@ -217,7 +217,7 @@ export default function Biblia() {
     <Modal visible={versoesAbertas} transparent animationType="fade" onRequestClose={() => setVersoesAbertas(false)}>
       <Pressable style={styles.modalBackdrop} onPress={() => setVersoesAbertas(false)}><Pressable style={styles.versionSheet} onPress={() => undefined}>
         <View style={styles.sheetHandle} /><Text style={styles.sheetTitle}>{t("Versão da Bíblia")}</Text>
-        {VERSOES_BIBLIA.map(v => <Pressable key={v.id} onPress={() => trocarVersao(v)} style={styles.versionOption}><View style={styles.versionBadge}><Text style={styles.versionBadgeText}>{v.sigla}</Text></View><View style={styles.versionInfo}><Text style={styles.versionName}>{v.nome}</Text><Text style={styles.versionLanguage}>{v.idioma} · {v.licenca === "domínio público" ? t("domínio público") : v.licenca}</Text></View>{versao.id === v.id && <Ionicons name="checkmark-circle" size={23} color={colors.primary} />}</Pressable>)}
+        {VERSOES_BIBLIA.map(v => <Pressable key={v.id} onPress={() => trocarVersao(v)} style={styles.versionOption}><View style={styles.versionBadge}><Text style={styles.versionBadgeText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{v.sigla}</Text></View><View style={styles.versionInfo}><Text style={styles.versionName}>{v.nome}</Text><Text style={styles.versionLanguage}>{v.idioma} · {v.licenca === "domínio público" ? t("domínio público") : v.licenca}</Text></View>{versao.id === v.id && <Ionicons name="checkmark-circle" size={23} color={colors.primary} />}</Pressable>)}
       </Pressable></Pressable>
     </Modal>
   </SafeAreaView>;

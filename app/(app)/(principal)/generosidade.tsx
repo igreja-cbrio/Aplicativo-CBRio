@@ -139,7 +139,7 @@ export default function GenerosidadeScreen() {
                     size={22}
                     color={sel ? "#fff" : colors.brandMid}
                   />
-                  <Text style={[styles.categoriaLabel, sel && styles.categoriaLabelSel]}>{t(c.label)}</Text>
+                  <Text style={[styles.categoriaLabel, sel && styles.categoriaLabelSel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t(c.label)}</Text>
                   {!!c.desc && (
                     <Text style={[styles.categoriaDesc, sel && styles.categoriaDescSel]}>{t(c.desc)}</Text>
                   )}

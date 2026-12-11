@@ -260,7 +260,8 @@ export default function NotificacoesScreen() {
               accessibilityState={{ selected: sel }}
             >
               <Ionicons name={icone} size={18} color={sel ? "#fff" : colors.brandMid} />
-              <Text style={[styles.abaTxt, sel && styles.chipTxtSel]}>{t(rotulo)}</Text>
+              {/* Letra grande em tela de 360: "Notificações" + ícone não cabia na pílula e vazava. */}
+              <Text style={[styles.abaTxt, { flexShrink: 1 }, sel && styles.chipTxtSel]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{t(rotulo)}</Text>
             </Pressable>
           );
         })}

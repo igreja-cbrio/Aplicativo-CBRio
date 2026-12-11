@@ -93,7 +93,7 @@ export default function KidsCertificadosScreen() {
         accessibilityState={{ busy: rodando, disabled: Boolean(ocupado) }}
       >
         {rodando ? <ActivityIndicator size="small" color={primario ? "#253D44" : colors.text} /> : <Ionicons name={icone} size={18} color={primario ? "#253D44" : colors.text} />}
-        <Text numberOfLines={1} style={[styles.botaoTexto, primario && { color: "#253D44" }]}>{rotulo}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.botaoTexto, primario && { color: "#253D44" }]}>{rotulo}</Text>
       </Pressable>
     );
   };
@@ -188,7 +188,7 @@ const makeStyles = (colors: Palette, destaque: string) =>
     acoes: { flexDirection: "row", gap: spacing.sm },
     botao: { flexGrow: 1, flexBasis: 0, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.md, borderWidth: 1, borderColor: colors.glassBorder, paddingHorizontal: spacing.sm },
     botaoPrimario: { backgroundColor: destaque, borderColor: destaque },
-    botaoTexto: { color: colors.text, fontSize: font.size.sm, fontWeight: "800" },
+    botaoTexto: { flexShrink: 1, color: colors.text, fontSize: font.size.sm, fontWeight: "800" },
     avisoOk: { color: colors.textMuted, fontSize: font.size.sm },
     avisoErro: { color: colors.danger, fontSize: font.size.sm },
   });

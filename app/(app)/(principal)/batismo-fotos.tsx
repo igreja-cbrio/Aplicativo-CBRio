@@ -1182,7 +1182,7 @@ const makeStyles = (colors: Palette) =>
     chipAtivo: { backgroundColor: colors.primary, borderColor: colors.primary },
     chipTxt: { color: colors.text, fontSize: font.size.sm, fontWeight: "700" },
     chipTxtAtivo: { color: "#fff" },
-    ferramentas: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, minHeight: 36 },
+    ferramentas: { flexDirection: "row", flexWrap: "wrap", rowGap: 4, alignItems: "center", justifyContent: "space-between", gap: spacing.sm, minHeight: 36 },
     ferramenta: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6 },
     ferramentaTxt: { color: colors.brandMid, fontSize: font.size.sm, fontWeight: "800" },
     dica: { flex: 1, color: colors.textMuted, fontSize: 12 },

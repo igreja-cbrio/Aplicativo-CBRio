@@ -136,13 +136,15 @@ const makeStyles = (colors: Palette) =>
   StyleSheet.create({
   wrapper: { gap: spacing.xs },
   label: { color: colors.textMuted, fontSize: font.size.sm, fontWeight: "600" },
-  row: { flexDirection: "row", gap: spacing.sm },
+  // Letra grande em 360: o número não cabia ao lado do país e ficava cortado.
+  // Com pouco espaço o campo desce para a linha de baixo (minWidth + flexWrap).
+  row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   country: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     height: 52,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     backgroundColor: colors.surfaceAlt,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -153,8 +155,9 @@ const makeStyles = (colors: Palette) =>
   caret: { color: colors.textMuted, fontSize: 12 },
   input: {
     flex: 1,
+    minWidth: 150,
     height: 52,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 12,
     backgroundColor: colors.surfaceAlt,
     borderRadius: radius.md,
     borderWidth: 1,

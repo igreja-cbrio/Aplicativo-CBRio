@@ -77,7 +77,7 @@ export function PainelCultoVisitantes({ ativo, confirmar }: { ativo: boolean; co
   }
 
   const numero = (valor: number, rotulo: string, cor?: string) => (
-    <View style={s.numero}><Text style={[s.numeroValor, cor ? { color: cor } : null]}>{valor}</Text><Text style={s.numeroRotulo}>{rotulo}</Text></View>
+    <View style={s.numero}><Text style={[s.numeroValor, cor ? { color: cor } : null]}>{valor}</Text><Text style={s.numeroRotulo} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{rotulo}</Text></View>
   );
   const botao = (label: string, onPress: () => void, secundario = false) => (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: ocupado }} disabled={ocupado} onPress={onPress} style={[s.button, secundario ? s.secondary : s.primary, ocupado && s.disabled]}>

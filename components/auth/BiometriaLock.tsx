@@ -109,9 +109,11 @@ const makeStyles = (colors: Palette) =>
       alignSelf: "stretch",
       backgroundColor: colors.primary,
       paddingVertical: spacing.md,
+      paddingHorizontal: spacing.md,
       borderRadius: radius.full,
     },
-    btnTxt: { color: "#fff", fontSize: font.size.md, fontWeight: "800" },
+    // flexShrink: "Desbloquear com Impressão digital" passava das pontas do botão com letra grande.
+    btnTxt: { flexShrink: 1, textAlign: "center", color: "#fff", fontSize: font.size.md, fontWeight: "800" },
     sair: { marginTop: spacing.sm, paddingVertical: spacing.sm },
     sairTxt: { color: colors.textMuted, fontSize: font.size.sm, fontWeight: "600" },
   });

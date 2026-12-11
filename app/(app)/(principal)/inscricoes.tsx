@@ -209,7 +209,7 @@ export default function InscricoesScreen() {
                 <Icone name={it.icon} size={22} color={colors.brandMid} />
               </View>
               <View style={{ flex: 1, gap: 3 }}>
-                <Text style={styles.rowLabel}>{t(it.label)}</Text>
+                <Text style={styles.rowLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{t(it.label)}</Text>
                 <Text style={styles.rowDesc}>{outraPessoa ? t("Inscrever outra pessoa") : t(it.desc)}</Text>
                 {/* O selo fica embaixo do texto: na mesma linha, com o
                     compartilhar e a seta, sobravam ~15dp pro título em 360dp. */}

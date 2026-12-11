@@ -597,7 +597,7 @@ export function NextGestaoScreen() {
 }
 
 function Stat({ valor, label, styles }: { valor: number; label: string; styles: ReturnType<typeof makeStyles> }) {
-  return <View style={styles.stat}><Text style={styles.statValue}>{valor}</Text><Text style={styles.statLabel}>{label}</Text></View>;
+  return <View style={styles.stat}><Text style={styles.statValue}>{valor}</Text><Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text></View>;
 }
 
 function Tab({ label, count, active, onPress, styles }: {
@@ -605,7 +605,7 @@ function Tab({ label, count, active, onPress, styles }: {
 }) {
   return (
     <Pressable onPress={onPress} style={[styles.tab, active && styles.tabActive]} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-      <Text style={[styles.tabTxt, active && styles.tabTxtActive]} numberOfLines={2}>{label}</Text>
+      <Text style={[styles.tabTxt, active && styles.tabTxtActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text>
       <View style={[styles.tabCount, active && styles.tabCountActive]}>
         <Text style={[styles.tabCountTxt, active && styles.tabCountTxtActive]}>{count}</Text>
       </View>

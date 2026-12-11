@@ -94,7 +94,7 @@ const makeStyles = (colors: Palette) =>
     content: { padding: spacing.lg, paddingBottom: 140, gap: spacing.lg },
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     back: { width: 24 },
-    title: { color: colors.text, fontSize: font.size.lg, fontWeight: "800" },
+    title: { flex: 1, textAlign: "center", color: colors.text, fontSize: font.size.lg, fontWeight: "800" },
     card: {
       padding: spacing.md,
       borderRadius: radius.lg,

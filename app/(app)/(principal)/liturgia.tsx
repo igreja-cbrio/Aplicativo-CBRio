@@ -221,7 +221,7 @@ export default function LiturgiaScreen() {
     const chaveItem = `${item.secao}-${item.ordem}`;
     return (
       <View key={`${item.secao}-${item.ordem}`} style={[styles.item, !ultimo && styles.itemDivisor]}>
-        <Text style={styles.itemHora}>{hora ?? "--:--"}</Text>
+        <Text style={styles.itemHora} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{hora ?? "--:--"}</Text>
         <View style={styles.itemCorpo}>
           <View style={styles.itemLinha}>
             <Text style={styles.itemTitulo}>{item.titulo}</Text>
@@ -501,7 +501,7 @@ const makeStyles = (colors: Palette) =>
     cardTxt: { color: colors.textMuted, fontSize: font.size.sm, lineHeight: 20 },
     secao: { color: colors.textMuted, fontSize: 12, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.6 },
     secaoLinha: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-    secaoTempo: { color: colors.textMuted, fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
+    secaoTempo: { flexShrink: 1, textAlign: "right", color: colors.textMuted, fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
     arquivos: { marginTop: spacing.xs, gap: 2 },
     arquivo: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
     arquivoTxt: { color: colors.primary, fontSize: font.size.sm, fontWeight: "700", flex: 1 },

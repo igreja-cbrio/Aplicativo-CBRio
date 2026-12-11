@@ -37,7 +37,7 @@ export default function DevocionalHome() {
 function Tile({ icon, titulo, legenda, onPress, styles, colors, destaque, horizontal }: { icon: Icone; titulo: string; legenda: string; onPress: () => void; styles: any; colors: any; destaque?: boolean; horizontal?: boolean }) {
   return <Pressable onPress={onPress} style={({ pressed }) => [styles.tile, destaque && styles.tileFeatured, horizontal && styles.tileWide, pressed && styles.pressed]} accessibilityRole="button">
     <View style={[styles.icon, destaque && styles.iconFeatured]}><Ionicons name={icon} size={23} color={destaque ? "#fff" : colors.primary} /></View>
-    <View style={[styles.tileText, horizontal && styles.tileTextWide]}><Text style={[styles.tileTitle, destaque && styles.tileTitleFeatured]}>{titulo}</Text><Text style={[styles.tileCaption, destaque && styles.tileCaptionFeatured]} numberOfLines={2}>{legenda}</Text></View>
+    <View style={[styles.tileText, horizontal && styles.tileTextWide]}><Text style={[styles.tileTitle, destaque && styles.tileTitleFeatured]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{titulo}</Text><Text style={[styles.tileCaption, destaque && styles.tileCaptionFeatured]} numberOfLines={2}>{legenda}</Text></View>
   </Pressable>;
 }
 const css = (c: any) => StyleSheet.create({
