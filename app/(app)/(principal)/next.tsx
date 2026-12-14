@@ -1,6 +1,6 @@
 import { ScrollView } from "@/components/navigation/DockContent";
 import { Text } from "@/components/ui/Typography";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -9,7 +9,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Stack, useFocusEffect, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
@@ -22,6 +22,11 @@ import { dataComHora } from "@/lib/proximoEncontro";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { Skeleton } from "@/components/anim/Skeleton";
 import { useNextSync } from "@/lib/useNextSync";
+import { decidirLiveActivityNext } from "@/lib/nextLiveActivity";
+import {
+  confirmarPresencaNextLiveActivity,
+  sincronizarNextLiveActivity,
+} from "@/modules/next-live-activity";
 import {
   inscreverNext, trocarTurmaNext, checkinNext, getNextGestao, getNextPapel,
   type NextEncontro, type NextGestao, type NextTurmaGestao,
@@ -58,6 +63,7 @@ export default function NextScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const t = useT();
+  const { origem } = useLocalSearchParams<{ origem?: string }>();
   const dlg = useDialogo();
   const { me, loading, erro, recarregar } = useNextSync();
 
@@ -84,6 +90,15 @@ export default function NextScreen() {
       .catch(() => Alert.alert(t("Não foi possível abrir o mapa.")));
   }
   const [checkinId, setCheckinId] = useState<string | null>(null);
+
+  // A ilha local nasce de uma resposta válida do NEXT durante o encontro.
+  useEffect(() => {
+    if (erro) return;
+    const plano = decidirLiveActivityNext(me, new Date(), hoje);
+    if (plano.acao === "sincronizar") void sincronizarNextLiveActivity(plano);
+    if (plano.acao === "encerrar") void sincronizarNextLiveActivity(null);
+    if (plano.acao === "confirmar") void confirmarPresencaNextLiveActivity(plano.encontroId);
+  }, [me, hoje, erro]);
 
   // ⚠️⚠️ GESTÃO DO NEXT · o gate é PERMISSÃO, não posse (03/09/2026).
   //
@@ -224,6 +239,7 @@ export default function NextScreen() {
       if (!loc) return;
       const resp = await checkinNext(enc.id, loc.coords.latitude, loc.coords.longitude);
       if (resp.ok) {
+        void confirmarPresencaNextLiveActivity(enc.id);
         Alert.alert(t("Presença confirmada!"), t("Te vejo já 💙"));
         await recarregar();
         return;
@@ -257,7 +273,7 @@ export default function NextScreen() {
   // ⚠️ Enquanto `gestao === undefined` (ainda perguntando) a tela NÃO decide:
   // mostrar a de membro e trocar depois faria a página piscar pra quem
   // gerencia. Falha na consulta cai na de membro — nunca prende ninguém.
-  if (gestao && !verComoMembro) {
+  if (gestao && !verComoMembro && origem !== "ilha-next") {
     return (
       <SafeAreaView style={styles.safe} edges={["left", "right"]}>
         <Stack.Screen options={{ headerShown: false }} />

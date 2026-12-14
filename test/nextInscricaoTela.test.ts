@@ -7,13 +7,14 @@ import { dataComHora } from '../lib/proximoEncontro';
 const m = vi.hoisted(() => ({
   me: null as NextMe | null,
   confirmar: vi.fn(), inscrever: vi.fn(), recarregar: vi.fn(), alert: vi.fn(),
+  sincronizarIlha: vi.fn(), confirmarIlha: vi.fn(),
 }));
 vi.mock('react-native', () => ({
   View: 'View', Pressable: 'Pressable', ActivityIndicator: 'ActivityIndicator',
   StyleSheet: { create: (styles: unknown) => styles },
   Alert: { alert: m.alert }, Linking: { openURL: vi.fn(), openSettings: vi.fn() },
 }));
-vi.mock('expo-router', () => ({ Stack: { Screen: 'Screen' }, useRouter: () => ({}), useFocusEffect: () => {} }));
+vi.mock('expo-router', () => ({ Stack: { Screen: 'Screen' }, useRouter: () => ({}), useFocusEffect: () => {}, useLocalSearchParams: () => ({}) }));
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 vi.mock('expo-location', () => ({}));
@@ -30,6 +31,10 @@ vi.mock('@/lib/dataBRT', () => ({ hojeBRT: () => '2026-12-03' }));
 vi.mock('@/lib/useNextSync', () => ({ useNextSync: () => ({ me: m.me, loading: false, erro: null, recarregar: m.recarregar }) }));
 vi.mock('@/components/ui/Dialogo', () => ({ useDialogo: () => ({ confirmar: m.confirmar, Dialogo: () => null }) }));
 vi.mock('@/lib/api', () => ({ inscreverNext: m.inscrever, checkinNext: vi.fn(), getNextGestao: vi.fn(), getNextPapel: vi.fn() }));
+
+vi.mock("@/modules/next-live-activity", () => ({
+  sincronizarNextLiveActivity: m.sincronizarIlha, confirmarPresencaNextLiveActivity: m.confirmarIlha,
+}));
 
 import Tela from '../app/(app)/(principal)/next';
 
@@ -142,4 +147,19 @@ it('backend antigo bloqueia escolha e envio mesmo quando existem datas', async (
   await enviar();
   expect(m.confirmar).not.toHaveBeenCalled();
   expect(m.inscrever).not.toHaveBeenCalled();
+});
+
+it('manda para a ilha somente o encontro em curso liberado pelo servidor', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date('2026-12-03T12:32:00Z'));
+    m.me!.encontros = [{ ...primeira, data: '2026-12-03', inscrito: true, pode_checkin_hoje: true }];
+    await montar();
+    expect(m.sincronizarIlha).toHaveBeenCalledWith(expect.objectContaining({
+      encontroId: primeira.id, horarioTexto: '9h30',
+    }));
+    expect(m.confirmarIlha).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });

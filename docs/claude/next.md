@@ -305,3 +305,28 @@ chama `notify-lembretes` a cada minuto. Não criar outro agendamento. Validar
 push/histórico/toque em aparelho de teste antes de ativar. A dedup existente faz
 claim antes do transporte: falha após claim pode perder um aviso (não há retry
 transacional nesta alteração). Nunca usar produção para validar envio.
+
+## Live Activity local do NEXT (11/12/2026)
+
+O módulo nativo usa a extensão do Devocional no iOS 17+. A tela NEXT inicia
+uma atividade local durante o encontro, apenas com matrícula e check-in
+liberado pelo servidor. O timer visual usa o horário do encontro em BRT e os
+30 min do desenho aprovado; não muda a regra ou a disponibilidade do check-in.
+Toque abre a tela de membro; pressionar e segurar expande a ilha (gesto do iOS).
+A presença ainda depende do botão no app, GPS e resposta do servidor. Android,
+binários antigos e iOS com Live Activities desativadas mantêm o fluxo existente.
+
+Sem push novo: esta versão não inicia com o app fechado. Depois de iniciada, a
+contagem é do iOS. Se o sistema suspender o app, `staleDate` sinaliza o fim,
+mas não remove a atividade pontualmente; o app encerra quando volta a sincronizar,
+ou o iOS a remove. Para início remoto no iOS 17.2+, seria outro trabalho: tokens
+ActivityKit por aparelho/conta, envio APNs próprio para início/atualização/fim,
+agendamento no servidor, dedup e remoção dos tokens no logout. O push Expo
+comum dos lembretes não substitui este fluxo.
+
+Antes de publicar: compilar a extensão e o app no Xcode, testar em um iPhone
+com Dynamic Island e dados de teste, registrar as telas compacta/expandida e
+bloqueada. Validar link com app frio/quente (membro e gestor), cancelamento ou
+GPS negado, confirmação, expiração com app em segundo plano, logout e widget
+Devocional. Confirmar runtime/build da próxima versão iOS antes de aprovar a
+build de distribuição e revisão da App Store. Não enviar OTA para esta função.

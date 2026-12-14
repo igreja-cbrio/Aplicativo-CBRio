@@ -5,5 +5,6 @@ import SwiftUI
 struct CBRioWidgets: WidgetBundle {
     var body: some Widget {
         DevocionalWidget()
+        NextLiveActivity()
     }
 }

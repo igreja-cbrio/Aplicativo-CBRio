@@ -1,3 +1,4 @@
+import { sincronizarNextLiveActivity } from "@/modules/next-live-activity";
 import { logoutWithCleanup, type LogoutScope } from "@/lib/logout";
 import React, {
   createContext,
@@ -121,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const uid = newSession?.user?.id ?? null;
       if (uid !== uidDaSessao.current) {
         apagarTodosResultados();
+        void sincronizarNextLiveActivity(null);
         uidDaSessao.current = uid;
       }
       setSession(newSession);
