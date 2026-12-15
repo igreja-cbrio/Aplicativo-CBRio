@@ -302,7 +302,7 @@ function ApresentacaoCriancaForm() {
                 <Text style={styles.dataTxt}>
                   {t("Próxima cerimônia")}: <Text style={styles.dataForte}>{dataBonita(dados?.proxima_data ?? "")}</Text>
                   {"\n"}
-                  <Text style={styles.dataSub}>{t("Sempre no 2º domingo do mês")}</Text>
+                  <Text style={styles.dataSub}>{t("Geralmente no 2º domingo do mês")}</Text>
                 </Text>
               </View>
 

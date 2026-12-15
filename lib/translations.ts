@@ -1635,7 +1635,7 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "A equipe entra em contato pra combinar os detalhes.": { en: "The team will reach out to arrange the details.", es: "El equipo te contactará para acordar los detalles." },
   "Toque pra tentar de novo": { en: "Tap to try again", es: "Toca para intentar de nuevo" },
   "Próxima cerimônia": { en: "Next ceremony", es: "Próxima ceremonia" },
-  "Sempre no 2º domingo do mês": { en: "Always on the 2nd Sunday of the month", es: "Siempre el 2º domingo del mes" },
+  "Geralmente no 2º domingo do mês": { en: "Usually on the 2nd Sunday of the month", es: "Generalmente el 2º domingo del mes" },
   "Você já pediu": { en: "You already requested", es: "Ya solicitaste" },
   "Quem você quer apresentar?": { en: "Who do you want to dedicate?", es: "¿A quién quieres presentar?" },
   "É meu filho ou minha filha": { en: "It's my son or daughter", es: "Es mi hijo o mi hija" },

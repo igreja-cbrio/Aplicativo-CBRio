@@ -29,6 +29,20 @@ async function montar(){await act(async()=>{tree=create(React.createElement(Tela
 async function selecionar(){await act(async()=>{await tree!.root.findByType('FilhosInscricao' as any).props.escolher('kids:1');});}
 const botao=()=>tree!.root.findByProps({title:'Registrar apresentação'});
 async function aceitar(){await act(async()=>{tree!.root.findByProps({label:'Imagem criança'}).props.onChange(true);tree!.root.findByProps({label:'Genitores'}).props.onChange(true);});}
+it.each([
+  ['2027-01-17', '17/01/2027'],
+  ['2027-02-14', '14/02/2027'],
+])('exibe a data da API mesmo fora do segundo domingo (%s)', async (proxima_data, data) => {
+  const get = m.get.getMockImplementation()!;
+  m.get.mockImplementation((path: string) => path === '/app/apresentacao-crianca'
+    ? Promise.resolve({ proxima_data, pedidos: [], familia: null })
+    : get(path));
+  await montar();
+  const textos = tree!.root.findAllByType('Text' as any).map(n => n.props.children);
+  expect(textos).toContain(data);
+  expect(textos).toContain('Geralmente no 2º domingo do mês');
+});
+
 it('filho selecionado exige os dois aceites e envia a versão',async()=>{
  await montar();await selecionar();expect(botao().props.disabled).toBe(true);
  await act(async()=>{await botao().props.onPress();});expect(m.post).not.toHaveBeenCalled();
