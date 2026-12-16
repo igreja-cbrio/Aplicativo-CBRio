@@ -3143,4 +3143,12 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Em quais horários você pode servir? Pode marcar mais de um.": { en: "Which times can you serve? You can pick more than one.", es: "¿En qué horarios puedes servir? Puedes marcar más de uno." },
   "Escolha até": { en: "Choose up to", es: "Elige hasta" },
   "funções, começando pela que você mais quer.": { en: "roles, starting with the one you want most.", es: "funciones, empezando por la que más quieres." },
+  "Escolha ao menos uma área em que você quer servir.": { en: "Choose at least one area you want to serve in.", es: "Elige al menos un área en la que quieres servir." },
+  "Marque ao menos um culto em que você pode servir.": { en: "Pick at least one service you can serve in.", es: "Marca al menos un culto en el que puedes servir." },
+  "Em qual área você quer servir? Escolha até": { en: "Which area do you want to serve in? Choose up to", es: "¿En qué área quieres servir? Elige hasta" },
+  ", começando pela que você mais quer.": { en: ", starting with the one you want most.", es: ", empezando por la que más quieres." },
+  "A coordenação de voluntários vai falar com você e indicar o time.": { en: "The volunteer coordination team will talk to you and point you to a team.", es: "La coordinación de voluntarios hablará contigo y te indicará el equipo." },
+  "Em quais cultos você pode servir? Pode marcar mais de um.": { en: "Which services can you serve in? You can pick more than one.", es: "¿En qué cultos puedes servir? Puedes marcar más de uno." },
+  "Recebemos sua inscrição. A coordenação de voluntários vai falar com você e indicar o time.": { en: "We received your registration. The volunteer coordination team will talk to you and point you to a team.", es: "Recibimos tu inscripción. La coordinación de voluntarios hablará contigo y te indicará el equipo." },
+  "Inscrição recebida! A coordenação de voluntários vai falar com a pessoa e indicar o time.": { en: "Registration received! The volunteer coordination team will talk to the person and point them to a team.", es: "¡Inscripción recibida! La coordinación de voluntarios hablará con la persona y le indicará el equipo." },
 };

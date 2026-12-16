@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Quero servir por ÁREA: até 2 áreas e vários cultos, sem time nem função (2026-12-16) — no FIM do arquivo
 - Pessoas do Servir · a ficha salva AO FECHAR, sem confirmação (2026-12-07) — no FIM do arquivo
 - Liturgia sem o card "Músicas do Louvor" (2026-12-04) — no FIM do arquivo
 - Liturgia · pré-culto, blocos, baixar arquivos das músicas, voltar para a escala (2026-12-03) — no FIM do arquivo
@@ -710,3 +711,20 @@ Pedido do Marcos: cada toque na ficha da pessoa gravava e recarregava a ficha in
 - Vincular a um time e tirar do time continuam na hora (mudam a estrutura) e recarregam a ficha sem o esqueleto.
 - Rascunho some se o app for fechado com a ficha aberta (não há gravação em segundo plano).
 - Teste: `test/fichaServirRascunho.test.ts`.
+
+## Quero servir por ÁREA: até 2 áreas e vários cultos, sem time nem função (2026-12-16)
+
+Pedido da coordenação de voluntários (decisão do Marcos em 15/12): a inscrição não abre mais em
+time e função. A pessoa escolhe até 2 áreas, na ordem de interesse, e todos os cultos em que pode
+servir. A coordenação conversa com ela e indica o time; ninguém entra em time pela inscrição.
+
+- Régua pura em `lib/volAreas.ts` (gêmea de `src/lib/volAreas.ts` do ERP), seletor em
+  `components/voluntariado/EscolhaAreas.tsx`. Saíram `lib/volCulto.ts` e `EscolhaCulto.tsx`.
+- Catálogo: chave `areas` de `GET /public/voluntariado/cultos-funcoes` (`getAreasServir`). As
+  áreas e os cultos vêm do ERP; não há lista fixa aqui. Catálogo vazio vira "tentar de novo".
+- Corpo: `areas` (chaves, na ordem) e `cultos` (chaves), nas duas portas: `POST /app/inscricoes`
+  (aba Servir) e `POST /public/voluntariado/inscrever-form` (inscrever outra pessoa).
+- Kids (área) ou Bridge (culto) pedem CPF, nome da mãe e a autorização de antecedentes.
+- ⚠️ Depende do ERP com a PR #4298 no ar (16/12). O app antigo, que manda culto + função, continua
+  aceito pelo servidor e cai na mesma fila da coordenação.
+- Testes: `test/volAreas.test.ts` e `test/volCultoTela.test.ts`.

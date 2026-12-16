@@ -21,7 +21,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useColors } from "@/contexts/ThemeContext";
 import { useMembro } from "@/lib/useMembro";
 import { SeusDados, fichaCompleta } from "@/components/inscricoes/SeusDados";
-import { apiGet, apiPost, criarInscricaoApi, getCultosFuncoes, getSupervisorInfo, getEscalaServicos } from "@/lib/api";
+import { apiGet, apiPost, criarInscricaoApi, getAreasServir, getSupervisorInfo, getEscalaServicos } from "@/lib/api";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { cultosDeHoje } from "@/lib/janelaCheckin";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -38,8 +38,8 @@ import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { SecaoRecolhivel } from "@/components/ui/SecaoRecolhivel";
 import { escalaPendeResposta } from "@/lib/resumoEscalas";
-import { ESCOLHA_VAZIA, faltaNaEscolha, payloadDaEscolha, type CatalogoCultos, type EscolhaCulto } from "@/lib/volCulto";
-import { EscolhaCultoSeletor } from "@/components/voluntariado/EscolhaCulto";
+import { CATALOGO_AREAS_VAZIO, ESCOLHA_AREAS_VAZIA, exigeAntecedentesAreas, faltaNaEscolhaAreas, payloadDasAreas, type CatalogoAreas, type EscolhaAreas } from "@/lib/volAreas";
+import { EscolhaAreasSeletor } from "@/components/voluntariado/EscolhaAreas";
 import { cachePapelInclusao } from "@/lib/cachePapelInclusao";
 
 type EscalaApi = {
@@ -227,16 +227,16 @@ export default function VoluntariadoScreen() {
   }
 
   // ---- Inscrição de voluntariado ----
-  const [catalogo, setCatalogo] = useState<CatalogoCultos>({ cultos: [], max_funcoes: 2 });
+  const [catalogo, setCatalogo] = useState<CatalogoAreas>(CATALOGO_AREAS_VAZIO);
   const [tentativaCatalogo, setTentativaCatalogo] = useState(0);
   const [opcoesLoading, setOpcoesLoading] = useState(true);
   const [opcoesErro, setOpcoesErro] = useState<string | null>(null);
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [email, setEmail] = useState("");
-  // Fase 2 do Servir (08/12/2026): substitui o turno de preferência e a lista
-  // de áreas (vol_form_opcoes). O turno sai dos horários marcados (o ERP calcula).
-  const [escolha, setEscolha] = useState<EscolhaCulto>(ESCOLHA_VAZIA);
+  // Inscrição por área (16/12/2026): até 2 áreas e os cultos em que pode servir.
+  // Sem time nem função: a coordenação conversa e indica o time.
+  const [escolha, setEscolha] = useState<EscolhaAreas>(ESCOLHA_AREAS_VAZIA);
   const [consentAntecedentes, setConsentAntecedentes] = useState(false);
   const [cpf, setCpf] = useState("");
   // Consentimento WhatsApp (Matheus, 30/11/2026): a inscrição pelo app não
@@ -268,13 +268,13 @@ export default function VoluntariadoScreen() {
     let alive = true;
     setOpcoesLoading(true);
     setOpcoesErro(null);
-    getCultosFuncoes()
+    getAreasServir()
       .then((data) => {
-        if (!data.cultos.length) throw new Error("vazio");
+        if (!data.areas.length || !data.cultos.length) throw new Error("vazio");
         if (alive) setCatalogo(data);
       })
       .catch(() => {
-        if (alive) setOpcoesErro(t("Não foi possível carregar os cultos. Toque para tentar de novo."));
+        if (alive) setOpcoesErro(t("Não foi possível carregar as áreas. Toque para tentar de novo."));
       })
       .finally(() => {
         if (alive) setOpcoesLoading(false);
@@ -292,9 +292,8 @@ export default function VoluntariadoScreen() {
     };
   }, [tentativaCatalogo]);
 
-  const cultoSel = catalogo.cultos.find((c) => c.chave === escolha.culto);
   // Kids e Bridge: CPF, nome da mãe e autorização (o ERP exige o mesmo).
-  const precisaAntecedentes = !!cultoSel?.exige_antecedentes;
+  const precisaAntecedentes = exigeAntecedentesAreas(catalogo, escolha);
 
   async function enviar() {
     setError(null);
@@ -306,7 +305,7 @@ export default function VoluntariadoScreen() {
       setError(t("Preencha pelo menos nome e telefone."));
       return;
     }
-    const falta = faltaNaEscolha(cultoSel, escolha);
+    const falta = faltaNaEscolhaAreas(escolha);
     if (falta) {
       setError(t(falta));
       return;
@@ -342,7 +341,7 @@ export default function VoluntariadoScreen() {
         email: email.trim(),
         cpf: cpfDigits,
         nome_mae: precisaAntecedentes ? nomeMae.trim() : null,
-        ...payloadDaEscolha(escolha),
+        ...payloadDasAreas(escolha),
         ...(precisaAntecedentes ? { consentimento_antecedentes: true } : {}),
         membro_id: membro?.membroId ?? null,
         // Só envia quando o checkbox apareceu (membro SEM aceite). Com aceite
@@ -350,9 +349,7 @@ export default function VoluntariadoScreen() {
         // aqui bloquearia o reuso do aceite que a pessoa já tem.
         ...(mostrarOptin ? { whatsapp_optin: whatsappOptin } : {}),
       });
-      setSucessoMsg(resp.vinculado
-        ? t("Pronto! Você já está no time e na função que escolheu. A coordenação vai falar com você.")
-        : resp.message || t("Inscrição recebida! Nossa equipe entrará em contato."));
+      setSucessoMsg(resp.message || t("Recebemos sua inscrição. A coordenação de voluntários vai falar com você e indicar o time."));
       setEnviado(true);
     } catch (e) {
       const err = e as Error & { status?: number };
@@ -739,17 +736,17 @@ export default function VoluntariadoScreen() {
                 </>
               )}
 
-              {/* Fase 2 do Servir (08/12/2026): culto → horários → até 2 funções.
-                  O catálogo e a régua são do ERP; Kids e Bridge pedem CPF, nome
+              {/* Inscrição por área (16/12/2026): até 2 áreas e os cultos. O
+                  catálogo e a régua são do ERP; Kids e Bridge pedem CPF, nome
                   da mãe e a autorização de antecedentes. */}
               {opcoesLoading ? (
-                <Text style={styles.muted}>{t("Carregando cultos…")}</Text>
+                <Text style={styles.muted}>{t("Carregando áreas…")}</Text>
               ) : opcoesErro ? (
                 <Pressable onPress={() => setTentativaCatalogo((n) => n + 1)} accessibilityRole="button">
-                  <Text style={styles.error}>{t("Não foi possível carregar os cultos. Toque para tentar de novo.")}</Text>
+                  <Text style={styles.error}>{t("Não foi possível carregar as áreas. Toque para tentar de novo.")}</Text>
                 </Pressable>
               ) : (
-                <EscolhaCultoSeletor catalogo={catalogo} value={escolha} onChange={(v) => { setEscolha(v); setError(null); }} />
+                <EscolhaAreasSeletor catalogo={catalogo} value={escolha} onChange={(v) => { setEscolha(v); setError(null); }} />
               )}
 
               {precisaAntecedentes && (

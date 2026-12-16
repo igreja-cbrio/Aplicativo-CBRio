@@ -4,9 +4,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormScaffold } from "@/components/inscricoes/FormScaffold";
-import { apiPost, getCultosFuncoes } from "@/lib/api";
-import { ESCOLHA_VAZIA, faltaNaEscolha, payloadDaEscolha, type CatalogoCultos, type EscolhaCulto } from "@/lib/volCulto";
-import { EscolhaCultoSeletor } from "@/components/voluntariado/EscolhaCulto";
+import { apiPost, getAreasServir } from "@/lib/api";
+import { CATALOGO_AREAS_VAZIO, ESCOLHA_AREAS_VAZIA, exigeAntecedentesAreas, faltaNaEscolhaAreas, payloadDasAreas, type CatalogoAreas, type EscolhaAreas } from "@/lib/volAreas";
+import { EscolhaAreasSeletor } from "@/components/voluntariado/EscolhaAreas";
 import { useColors } from "@/contexts/ThemeContext";
 import { useT } from "@/lib/i18n";
 import { mascaraDataBR, maskCPF, isValidCPF, nascimentoBRParaISO } from "@/lib/validators";
@@ -19,8 +19,9 @@ import { font, radius, spacing, type Palette } from "@/constants/theme";
  * ⚠️ Posta na porta PÚBLICA (`POST /public/voluntariado/inscrever-form`, a do
  * site), sem sessão: nunca usa a ficha do titular. A regra de Kids/Bridge
  * (nome da mãe + autorização de antecedentes) espelha o site e o servidor.
- * Fase 2 do Servir (08/12/2026): culto → horários → até 2 funções, do catálogo
- * do ERP (`/public/voluntariado/cultos-funcoes`); a pessoa já entra no time.
+ * Inscrição por área (16/12/2026): até 2 áreas e os cultos, do catálogo do ERP
+ * (`/public/voluntariado/cultos-funcoes` → `areas`). Ninguém entra em time por
+ * aqui: a coordenação conversa com a pessoa e indica o time.
  */
 
 const DONS = [
@@ -35,11 +36,11 @@ export default function InscricaoServirOutra() {
   const t = useT();
   const [dados, setDados] = useState({ nome: "", cpf: "", telefone: "", email: "", nascimento: "", endereco: "", mae: "" });
   const [sexo, setSexo] = useState("");
-  const [catalogo, setCatalogo] = useState<CatalogoCultos>({ cultos: [], max_funcoes: 2 });
+  const [catalogo, setCatalogo] = useState<CatalogoAreas>(CATALOGO_AREAS_VAZIO);
   const [carregando, setCarregando] = useState(true);
   const [erroOpcoes, setErroOpcoes] = useState(false);
   const [tentativa, setTentativa] = useState(0);
-  const [escolha, setEscolha] = useState<EscolhaCulto>(ESCOLHA_VAZIA);
+  const [escolha, setEscolha] = useState<EscolhaAreas>(ESCOLHA_AREAS_VAZIA);
   const [participouNext, setParticipouNext] = useState("");
   const [dom, setDom] = useState("");
   const [antecedentes, setAntecedentes] = useState(false);
@@ -49,16 +50,15 @@ export default function InscricaoServirOutra() {
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [jaInscrito, setJaInscrito] = useState<string | null>(null);
-  const [vinculado, setVinculado] = useState(false);
   const ocupado = useRef(false);
   const mudar = (campo: keyof typeof dados, v: string) => setDados((d) => ({ ...d, [campo]: v }));
 
   useEffect(() => {
     let ativo = true;
     setCarregando(true); setErroOpcoes(false);
-    getCultosFuncoes()
+    getAreasServir()
       .then((r) => {
-        if (!r.cultos.length) throw new Error("vazio");
+        if (!r.areas.length || !r.cultos.length) throw new Error("vazio");
         if (ativo) setCatalogo(r);
       })
       .catch(() => { if (ativo) setErroOpcoes(true); })
@@ -66,11 +66,10 @@ export default function InscricaoServirOutra() {
     return () => { ativo = false; };
   }, [tentativa]);
 
-  const cultoSel = catalogo.cultos.find((c) => c.chave === escolha.culto);
-  const precisaDadosMenor = !!cultoSel?.exige_antecedentes;
+  const precisaDadosMenor = exigeAntecedentesAreas(catalogo, escolha);
 
   function validar(): string {
-    if (carregando || erroOpcoes) return t("Aguarde o carregamento dos cultos antes de enviar.");
+    if (carregando || erroOpcoes) return t("Aguarde o carregamento das áreas antes de enviar.");
     const partes = dados.nome.trim().split(/\s+/).filter(Boolean);
     if (partes.length < 2) return t("Informe o nome completo, sem abreviar.");
     if (!/^\S+@\S+\.\S+$/.test(dados.email.trim())) return t("Informe um e-mail válido.");
@@ -79,7 +78,7 @@ export default function InscricaoServirOutra() {
     if (!isValidCPF(dados.cpf)) return t("CPF é obrigatório e precisa ser válido.");
     if (!nascimentoBRParaISO(dados.nascimento)) return t("Informe uma data de nascimento válida (DD/MM/AAAA).");
     if (!sexo) return t("Selecione o sexo.");
-    const falta = faltaNaEscolha(cultoSel, escolha);
+    const falta = faltaNaEscolhaAreas(escolha);
     if (falta) return t(falta);
     if (!participouNext) return t("Conte se a pessoa já participou do NEXT.");
     if (precisaDadosMenor && dados.mae.trim().length < 2) return t("Nome da mãe obrigatório para Kids/Bridge.");
@@ -95,7 +94,7 @@ export default function InscricaoServirOutra() {
     if (ocupado.current) return;
     ocupado.current = true; setEnviando(true);
     try {
-      const r = await apiPost<{ ja_inscrito?: boolean; mensagem?: string; vinculado?: boolean }>("/public/voluntariado/inscrever-form", {
+      const r = await apiPost<{ ja_inscrito?: boolean; mensagem?: string }>("/public/voluntariado/inscrever-form", {
         nome_completo: dados.nome.trim(),
         email: dados.email.trim(),
         telefone: dados.telefone.trim(),
@@ -104,7 +103,7 @@ export default function InscricaoServirOutra() {
         sexo,
         endereco: dados.endereco.trim() || null,
         nome_mae: precisaDadosMenor ? dados.mae.trim() || null : null,
-        ...payloadDaEscolha(escolha),
+        ...payloadDasAreas(escolha),
         participou_next: participouNext,
         dom_predominante: dom || null,
         consentimento_antecedentes: precisaDadosMenor ? antecedentes : false,
@@ -112,7 +111,6 @@ export default function InscricaoServirOutra() {
         whatsapp_optin: optin,
         website: "",
       }, { auth: false });
-      setVinculado(!!r?.vinculado);
       if (r?.ja_inscrito) setJaInscrito(r.mensagem || t("Já recebemos a inscrição. A coordenação vai falar com a pessoa pelos contatos informados."));
       setEnviado(true);
     } catch (e) {
@@ -143,9 +141,7 @@ export default function InscricaoServirOutra() {
       onSubmit={() => void enviar()}
       submitting={enviando}
       enviado={enviado}
-      enviadoTexto={jaInscrito || (vinculado
-        ? t("Pronto! A pessoa já está no time e na função escolhida. A coordenação vai falar com ela.")
-        : t("Inscrição recebida! A coordenação vai falar com a pessoa para conectar com a área certa."))}
+      enviadoTexto={jaInscrito || t("Inscrição recebida! A coordenação de voluntários vai falar com a pessoa e indicar o time.")}
       error={erro}
     >
       <Text style={s.hint}>{t("Os dados devem ser de quem vai servir. Seu cadastro permanece igual.")}</Text>
@@ -159,11 +155,11 @@ export default function InscricaoServirOutra() {
         {pills([{ v: "masculino", l: t("Masculino") }, { v: "feminino", l: t("Feminino") }], sexo, setSexo)}
       </View>
       <Input label={t("Endereço (opcional)")} value={dados.endereco} onChangeText={(v) => mudar("endereco", v)} autoComplete="off" />
-      {carregando ? <Text style={s.hint}>{t("Carregando cultos…")}</Text> : erroOpcoes ? (
+      {carregando ? <Text style={s.hint}>{t("Carregando áreas…")}</Text> : erroOpcoes ? (
         <Pressable onPress={() => setTentativa((n) => n + 1)} accessibilityRole="button">
-          <Text style={[s.label, { color: colors.primary }]}>{t("Não foi possível carregar os cultos. Toque para tentar de novo.")}</Text>
+          <Text style={[s.label, { color: colors.primary }]}>{t("Não foi possível carregar as áreas. Toque para tentar de novo.")}</Text>
         </Pressable>
-      ) : <EscolhaCultoSeletor catalogo={catalogo} value={escolha} onChange={(v) => { setEscolha(v); setErro(null); }} />}
+      ) : <EscolhaAreasSeletor catalogo={catalogo} value={escolha} onChange={(v) => { setEscolha(v); setErro(null); }} />}
       {precisaDadosMenor ? <Input label={t("Nome da mãe")} value={dados.mae} onChangeText={(v) => mudar("mae", v)} autoCapitalize="words" autoComplete="off" /> : null}
       {precisaDadosMenor ? (
         <Checkbox checked={antecedentes} onChange={setAntecedentes}

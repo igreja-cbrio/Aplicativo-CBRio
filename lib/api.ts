@@ -406,7 +406,7 @@ export type VoluntariadoOpcao = {
   aviso_texto: string | null;
 };
 
-import { catalogoDoServidor, type CatalogoCultos } from "./volCulto";
+import { areasDoServidor, type CatalogoAreas } from "./volAreas";
 
 export async function getVoluntariadoOpcoes(): Promise<VoluntariadoOpcao[]> {
   // Tolera diferentes formatos: array puro, { opcoes: [...] }, { data: [...] }.
@@ -420,12 +420,12 @@ export async function getVoluntariadoOpcoes(): Promise<VoluntariadoOpcao[]> {
   return [];
 }
 
-// ===== GET /public/voluntariado/cultos-funcoes (Fase 2 do Servir · 08/12/2026) =====
-// Cultos → horários → funções, dos modelos de escala do ERP. Erro de rede sobe
-// (a tela mostra "tentar de novo"); formato inesperado vira catálogo vazio.
-export async function getCultosFuncoes(): Promise<CatalogoCultos> {
+// ===== GET /public/voluntariado/cultos-funcoes → `areas` (16/12/2026) =====
+// Áreas e cultos da inscrição de voluntário, dos modelos de escala do ERP. Erro
+// de rede sobe (a tela mostra "tentar de novo"); formato inesperado vira catálogo vazio.
+export async function getAreasServir(): Promise<CatalogoAreas> {
   const raw = await apiGet<unknown>("/public/voluntariado/cultos-funcoes", { auth: false });
-  return catalogoDoServidor(raw);
+  return areasDoServidor(raw);
 }
 
 // ===== POST /app/inscricoes (genérico, todos os tipos) =====
@@ -438,14 +438,12 @@ export type InscricaoVoluntariado = {
   telefone: string;
   cpf: string;
   nome_mae: string | null;
-  // Fluxo antigo (vol_form_opcoes). No fluxo novo o servidor preenche a partir das funções.
-  areas?: string[];
-  // Fase 2 do Servir (08/12/2026 · `lib/volCulto.ts`): 1 culto, horários (Kids e
-  // Domingo) e até 2 funções; o ERP valida e vincula. Kids/Bridge exigem
+  // Inscrição por área (16/12/2026 · `lib/volAreas.ts`): chaves de até 2 áreas,
+  // na ordem de interesse, e dos cultos em que a pessoa pode servir. O ERP
+  // valida e põe na triagem da coordenação. Kids/Bridge exigem
   // `consentimento_antecedentes: true` e `nome_mae`.
-  culto?: string;
-  horarios?: string[];
-  funcoes?: string[];
+  areas?: string[];
+  cultos?: string[];
   consentimento_antecedentes?: boolean;
   membro_id: string | null;
   // Explícito: true grava o aceite (mem_membros + prova); false bloqueia o
