@@ -1,24 +1,24 @@
-// Inscrição do voluntário no app · Fase 2 do Servir (08/12/2026): 1 culto →
-// horários (Kids e Domingo) → até 2 funções, do catálogo do ERP
-// (`/public/voluntariado/cultos-funcoes`). Kids/Bridge pedem CPF, nome da mãe e
-// autorização. Também cobre a entrada da Inclusão Kids na aba Servir.
-// (Arquivo nasceu com o turno de preferência, 07/12, que a Fase 2 substituiu.)
-// Molde de `servirAbasTela.test.ts`.
+// Inscrição do voluntário no app por ÁREA (16/12/2026): até 2 áreas, na ordem
+// de interesse, e os cultos em que a pessoa pode servir, do catálogo do ERP
+// (`/public/voluntariado/cultos-funcoes` → `areas`). Sem time nem função.
+// Kids/Bridge pedem CPF, nome da mãe e autorização. Também cobre a entrada da
+// Inclusão Kids na aba Servir. Molde de `servirAbasTela.test.ts`.
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const CATALOGO = {
-  max_funcoes: 2,
+  max_areas: 2,
+  areas: [
+    { chave: "integracao", rotulo: "Integração", exige_antecedentes: false },
+    { chave: "producao", rotulo: "Produção", exige_antecedentes: false },
+    { chave: "louvor", rotulo: "Louvor", exige_antecedentes: false },
+    { chave: "kids", rotulo: "Kids", exige_antecedentes: true },
+  ],
   cultos: [
-    { chave: "domingo", rotulo: "Domingo", pede_horario: true, exige_antecedentes: false,
-      horarios: [{ id: "d930", rotulo: "9:30" }, { id: "d19", rotulo: "19:00" }],
-      funcoes: [
-        { id: "recep", time: "Integração", funcao: "Recepção", rotulo: "Recepção (Integração)", horarios: ["d930", "d19"] },
-        { id: "coz", time: "Voluntariado", funcao: "Cozinha", rotulo: "Cozinha (Voluntariado)", horarios: ["d930"] },
-      ] },
-    { chave: "bridge", rotulo: "Bridge", pede_horario: false, exige_antecedentes: true, horarios: [],
-      funcoes: [{ id: "baixo", time: "Banda", funcao: "Baixo", rotulo: "Baixo (Banda)", horarios: [] }] },
+    { chave: "domingo:manha", rotulo: "Domingo de manhã", exige_antecedentes: false },
+    { chave: "quarta", rotulo: "Quarta", exige_antecedentes: false },
+    { chave: "bridge", rotulo: "Bridge", exige_antecedentes: true },
   ],
 };
 
@@ -32,20 +32,17 @@ const m = vi.hoisted(() => ({
   colors: { surface: "white", border: "gray", text: "black" },
 }));
 
-vi.mock("@/components/voluntariado/EscolhaCulto", async () => {
-  const real = await vi.importActual<typeof import("../lib/volCulto")>("../lib/volCulto");
+vi.mock("@/components/voluntariado/EscolhaAreas", async () => {
+  const real = await vi.importActual<typeof import("../lib/volAreas")>("../lib/volAreas");
   const react = await import("react");
   // Versão crua do seletor: os mesmos botões, sem estilo nem tema.
   return {
-    EscolhaCultoSeletor: ({ catalogo, value, onChange }: any) => {
-      const culto = catalogo.cultos.find((c: any) => c.chave === value.culto);
-      const botoes = [
-        ...catalogo.cultos.map((c: any) => react.createElement("Pressable", { key: c.chave, accessibilityLabel: c.rotulo, onPress: () => onChange(real.escolherCulto(value, c.chave)) })),
-        ...(culto?.pede_horario ? culto.horarios : []).map((h: any) => react.createElement("Pressable", { key: h.id, accessibilityLabel: h.rotulo, onPress: () => onChange(real.alternarHorario(culto, value, h.id)) })),
-        ...real.funcoesVisiveis(culto, value.horarios).map((f: any) => react.createElement("Pressable", { key: f.id, accessibilityLabel: f.rotulo, onPress: () => onChange({ ...value, funcoes: real.alternarFuncao(value.funcoes, f.id, 2) }) })),
-      ];
-      return react.createElement("View", null, botoes);
-    },
+    EscolhaAreasSeletor: ({ catalogo, value, onChange }: any) => react.createElement("View", null, [
+      ...catalogo.areas.map((a: any) => react.createElement("Pressable", { key: a.chave, accessibilityLabel: a.rotulo,
+        onPress: () => onChange({ ...value, areas: real.alternarArea(value.areas, a.chave, catalogo.max_areas) }) })),
+      ...catalogo.cultos.map((c: any) => react.createElement("Pressable", { key: c.chave, accessibilityLabel: c.rotulo,
+        onPress: () => onChange({ ...value, cultos: real.alternarCulto(value.cultos, c.chave) }) })),
+    ]),
   };
 });
 vi.mock("react-native", () => ({
@@ -80,7 +77,7 @@ vi.mock("expo-router", async () => {
 vi.mock("@/lib/api", () => ({
   apiGet: m.get, apiPost: vi.fn(), salvarDisponibilidade: vi.fn(),
   criarInscricaoApi: m.criar,
-  getCultosFuncoes: () => Promise.resolve(CATALOGO),
+  getAreasServir: () => Promise.resolve(CATALOGO),
   getSupervisorInfo: () => Promise.resolve({ supervisor: false }), getEscalaServicos: vi.fn(),
 }));
 
@@ -122,38 +119,42 @@ const enviar = async () => {
 
 const botao = (rotulo: string) => tree!.root.findAllByProps({ accessibilityLabel: rotulo }).find((n) => typeof n.type === "string");
 
-it("culto → horário → função: sem escolha não envia; o corpo leva culto, horários e funções", async () => {
+it("área e culto: sem escolha não envia; a 3ª área não entra; o corpo leva áreas na ordem e os cultos", async () => {
   await montar();
-  expect(botao("Domingo")).toBeDefined();
-  expect(botao("Recepção (Integração)")).toBeUndefined();
+  expect(botao("Integração")).toBeDefined();
 
   await enviar();
-  expect(temTexto("Escolha o culto em que você quer servir.")).toBe(true);
+  expect(temTexto("Escolha ao menos uma área em que você quer servir.")).toBe(true);
   expect(m.criar).not.toHaveBeenCalled();
 
-  await act(async () => botao("Domingo")!.props.onPress());
-  expect(botao("Recepção (Integração)")).toBeUndefined();
+  await act(async () => botao("Produção")!.props.onPress());
   await enviar();
-  expect(temTexto("Escolha em qual horário você pode servir.")).toBe(true);
+  expect(temTexto("Marque ao menos um culto em que você pode servir.")).toBe(true);
+  expect(m.criar).not.toHaveBeenCalled();
 
-  await act(async () => botao("19:00")!.props.onPress());
-  expect(botao("Cozinha (Voluntariado)")).toBeUndefined();
-  await act(async () => botao("Recepção (Integração)")!.props.onPress());
+  await act(async () => botao("Integração")!.props.onPress());
+  await act(async () => botao("Louvor")!.props.onPress());
+  await act(async () => botao("Quarta")!.props.onPress());
+  await act(async () => botao("Domingo de manhã")!.props.onPress());
   await enviar();
   expect(m.criar).toHaveBeenCalledTimes(1);
   const corpo = m.criar.mock.calls[0][0];
-  expect(corpo).toMatchObject({ tipo: "voluntariado", culto: "domingo", horarios: ["d19"], funcoes: ["recep"] });
-  expect(corpo).not.toHaveProperty("areas");
-  expect(corpo).not.toHaveProperty("turno_preferencia");
-  expect(corpo).not.toHaveProperty("consentimento_antecedentes");
+  expect(corpo).toMatchObject({ tipo: "voluntariado", areas: ["producao", "integracao"], cultos: ["quarta", "domingo:manha"] });
+  for (const chave of ["culto", "horarios", "funcoes", "turno_preferencia", "consentimento_antecedentes"]) expect(corpo).not.toHaveProperty(chave);
 });
 
-it("Bridge pede CPF, nome da mãe e a autorização de antecedentes antes de enviar", async () => {
+it("Kids (área) ou Bridge (culto) pedem CPF, nome da mãe e a autorização de antecedentes antes de enviar", async () => {
   await montar();
-  await act(async () => botao("Bridge")!.props.onPress());
-  await act(async () => botao("Baixo (Banda)")!.props.onPress());
   const inputs = () => tree!.root.findAllByType("Input" as any);
+  await act(async () => botao("Integração")!.props.onPress());
+  await act(async () => botao("Quarta")!.props.onPress());
+  expect(inputs().map((x) => x.props.label)).not.toContain("Nome da mãe");
+  await act(async () => botao("Kids")!.props.onPress());
   expect(inputs().map((x) => x.props.label)).toEqual(expect.arrayContaining(["CPF", "Nome da mãe"]));
+  await act(async () => botao("Kids")!.props.onPress());
+  expect(inputs().map((x) => x.props.label)).not.toContain("Nome da mãe");
+
+  await act(async () => botao("Bridge")!.props.onPress());
   await act(async () => inputs().find((x) => x.props.label === "CPF")!.props.onChangeText("52998224725"));
   await act(async () => inputs().find((x) => x.props.label === "Nome da mãe")!.props.onChangeText("Maria da Silva"));
   await enviar();
@@ -163,7 +164,7 @@ it("Bridge pede CPF, nome da mãe e a autorização de antecedentes antes de env
   const aceite = tree!.root.findAllByType("Checkbox" as any).find((c) => String(c.props.label).includes("antecedentes"));
   await act(async () => aceite!.props.onChange(true));
   await enviar();
-  expect(m.criar.mock.calls[0][0]).toMatchObject({ culto: "bridge", funcoes: ["baixo"], nome_mae: "Maria da Silva", consentimento_antecedentes: true, cpf: "52998224725" });
+  expect(m.criar.mock.calls[0][0]).toMatchObject({ areas: ["integracao"], cultos: ["quarta", "bridge"], nome_mae: "Maria da Silva", consentimento_antecedentes: true, cpf: "52998224725" });
 });
 
 it("a entrada da Inclusão Kids na aba Servir só aparece com `equipe: true` do servidor", async () => {
