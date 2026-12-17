@@ -77,7 +77,7 @@ export const CONFIRMACOES_NATIVAS_QUE_FICAM: readonly ConfirmacaoNativa[] = [
   },
   {
     arquivo: "components/batismo/BatismoGestao.tsx",
-    titulos: ["Aprovar para este Batismo?", "Retirar deste Batismo?"],
+    titulos: ["Confirmar esta pessoa no Batismo?", "Retirar deste Batismo?"],
     porque: "A gestão do batismo inteira vive dentro de um <Modal presentationStyle='pageSheet'>; qualquer diálogo irmão fica atrás dela.",
   },
   {

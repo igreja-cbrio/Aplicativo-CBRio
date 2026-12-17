@@ -54,6 +54,7 @@ export type BatismoPessoaPayload = Partial<{
   observacoes: string | null;
   endereco: string | null;
   area_kpi: string;
+  status: 'pendente' | 'confirmado';
   eh_crianca: boolean;
   possui_deficiencia: boolean;
   deficiencia_descricao: string | null;

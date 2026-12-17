@@ -101,12 +101,12 @@ function StatusBadge({ status, styles, colors, t }: { status: StatusInscricao; s
       </View>
     );
   }
-  const ativo = status === "ativo";
+  const ativo = status === "ativo" || status === "confirmado";
   return (
     <View style={[styles.badge, { backgroundColor: ativo ? "rgba(63,166,107,0.16)" : "rgba(245,158,11,0.16)" }]}>
       <View style={[styles.badgeDot, { backgroundColor: ativo ? "#3FA66B" : "#F59E0B" }]} />
       <Text style={[styles.badgeTxt, { color: ativo ? "#3FA66B" : "#F59E0B" }]}>
-        {ativo ? t("Inscrito") : t("Pendente")}
+        {status === "confirmado" ? t("Confirmado") : ativo ? t("Inscrito") : t("Pendente")}
       </Text>
     </View>
   );
@@ -203,7 +203,7 @@ export default function InscricoesScreen() {
                 : (it.href ? irPara(it.href) : it.url && abrirInscricaoEvento(it.url))}
               disabled={outraPessoa && carregandoPortas}
               accessibilityRole="button"
-              accessibilityLabel={`${t(it.label)}. ${st === "ativo" ? t("Inscrito") : st === "pendente" ? t("Pendente") : (outraPessoa ? t("Inscrever outra pessoa") : t(it.desc))}`}
+              accessibilityLabel={`${t(it.label)}. ${st === "ativo" ? t("Inscrito") : st === "confirmado" ? t("Confirmado") : st === "pendente" ? t("Pendente") : (outraPessoa ? t("Inscrever outra pessoa") : t(it.desc))}`}
             >
               <View style={styles.icon}>
                 <Icone name={it.icon} size={22} color={colors.brandMid} />
