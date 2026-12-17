@@ -8,7 +8,9 @@ import { estadoVoluntariado } from "./volStatus";
 // "você não está inscrito em nada" no hub de Inscrições — e a pessoa acredita:
 // pode se reinscrever, ou achar que perdeu a vaga.
 // "Não consegui perguntar" NÃO é "a resposta é não". Ver `lib/falhaDeLeitura.ts`.
-export type StatusInscricao = "nenhum" | "pendente" | "ativo" | "desconhecido";
+// `"confirmado"` (17/12/2026): a equipe já confirmou, mas o batismo ainda não
+// aconteceu. Antes caía em "pendente" e a pessoa lia que faltava alguma coisa.
+export type StatusInscricao = "nenhum" | "pendente" | "confirmado" | "ativo" | "desconhecido";
 
 export type InscricoesStatus = {
   batismo: StatusInscricao;
@@ -38,7 +40,8 @@ async function statusBatismo(membroId: string | null): Promise<StatusInscricao> 
   try {
     const b = await meuBatismo(membroId);
     if (!b) return "nenhum";
-    return b.status === "realizado" ? "ativo" : "pendente";
+    if (b.status === "realizado") return "ativo";
+    return b.status === "confirmado" ? "confirmado" : "pendente";
   } catch {
     return "desconhecido";
   }

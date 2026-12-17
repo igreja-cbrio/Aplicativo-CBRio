@@ -2,7 +2,7 @@ import { supabase } from "./supabase";
 
 export type MeuBatismo = {
   id: string;
-  status: "pendente" | "realizado" | "cancelado" | string;
+  status: "pendente" | "confirmado" | "realizado" | "cancelado" | string;
   data_batismo: string | null;   // ISO date (YYYY-MM-DD)
   horario_culto?: string | null;
   nome: string | null;
@@ -15,7 +15,8 @@ export type MeuBatismo = {
 
 /**
  * Retorna a inscrição de batismo "relevante" do membro:
- *  - prioriza status 'pendente' (futura).
+ *  - prioriza a inscrição em andamento: 'pendente' ou 'confirmado' (17/12/2026:
+ *    quem a equipe confirmava sumia da tela, porque só 'pendente' contava).
  *  - aceita 'realizado' SÓ se tem data (histórico válido p/ mostrar fotos).
  *  - ignora rows antigas de totem com status='realizado' e data nula.
  *  - ignora 'cancelado'.
@@ -30,9 +31,9 @@ export async function meuBatismo(membroId: string): Promise<MeuBatismo | null> {
     .order("created_at", { ascending: false });
   const lista = (data as MeuBatismo[]) ?? [];
 
-  // Prioridade: pendente -> realizado com data -> nada
-  const pendente = lista.find((b) => b.status === "pendente");
-  if (pendente) return pendente;
+  // Prioridade: em andamento (pendente/confirmado) -> realizado com data -> nada
+  const emAndamento = lista.find((b) => b.status === "pendente" || b.status === "confirmado");
+  if (emAndamento) return emAndamento;
   const realizadoComData = lista.find((b) => b.status === "realizado" && b.data_batismo);
   if (realizadoComData) return realizadoComData;
   return null;

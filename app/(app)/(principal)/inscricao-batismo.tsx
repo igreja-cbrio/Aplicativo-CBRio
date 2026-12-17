@@ -25,6 +25,7 @@ import {
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 
 /** Espelho do que `GET /public/batismo/horarios` devolve (utils/batismoHorario no ERP). */
+const CAMISAS = ["PP", "P", "M", "G", "GG", "XG", "XGG"];
 type HorarioBatismo = { horario: string; label: string; vagas_restantes: number | null };
 
 /** ⚠️ Uma DATA aberta pra batismo, com os horários dela. Campo `datas` do endpoint
@@ -199,6 +200,10 @@ export default function InscricaoBatismoScreen() {
       setError(t("Envie sua foto para continuar — ela aparece no telão no momento do seu batismo."));
       return;
     }
+    if (!camisa) {
+      setError(t("Escolha o tamanho da camisa."));
+      return;
+    }
     const quando = proxDt ? `
 
 ${t("Próximo batismo")}: ${formatProximoBatismo(proxDt)}` : "";
@@ -231,7 +236,7 @@ ${t("Próximo batismo")}: ${formatProximoBatismo(proxDt)}` : "";
           telefone: telefone.trim(),
           email: email.trim() || null,
           data_nascimento: nascimento ? dateBRToISO(nascimento) : null,
-          tamanho_camisa: camisa.trim() || null,
+          tamanho_camisa: camisa,
           possui_deficiencia: deficiencia,
           deficiencia_descricao: deficiencia ? deficienciaDesc.trim() || null : null,
           observacoes: obs.trim() || null,
@@ -456,7 +461,27 @@ ${t("Próximo batismo")}: ${formatProximoBatismo(proxDt)}` : "";
           </View>
         )}
       </View>
-      <Input label={t("Tamanho da camisa (opcional)")} value={camisa} onChangeText={setCamisa} placeholder="P / M / G / GG" />
+      {/* Camisa OBRIGATÓRIA (17/12/2026 · Marcos: "como é na inscrição online").
+          Mesma lista fechada do formulário público; o backend também recusa. */}
+      <View style={styles.horariosBox}>
+        <Text style={styles.horariosLabel}>{t("Tamanho da camisa")}</Text>
+        <View style={styles.horariosLista}>
+          {CAMISAS.map((c) => {
+            const ativo = camisa === c;
+            return (
+              <Pressable
+                key={c}
+                onPress={() => setCamisa(ativo ? "" : c)}
+                style={[styles.chip, ativo && styles.chipAtivo]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: ativo }}
+              >
+                <Text style={[styles.chipTexto, ativo && styles.chipTextoAtivo]}>{c}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
       <Checkbox
         checked={deficiencia}
         onChange={setDeficiencia}

@@ -17,6 +17,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 - ⚠️⚠️ BATISMO · a pessoa ESCOLHE a data (25–26/09/2026 · #177 + #179 · par do ERP #3063)
 - ⚠️ Batismo · seletor de HORÁRIO na inscrição (2026-08-13)
+- ⚠️ Camisa obrigatória, "confirmado" na tela da pessoa e gestão com WhatsApp (17/12/2026 · par do ERP)
 
 ---
 
@@ -335,3 +336,27 @@ pelo PR #297 em planoRitmo. Atualizada a âncora sem remover a proteção dos ou
 calendários e acrescentado o mutante que reintroduz a trava em Sofonias. As 148
 âncoras foram conferidas previamente; ambas as regressões foram provocadas e
 detectadas pelos testes da régua e da tela. Scripts de OTA/catraca inalterados.
+
+---
+
+## ⚠️ Camisa obrigatória, "confirmado" na tela da pessoa e gestão com WhatsApp (17/12/2026 · par do ERP)
+
+Pedido do Marcos. O par do ERP está em `docs/claude/batismo.md` de lá, na seção de 17/12/2026.
+
+- **Camisa obrigatória** em `inscricao-batismo.tsx`: sai o campo de texto opcional, entram
+  os botões PP a XGG (a mesma lista de `inscricao-batismo-outra.tsx` e do formulário
+  público). O backend também recusa sem tamanho.
+- ⚠️ **`meuBatismo` (`lib/batismo.ts`) conta `confirmado` como inscrição em andamento.**
+  Só `pendente` e `realizado` entravam: quem a equipe confirmava perdia o cartão do
+  próprio batismo. O hub de inscrições ganhou o estado `confirmado`
+  (`lib/inscricoesStatus.ts`), que antes aparecia como "Pendente".
+- **Gestão (`BatismoGestao.tsx`)**: selo de situação no cartão, botão do WhatsApp
+  (`lib/batismoWhatsapp.ts`, puro e com teste: abre a conversa com a mensagem escrita,
+  nada é enviado sozinho), "Confirmar" no cartão de quem está pendente (no dia do
+  Batismo o botão do cartão é o check-in) e Situação no "Editar pessoa".
+  ⚠️ A situação só vai no PUT quando a equipe mexeu nela: reenviar o valor da tela
+  desfaria um "realizado" marcado no ERP.
+  ⚠️ "Confirmar" mantém a data que a pessoa escolheu; só quem está sem data (ou com
+  data vencida) entra na turma aberta na tela.
+- **Quem vê a gestão** é decisão do servidor (`/app/batismo/papel`): Integração >= 2
+  ou Batismo >= 2, pelo e-mail da conta que entrou no app.

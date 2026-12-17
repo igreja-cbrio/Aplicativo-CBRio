@@ -3151,4 +3151,12 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "Em quais cultos você pode servir? Pode marcar mais de um.": { en: "Which services can you serve in? You can pick more than one.", es: "¿En qué cultos puedes servir? Puedes marcar más de uno." },
   "Recebemos sua inscrição. A coordenação de voluntários vai falar com você e indicar o time.": { en: "We received your registration. The volunteer coordination team will talk to you and point you to a team.", es: "Recibimos tu inscripción. La coordinación de voluntarios hablará contigo y te indicará el equipo." },
   "Inscrição recebida! A coordenação de voluntários vai falar com a pessoa e indicar o time.": { en: "Registration received! The volunteer coordination team will talk to the person and point them to a team.", es: "¡Inscripción recibida! La coordinación de voluntarios hablará con la persona y le indicará el equipo." },
+  "Confirmado": { en: "Confirmed", es: "Confirmado" },
+  "Batizado": { en: "Baptized", es: "Bautizado" },
+  "Situação": { en: "Status", es: "Situación" },
+  "Confirmar esta pessoa no Batismo?": { en: "Confirm this person for the Baptism?", es: "¿Confirmar a esta persona en el Bautismo?" },
+  "Não foi possível abrir o WhatsApp": { en: "Could not open WhatsApp", es: "No se pudo abrir WhatsApp" },
+  "Chamar no WhatsApp para confirmar": { en: "Message on WhatsApp to confirm", es: "Escribir por WhatsApp para confirmar" },
+  "Sua inscrição está confirmada.": { en: "Your registration is confirmed.", es: "Tu inscripción está confirmada." },
+  "A equipe ainda vai confirmar a sua inscrição.": { en: "The team still needs to confirm your registration.", es: "El equipo todavía va a confirmar tu inscripción." },
 };

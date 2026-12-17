@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -18,6 +19,7 @@ import { useT } from '@/lib/i18n';
 import { font, radius, spacing, type Palette } from '@/constants/theme';
 import { BRAND_FONT } from '@/lib/fonts';
 import { TecladoSeguro } from '@/components/ui/TecladoSeguro';
+import { linkWhatsappBatismo } from '@/lib/batismoWhatsapp';
 import {
   adicionarPessoaBatismo,
   aprovarPessoaBatismo,
@@ -42,11 +44,15 @@ type FormPessoa = {
   tamanho_camisa: string;
   endereco: string;
   observacoes: string;
+  status: 'pendente' | 'confirmado';
 };
+
+const CAMISAS = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'];
 
 const FORM_VAZIO: FormPessoa = {
   nome: '', sobrenome: '', telefone: '', email: '', data_nascimento: '',
   data_batismo: '', horario_culto: '', tamanho_camisa: '', endereco: '', observacoes: '',
+  status: 'confirmado',
 };
 
 function dataCurta(iso: string): { dia: string; mes: string; semana: string } {
@@ -80,6 +86,7 @@ function payloadDoForm(form: FormPessoa): BatismoPessoaPayload {
     tamanho_camisa: form.tamanho_camisa.trim() || null,
     endereco: form.endereco.trim() || null,
     observacoes: form.observacoes.trim() || null,
+    status: form.status,
   };
 }
 
@@ -148,21 +155,24 @@ export function BatismoGestaoScreen() {
 
   function aprovar(p: BatismoPessoaGestao) {
     if (!estado?.data) return;
+    // A pessoa fica na data que ELA escolheu; só quem está sem data (ou com data
+    // que já passou) entra na turma aberta na tela.
+    const dataAlvo = p.data_batismo && p.data_batismo >= estado.hoje ? p.data_batismo : estado.data;
     Alert.alert(
-      t('Aprovar para este Batismo?'),
-      `${p.nome} ${p.sobrenome || ''}\n${dataLonga(estado.data)}`,
+      t('Confirmar esta pessoa no Batismo?'),
+      `${p.nome} ${p.sobrenome || ''}\n${dataLonga(dataAlvo)}`,
       [
         { text: t('Cancelar'), style: 'cancel' },
         {
-          text: t('Aprovar'),
+          text: t('Confirmar'),
           onPress: async () => {
             setProcessando(p.id);
             try {
-              await aprovarPessoaBatismo(p.id, { data_batismo: estado.data, horario_culto: p.horario_culto });
+              await aprovarPessoaBatismo(p.id, { data_batismo: dataAlvo, horario_culto: p.horario_culto });
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
               await carregar(estado.data, true);
             } catch (e) {
-              Alert.alert(t('Não foi possível aprovar'), e instanceof Error ? e.message : t('Tente novamente.'));
+              Alert.alert(t('Não foi possível confirmar'), e instanceof Error ? e.message : t('Tente novamente.'));
             } finally { setProcessando(null); }
           },
         },
@@ -315,6 +325,7 @@ export function BatismoGestaoScreen() {
             key={p.id}
             pessoa={p}
             aprovacao={aba === 'aprovacoes'}
+            noDia={estado.data === estado.hoje}
             processando={processando === p.id}
             onCheckin={() => alternarCheckin(p)}
             onAprovar={() => aprovar(p)}
@@ -354,9 +365,11 @@ function Tab({ label, count, active, onPress, styles }: {
   );
 }
 
-function PessoaCard({ pessoa: p, aprovacao, processando, onCheckin, onAprovar, onEditar, onRetirar, colors, styles }: {
+function PessoaCard({ pessoa: p, aprovacao, noDia, processando, onCheckin, onAprovar, onEditar, onRetirar, colors, styles }: {
   pessoa: BatismoPessoaGestao;
   aprovacao: boolean;
+  /** No dia do Batismo o botão do cartão é o check-in, mesmo para quem está pendente. */
+  noDia: boolean;
   processando: boolean;
   onCheckin: () => void;
   onAprovar: () => void;
@@ -367,6 +380,8 @@ function PessoaCard({ pessoa: p, aprovacao, processando, onCheckin, onAprovar, o
 }) {
   const t = useT();
   const nome = `${p.nome} ${p.sobrenome || ''}`.trim();
+  const pendente = p.status === 'pendente';
+  const wa = linkWhatsappBatismo(p);
   return (
     <View style={[styles.personCard, !!p.checkin_em && styles.personChecked]}>
       <View style={styles.personTop}>
@@ -376,11 +391,28 @@ function PessoaCard({ pessoa: p, aprovacao, processando, onCheckin, onAprovar, o
         <View style={{ flex: 1 }}>
           <Text style={styles.personName} numberOfLines={1}>{nome}</Text>
           <View style={styles.metaRow}>
+            <View style={[styles.statusPill, pendente ? styles.statusPendente : styles.statusConfirmado]}>
+              <Text style={[styles.statusTxt, { color: pendente ? colors.warning : colors.success }]}>
+                {pendente ? t('Pendente') : p.status === 'realizado' ? t('Batizado') : t('Confirmado')}
+              </Text>
+            </View>
+            {aprovacao && p.data_batismo ? <Text style={styles.meta}>{dataCurta(p.data_batismo).dia}/{p.data_batismo.slice(5, 7)}</Text> : null}
             {p.horario_culto ? <Text style={styles.meta}>{t('Culto')} {p.horario_culto.slice(0, 5)}</Text> : null}
             {p.tamanho_camisa ? <Text style={styles.meta}>{t('Camisa:')} {p.tamanho_camisa}</Text> : null}
             {p.telefone ? <Text style={styles.meta} numberOfLines={1}>{p.telefone}</Text> : null}
           </View>
         </View>
+        {wa ? (
+          <Pressable
+            onPress={() => { Linking.openURL(wa).catch(() => Alert.alert(t('Não foi possível abrir o WhatsApp'))); }}
+            style={styles.iconBtn}
+            hitSlop={8}
+            accessibilityRole='button'
+            accessibilityLabel={t('Chamar no WhatsApp para confirmar')}
+          >
+            <Ionicons name='logo-whatsapp' size={20} color='#25D366' />
+          </Pressable>
+        ) : null}
         <Pressable onPress={onEditar} style={styles.iconBtn} hitSlop={8} accessibilityLabel={t('Editar dados')}>
           <Ionicons name='create-outline' size={19} color={colors.textMuted} />
         </Pressable>
@@ -394,9 +426,9 @@ function PessoaCard({ pessoa: p, aprovacao, processando, onCheckin, onAprovar, o
           <Ionicons name='person-remove-outline' size={17} color={colors.danger} />
           <Text style={styles.removeTxt}>{t('Retirar')}</Text>
         </Pressable>
-        {aprovacao ? (
+        {aprovacao || (pendente && !noDia) ? (
           <Pressable onPress={onAprovar} disabled={processando} style={styles.primaryBtn}>
-            {processando ? <ActivityIndicator size='small' color='#fff' /> : <><Ionicons name='checkmark-circle' size={18} color='#fff' /><Text style={styles.primaryBtnTxt}>{t('Aprovar')}</Text></>}
+            {processando ? <ActivityIndicator size='small' color='#fff' /> : <><Ionicons name='checkmark-circle' size={18} color='#fff' /><Text style={styles.primaryBtnTxt}>{t('Confirmar')}</Text></>}
           </Pressable>
         ) : (
           <Pressable onPress={onCheckin} disabled={processando} style={[styles.primaryBtn, !!p.checkin_em && styles.undoBtn]}>
@@ -428,6 +460,7 @@ function PessoaModal({ alvo, dataPadrao, horarios, onClose, onSaved, colors, sty
     email: alvo.email || '', data_nascimento: alvo.data_nascimento || '',
     data_batismo: alvo.data_batismo || dataPadrao, horario_culto: alvo.horario_culto || '',
     tamanho_camisa: alvo.tamanho_camisa || '', endereco: alvo.endereco || '', observacoes: alvo.observacoes || '',
+    status: alvo.status === 'pendente' ? 'pendente' : 'confirmado',
   } : { ...FORM_VAZIO, data_batismo: dataPadrao }, [alvo, dataPadrao]);
   const [form, setForm] = useState(inicial);
 
@@ -443,10 +476,19 @@ function PessoaModal({ alvo, dataPadrao, horarios, onClose, onSaved, colors, sty
       Alert.alert(t('Confira os dados'), t('Nome e sobrenome são obrigatórios.'));
       return;
     }
+    if (novo && !form.tamanho_camisa) {
+      Alert.alert(t('Confira os dados'), t('Escolha o tamanho da camisa.'));
+      return;
+    }
     setSalvando(true);
     try {
       if (novo) await adicionarPessoaBatismo(payloadDoForm(form));
-      else if (alvoId) await editarPessoaBatismo(alvoId, payloadDoForm(form));
+      else if (alvoId) {
+        // A situação só vai quando a equipe mexeu nela: reenviar o valor da tela
+        // desfaria um "realizado" marcado em outro lugar.
+        const { status, ...resto } = payloadDoForm(form);
+        await editarPessoaBatismo(alvoId, form.status === inicial.status ? resto : { ...resto, status });
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await onSaved();
     } catch (e) {
@@ -475,7 +517,16 @@ function PessoaModal({ alvo, dataPadrao, horarios, onClose, onSaved, colors, sty
             <Pressable onPress={() => set('horario_culto')('')} style={[styles.option, !form.horario_culto && styles.optionActive]}><Text style={[styles.optionTxt, !form.horario_culto && styles.optionTxtActive]}>{t('Sem horário')}</Text></Pressable>
             {horarios.map(h => <Pressable key={h.horario} onPress={() => set('horario_culto')(h.horario)} style={[styles.option, form.horario_culto === h.horario && styles.optionActive]}><Text style={[styles.optionTxt, form.horario_culto === h.horario && styles.optionTxtActive]}>{h.label}</Text></Pressable>)}
           </ScrollView>
-          <Campo label={t('Tamanho da camisa')} hint='P, M, G…' value={form.tamanho_camisa} onChange={set('tamanho_camisa')} styles={styles} />
+          <Text style={styles.fieldLabel}>{t('Tamanho da camisa')}</Text>
+          <View style={styles.optionWrap}>
+            {CAMISAS.map(c => <Pressable key={c} onPress={() => set('tamanho_camisa')(form.tamanho_camisa === c ? '' : c)} style={[styles.option, form.tamanho_camisa === c && styles.optionActive]} accessibilityRole='radio' accessibilityState={{ selected: form.tamanho_camisa === c }}><Text style={[styles.optionTxt, form.tamanho_camisa === c && styles.optionTxtActive]}>{c}</Text></Pressable>)}
+          </View>
+          {!novo && alvo.status !== 'realizado' ? <>
+            <Text style={styles.fieldLabel}>{t('Situação')}</Text>
+            <View style={styles.optionWrap}>
+              {(['pendente', 'confirmado'] as const).map(st => <Pressable key={st} onPress={() => setForm(s => ({ ...s, status: st }))} style={[styles.option, form.status === st && styles.optionActive]} accessibilityRole='radio' accessibilityState={{ selected: form.status === st }}><Text style={[styles.optionTxt, form.status === st && styles.optionTxtActive]}>{st === 'pendente' ? t('Pendente') : t('Confirmado')}</Text></Pressable>)}
+            </View>
+          </> : null}
           <Campo label={t('Endereço')} value={form.endereco} onChange={set('endereco')} styles={styles} />
           <Campo label={t('Observações')} value={form.observacoes} onChange={set('observacoes')} multiline styles={styles} />
           <Pressable onPress={salvar} disabled={salvando} style={styles.saveBtn}>
@@ -575,6 +626,11 @@ function makeStyles(c: Palette) {
     fieldMulti: { minHeight: 90, textAlignVertical: 'top' },
     option: { borderWidth: 1, borderColor: c.glassBorder, borderRadius: radius.full, paddingHorizontal: 13, paddingVertical: 9, backgroundColor: c.surface },
     optionActive: { backgroundColor: c.primary, borderColor: c.primary },
+    optionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    statusPill: { borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 2 },
+    statusPendente: { backgroundColor: c.warning + '22' },
+    statusConfirmado: { backgroundColor: c.success + '22' },
+    statusTxt: { fontSize: 12, fontWeight: '800' },
     optionTxt: { color: c.textMuted, fontSize: 12, fontWeight: '700' },
     optionTxtActive: { color: '#fff' },
     saveBtn: { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: c.primary, marginTop: spacing.sm },

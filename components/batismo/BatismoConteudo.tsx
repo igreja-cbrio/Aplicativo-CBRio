@@ -72,6 +72,11 @@ export function BatismoConteudo({
       {!passou && !realizado && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t("Como se preparar")}</Text>
+          <Linha icon={batismo.status === "confirmado" ? "checkmark-circle-outline" : "hourglass-outline"} colors={colors} styles={styles}>
+            {batismo.status === "confirmado"
+              ? t("Sua inscrição está confirmada.")
+              : t("A equipe ainda vai confirmar a sua inscrição.")}
+          </Linha>
           <Linha icon="shirt-outline" colors={colors} styles={styles}>
             {t("Traga uma muda de roupa seca e toalha.")}
           </Linha>
