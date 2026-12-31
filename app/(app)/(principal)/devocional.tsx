@@ -21,6 +21,8 @@ export default function DevocionalHome() {
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
       <View style={styles.intro}><ValorHeader style={{ marginBottom: 6 }} /><Text style={styles.subtitle}>{t("Leia, reflita e guarde o que Deus falou com você.")}</Text></View>
       <Text style={styles.sectionLabel}>{t("LER A PALAVRA")}</Text>
+      <Tile destaque horizontal icon="map-outline" titulo={t("Devocional AMI")} legenda={t("A Bíblia inteira em 6 meses, com a igreja")} onPress={() => router.navigate("/devocional-ami" as any)} styles={styles} colors={colors} />
+      <View style={{ height: 12 }} />
       <View style={[styles.row, styles.rowFeatured]}>
         <Tile destaque icon="book-outline" titulo={t("Bíblia")} legenda={t("Leia por livro e capítulo")} onPress={() => router.navigate("/biblia")} styles={styles} colors={colors} />
         <Tile destaque icon="library-outline" titulo={t("Devocional")} legenda={t("Quarta com Deus e leituras em grupo")} onPress={() => router.navigate("/devocional-planos")} styles={styles} colors={colors} />
