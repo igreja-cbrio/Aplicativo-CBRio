@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- ⚠️⚠️ DEVOCIONAL · aviso só do Quarta com Deus, segunda e quinta (31/12/2026)
 - Devocional · Kids na home e cards compactos (25/11/2026)
 - ⚠️⚠️ DEVOCIONAL · INVESTIR: todo conteúdo conta, abrir não conta · Pense e pregação no app (01/12/2026)
 - ⚠️⚠️ DEVOCIONAL · casa ENXUTA, sem rolagem (25/11/2026)
@@ -372,3 +373,25 @@ concluiu e a evidência, por `lib/investir.ts` (`registrarAtividade`).
   telemetria (`label` = origem, `reason` = motivo). Mutantes novos em `scripts/mutantes.mjs`.
 - ⚠️ Antes de testar no aparelho: canal do YouTube precisa permitir incorporação (erro 150/101
   mostra "Não foi possível carregar o vídeo" e a saída "Abrir no YouTube").
+
+## ⚠️⚠️ DEVOCIONAL · aviso só do Quarta com Deus, segunda e quinta (31/12/2026)
+
+Pedido do Marcos. O lembrete das 7h30 (seg a sex, `notify-lembretes`) pegava o item do dia
+de QUALQUER plano ativo, com `.limit(1)` e sem ordem. Como o ERP ainda criava toda segunda o
+"Devocional da semana" por IA (plano ativo, fora do app desde a casa enxuta de 25/11), o
+aviso alternava entre o título do Quarta com Deus e o da IA: em 28, 29, 30 e 31/12 cerca de
+650 pessoas receberam o título de um texto que não abre em tela nenhuma.
+
+- A régua saiu do `index.ts` e virou runner puro em
+  `supabase/functions/notify-lembretes/devocional.ts` (mesmo desenho do `next.ts`), com teste
+  em `test/devocionalLembrete.test.ts`.
+- Só o plano de slug `quarta-com-deus`, ativo, com item de `data = hoje`. Sem item, não sai
+  aviso.
+- Só **segunda** (começo da semana) e **quinta** (dia em que a edição troca), 07:30 a 07:39
+  BRT. O lembrete diário de terça, quarta e sexta acabou (decisão do Marcos).
+- Dedup: `devocional-qcd:<item_id>` em `app_lembretes_enviados`. Quem já leu hoje
+  (`mem_devocionais`) fica de fora. Tokens lidos em páginas.
+- No ERP, o par é a PR que tira a geração por IA do cron `lancar-semanal` (com ela sai também
+  o push "Devocional da semana 📖" de segunda, que vinha do `pushDevocionalApp`).
+- ⚠️ **Não sai por OTA nem por merge**: precisa de
+  `supabase functions deploy notify-lembretes` no projeto `hhntwfawfnxvuobhdfkb`.
