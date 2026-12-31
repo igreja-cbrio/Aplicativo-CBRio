@@ -808,6 +808,31 @@ const MUTANTES = [
 `,
     para: "",
   },
+  // ═══ MONTAR ESCALA · uma rolagem só, barra de times presa (29/12/2026) ═══
+  {
+    // A barra presa NÃO sobe com o conteúdo. Sem o piso, depois de rolar a conta
+    // põe a barra fora da tela e soltar o nome num time não acha time nenhum.
+    nome: "escalaArraste: a barra presa sobe junto com a rolagem",
+    arq: "lib/escalaArraste.ts",
+    de: "  return g.rolagemTopo + Math.max(0, g.barraY - g.scrollY);",
+    para: "  return g.rolagemTopo + g.barraY - g.scrollY;",
+  },
+  {
+    // A conta antiga (topo fixo): ignora o quanto a tela rolou. Rolou 100, o
+    // nome cai na função de cima da que o dedo aponta.
+    nome: "escalaArraste: a função embaixo do dedo ignora a rolagem",
+    arq: "lib/escalaArraste.ts",
+    de: "  return g.rolagemTopo + g.paginaY - g.scrollY;",
+    para: "  return g.rolagemTopo + g.paginaY;",
+  },
+  {
+    // Prender o bloco errado: o topo inteiro volta a ficar fixo (o problema do
+    // vídeo de 28/12, uma linha de escala visível com letra grande).
+    nome: "escala-supervisor: o topo inteiro volta a ficar preso no lugar da barra de times",
+    arq: "app/(app)/(principal)/escala-supervisor.tsx",
+    de: "stickyHeaderIndices={[1]}",
+    para: "stickyHeaderIndices={[0]}",
+  },
   // ═══ MONTAR ESCALA POR TIME (23/09/2026) · a régua do carrossel ═══
   {
     // ⚠️⚠️ O bug de 21/08 do servidor, agora na régua do app: quem RECUSOU

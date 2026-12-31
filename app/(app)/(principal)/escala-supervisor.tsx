@@ -61,6 +61,7 @@ import {
   HORARIO_TODOS, horarioMarcado, faltaEscolherHorario, bloqueioNoHorario, type Celebracao,
 } from "@/lib/escalaHorario";
 import { aposEscalarDeNovo, podeEscalarDeNovo } from "@/lib/escalaReescalar";
+import { alvoNoPonto, alturaDoCarrossel, mesmoAlvo, rolagemAoTrocarDeTime, type AlvoArraste } from "@/lib/escalaArraste";
 import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato, rotuloDoCandidato } from "@/lib/erroEscalar";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { useT } from "@/lib/i18n";
@@ -108,16 +109,12 @@ function iniciais(nome: string): string {
   return ((p[0][0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
 }
 
-/** Onde o dedo está durante o arraste: um TIME (chip de cima) ou uma POSIÇÃO da página aberta. */
-type AlvoArraste = { tipo: "time"; chave: string } | { tipo: "posicao"; time: string; chave: string };
-const mesmoAlvo = (a: AlvoArraste | null, b: AlvoArraste | null) =>
-  a === b || (!!a && !!b && a.tipo === b.tipo && a.chave === b.chave && (a.tipo === "time" || (b.tipo === "posicao" && a.time === b.time)));
 
 export default function EscalaSupervisorScreen() {
   const dockInset = useContext(DockInsetContext);
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width: larguraTela } = useWindowDimensions();
+  const { width: larguraTela, height: alturaTela } = useWindowDimensions();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const t = useT();
   const dlg = useDialogo();
@@ -197,14 +194,21 @@ export default function EscalaSupervisorScreen() {
 
   // ── Drag & drop: apertar e arrastar o nome pra outro time (chips de cima)
   //    ou pra outra função (cabeçalhos da página aberta) ──
-  const barraRef = useRef<View>(null);
+  // ⚠️ UMA rolagem vertical só (29/12/2026): o topo rola junto e só a barra de
+  // times fica presa. A posição do dedo é CALCULADA por `lib/escalaArraste` com
+  // estas medidas; a barra presa não se mede na janela (animação nativa).
+  const rolagemRef = useRef<ScrollView>(null);
+  const rolagemJanelaRef = useRef<View>(null);
+  const rolagemJanela = useRef({ x: 0, y: 0 });   // onde a rolagem começa, na janela
+  const rolagemY = useRef(0);                     // quanto já desceu
+  const topoAltura = useRef(0);                   // tudo que vem antes da barra = Y da barra no conteúdo
+  const barraAltura = useRef(0);
+  const paginaYNoResto = useRef(0);               // Y do carrossel dentro do bloco de baixo
+  const cartaoY = useRef<Record<string, number>>({});
+  const [alturas, setAlturas] = useState<Record<string, number>>({});
   const barraScrollRef = useRef<ScrollView>(null);
-  const barraJanela = useRef<{ x: number; y: number; h: number }>({ x: 0, y: 0, h: 0 });
   const barraScrollX = useRef(0);
   const chipLayout = useRef<Record<string, { x: number; w: number }>>({});
-  const paginaRef = useRef<View>(null);
-  const paginaTop = useRef(0);
-  const paginaScrollY = useRef<Record<string, number>>({});
   const posLayout = useRef<Record<string, Record<string, { y: number; h: number }>>>({});
   const dragItemRef = useRef<EscalaItem | null>(null);
   const hoverRef = useRef<AlvoArraste | null>(null);
@@ -228,33 +232,27 @@ export default function EscalaSupervisorScreen() {
   const resumo = useMemo(() => resumoDoCulto(times), [times]);
   const timeAberto: Time | undefined = times[Math.min(timeIdx, Math.max(0, times.length - 1))];
   timeAbertoRef.current = timeAberto?.chave ?? null;
+  const escalaPronta = !!servicoSel && !(carregandoEscala && !refrescando);
 
-  function alvoNoPonto(absX: number, absY: number): AlvoArraste | null {
-    const b = barraJanela.current;
-    if (b.h > 0 && absY >= b.y && absY <= b.y + b.h) {
-      const contentX = absX - b.x + barraScrollX.current;
-      for (const [chave, z] of Object.entries(chipLayout.current)) {
-        if (contentX >= z.x && contentX <= z.x + z.w) return { tipo: "time", chave };
-      }
-      return null;
-    }
+  function medirRolagem() {
+    rolagemJanelaRef.current?.measureInWindow?.((x: number, y: number) => { rolagemJanela.current = { x, y }; });
+  }
+  function alvoDoDedo(absX: number, absY: number): AlvoArraste | null {
     const tc = timeAbertoRef.current;
-    if (!tc) return null;
-    const contentY = absY - paginaTop.current + (paginaScrollY.current[tc] || 0);
-    for (const [chave, z] of Object.entries(posLayout.current[tc] || {})) {
-      if (contentY >= z.y && contentY <= z.y + z.h) return { tipo: "posicao", time: tc, chave };
-    }
-    return null;
+    return alvoNoPonto(absX, absY, {
+      rolagemX: rolagemJanela.current.x, rolagemTopo: rolagemJanela.current.y, scrollY: rolagemY.current,
+      barraY: topoAltura.current, barraH: barraAltura.current, barraScrollX: barraScrollX.current,
+      paginaY: topoAltura.current + barraAltura.current + paginaYNoResto.current,
+    }, chipLayout.current, tc, tc ? posLayout.current[tc] : undefined, tc ? cartaoY.current[tc] || 0 : 0);
   }
   function iniciarDrag(item: EscalaItem, ax: number, ay: number) {
     dragItemRef.current = item; setDragItem(item);
     ghostX.value = ax; ghostY.value = ay;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    barraRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => { barraJanela.current = { x, y, h }; });
-    paginaRef.current?.measureInWindow?.((_x: number, y: number) => { paginaTop.current = y; });
+    medirRolagem();
   }
   function atualizarHover(absX: number, absY: number) {
-    const a = alvoNoPonto(absX, absY);
+    const a = alvoDoDedo(absX, absY);
     if (!mesmoAlvo(a, hoverRef.current)) { hoverRef.current = a; setHover(a); }
   }
   async function soltarDrag() {
@@ -374,6 +372,17 @@ export default function EscalaSupervisorScreen() {
     barraScrollRef.current?.scrollTo({ x, animated: true });
     barraScrollX.current = x;
   }, [timeIdx, times, larguraTela]);
+
+  // Altura de cada página, para o carrossel ficar da altura do time ABERTO.
+  function anotarAltura(chave: string, h: number) {
+    setAlturas(prev => (Math.abs((prev[chave] || 0) - h) < 1 ? prev : { ...prev, [chave]: h }));
+  }
+  const alturaPagina = alturaDoCarrossel(alturas, timeAberto?.chave, Math.round(alturaTela * 0.4));
+  // Trocou de time com a barra presa: a lista volta ao começo do time novo.
+  useEffect(() => {
+    const y = rolagemAoTrocarDeTime(rolagemY.current, topoAltura.current);
+    if (y !== null) rolagemRef.current?.scrollTo({ y, animated: false });
+  }, [timeIdx]);
 
   function irParaTime(idx: number) {
     setTimeIdx(idx);
@@ -806,16 +815,9 @@ export default function EscalaSupervisorScreen() {
   function renderTime(time: Time, idx: number) {
     const podeEscrever = !somenteLeitura && (!time.chave.startsWith("n:") || time.nome === SEM_EQUIPE);
     return (
-      <View key={time.chave} style={{ width: larguraTela }}>
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: dockInset + 110, gap: 8 }}
-          keyboardShouldPersistTaps="handled"
-          onScroll={e => { paginaScrollY.current[time.chave] = e.nativeEvent.contentOffset.y; }}
-          scrollEventThrottle={16}
-          scrollEnabled={!dragItem}
-          refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={colors.primary} />}
-        >
-          <View style={styles.teamCard}>
+      <View key={time.chave} style={{ width: larguraTela, height: alturaPagina, overflow: "hidden" }}>
+        <View style={{ paddingHorizontal: spacing.md }} onLayout={e => anotarAltura(time.chave, e.nativeEvent.layout.height)}>
+          <View style={styles.teamCard} onLayout={e => { cartaoY.current[time.chave] = e.nativeEvent.layout.y; }}>
             <View style={styles.teamHead}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 {!!time.area && <Text style={styles.teamArea} numberOfLines={1}>{time.area.toUpperCase()}</Text>}
@@ -877,7 +879,7 @@ export default function EscalaSupervisorScreen() {
               </Pressable>
             )}
           </View>
-        </ScrollView>
+        </View>
       </View>
     );
   }
@@ -923,131 +925,156 @@ export default function EscalaSupervisorScreen() {
         </View>
       ) : (
         <>
-          {/* Etapa 1 · o TIPO de culto */}
-          <View style={styles.seletor}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.md, gap: 8 }}>
-              {grupos.length === 0 && <Text style={styles.muted}>{t("Nenhum culto próximo.")}</Text>}
-              {grupos.map(g => {
-                const ativo = tipoSel === g.tipo;
-                return (
-                  <Pressable key={g.tipo} onPress={() => escolherTipo(g.tipo)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
-                    accessibilityLabel={`${t("Tipo de culto")} ${rotuloTipo(g.tipo)}`}
-                    style={[styles.tipoChip, ativo && { borderColor: colors.primary, backgroundColor: colors.primary }]}>
-                    <Text style={[styles.tipoChipTxt, ativo && { color: "#fff" }]} numberOfLines={1}>{rotuloTipo(g.tipo)}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-          {/* Etapa 2 · a DATA dentro do tipo */}
-          {cultosDoTipo.length > 0 && (
-            <View style={[styles.seletor, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.md, gap: 8 }}>
-                {cultosDoTipo.map(s => {
-                  const ativo = servicoSel?.id === s.id;
-                  return (
-                    <Pressable key={s.id} onPress={() => selecionar(s)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
-                      accessibilityLabel={`${fmtData(s.scheduled_at, t)}, ${s.escalados || 0} ${t("escalados")}`}
-                      style={[styles.dataChip, ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "14" }]}>
-                      <Text style={[styles.dataChipTxt, ativo && { color: colors.primary }]}>{fmtData(s.scheduled_at, t)}</Text>
-                      <Text style={styles.dataChipSub}>{s.escalados || 0} {t("esc.")}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          )}
-
-          {!servicoSel ? (
-            <View style={styles.center}><Text style={styles.muted}>{t("Escolha um culto acima pra montar a escala.")}</Text></View>
-          ) : carregandoEscala && !refrescando ? (
-            <SkeletonLista itens={5} alturaItem={56} style={{ margin: spacing.md }} />
-          ) : (
-            <View style={{ flex: 1 }}>
-              {/* Resumo do culto */}
-              <View style={styles.resumo}>
-                <Text style={styles.resumoTxt}>{resumo.total} {t("escalados")}</Text>
-                <Text style={[styles.resumoTxt, { color: colors.success }]}>{resumo.confirmados} {t("confirmados")}</Text>
-                {resumo.recusados > 0 && <Text style={[styles.resumoTxt, { color: colors.danger }]}>{resumo.recusados} {t("recusaram")}</Text>}
-                {resumo.faltam > 0 && <Text style={[styles.resumoTxt, { color: colors.danger, fontWeight: "800" }]}>{t("faltam")} {resumo.faltam}</Text>}
-                {ocultos > 0 && <Text style={styles.resumoTxt}>{ocultos} {t("de outras áreas")}</Text>}
-              </View>
-              {/* Horário (Fase 4): manhã toda, só 9:30 ou só 11:30, com a contagem de cada um */}
-              {temHorarios(celebracoes) && (
-                <View style={styles.horarios}>
-                  <View style={styles.horarioLinha}>
-                    <Pressable onPress={() => setHorarioSel(null)} accessibilityRole="button" accessibilityState={{ selected: horarioSel === null }}
-                      style={[styles.teamPick, horarioSel === null && { borderColor: colors.primary, backgroundColor: colors.primary + "18" }]}>
-                      <Text style={[styles.pequeno, { color: horarioSel === null ? colors.primary : colors.text, fontWeight: "700" }]}>{t("Manhã toda")}</Text>
-                    </Pressable>
-                    {celebracoes.map(c => {
-                      const ativo = horarioSel === c.culto_id;
+          {/* ⚠️ UMA rolagem só, com TRÊS filhos fixos: [0] o topo, que rola junto ·
+              [1] a barra de times, que fica presa · [2] o time aberto. O índice
+              da barra presa é posição de filho: não pôr filho condicional aqui. */}
+          <View ref={rolagemJanelaRef} collapsable={false} style={{ flex: 1 }} onLayout={medirRolagem}>
+            <ScrollView
+              ref={rolagemRef}
+              stickyHeaderIndices={[1]}
+              contentContainerStyle={{ paddingBottom: dockInset + 110 }}
+              keyboardShouldPersistTaps="handled"
+              onScroll={e => { rolagemY.current = e.nativeEvent.contentOffset.y; }}
+              scrollEventThrottle={16}
+              scrollEnabled={!dragItem}
+              refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={colors.primary} />}
+            >
+              <View onLayout={e => { topoAltura.current = e.nativeEvent.layout.height; }}>
+                {/* Etapa 1 · o TIPO de culto */}
+                <View style={styles.seletor}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.md, gap: 8 }}>
+                    {grupos.length === 0 && <Text style={styles.muted}>{t("Nenhum culto próximo.")}</Text>}
+                    {grupos.map(g => {
+                      const ativo = tipoSel === g.tipo;
                       return (
-                        <Pressable key={c.culto_id} onPress={() => setHorarioSel(c.culto_id)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
-                          accessibilityLabel={`${horaCurta(c.hora)}, ${contagemHorario.porHorario[c.culto_id] ?? 0} ${t("escalados")}`}
-                          style={[styles.teamPick, ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "18" }]}>
-                          <Text style={[styles.pequeno, { color: ativo ? colors.primary : colors.text, fontWeight: "700" }]}>{horaCurta(c.hora)} · {contagemHorario.porHorario[c.culto_id] ?? 0}</Text>
+                        <Pressable key={g.tipo} onPress={() => escolherTipo(g.tipo)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                          accessibilityLabel={`${t("Tipo de culto")} ${rotuloTipo(g.tipo)}`}
+                          style={[styles.tipoChip, ativo && { borderColor: colors.primary, backgroundColor: colors.primary }]}>
+                          <Text style={[styles.tipoChipTxt, ativo && { color: "#fff" }]} numberOfLines={1}>{rotuloTipo(g.tipo)}</Text>
                         </Pressable>
                       );
                     })}
-                  </View>
-                  {contagemHorario.semHorario > 0 && (
-                    <Text style={[styles.pequeno, { color: colors.warning }]}>{contagemHorario.semHorario} {t("sem horário definido")}</Text>
-                  )}
-                  {contagemHorario.aConferir > 0 && (
-                    <Text style={[styles.pequeno, { color: colors.warning }]}>{contagemHorario.aConferir} {t("com horário a conferir")}</Text>
-                  )}
+                  </ScrollView>
                 </View>
-              )}
-              {somenteLeitura && (
-                <View style={styles.leituraBanner}>
-                  <Ionicons name="eye-outline" size={16} color={colors.textMuted} />
-                  <Text style={[styles.pequeno, { color: colors.textMuted, flex: 1 }]}>{t("Você acompanha esta escala como leitor, sem alterar.")}</Text>
-                </View>
-              )}
-
-              {times.length === 0 ? (
-                <View style={styles.center}><Text style={styles.muted}>{t("Nenhuma equipe neste culto ainda.")}</Text></View>
-              ) : (
-                <>
-                  {/* Os TIMES · navegação do carrossel E alvo do arraste */}
-                  <View ref={barraRef} style={[styles.barraTimes, !!dragItem && { backgroundColor: colors.primary + "0C" }]}>
-                    <ScrollView ref={barraScrollRef} horizontal showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={{ paddingHorizontal: spacing.md, gap: 8 }}
-                      onScroll={e => { barraScrollX.current = e.nativeEvent.contentOffset.x; }} scrollEventThrottle={16}
-                      scrollEnabled={!dragItem}>
-                      {times.map((tm, i) => {
-                        const ativo = i === timeIdx;
-                        const alvoDrop = !!dragItem && hover?.tipo === "time" && hover.chave === tm.chave;
+                {/* Etapa 2 · a DATA dentro do tipo */}
+                {cultosDoTipo.length > 0 && (
+                  <View style={[styles.seletor, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }]}>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spacing.md, gap: 8 }}>
+                      {cultosDoTipo.map(s => {
+                        const ativo = servicoSel?.id === s.id;
                         return (
-                          <Pressable key={tm.chave} onPress={() => irParaTime(i)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
-                            accessibilityLabel={`${t("Equipe")} ${rotuloTime(tm.nome)}${tm.faltam > 0 ? `, ${t("faltam")} ${tm.faltam}` : ""}`}
-                            onLayout={e => { chipLayout.current[tm.chave] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; }}
-                            style={[styles.timeChip, ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "14" }, alvoDrop && { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primary + "2A" }]}>
-                            <Text style={[styles.timeChipTxt, (ativo || alvoDrop) && { color: colors.primary }]} numberOfLines={1}>{rotuloTime(tm.nome)}</Text>
-                            {tm.faltam > 0
-                              ? <View style={[styles.timeChipBadge, { backgroundColor: colors.danger }]}><Text style={styles.timeChipBadgeTxt}>{tm.faltam}</Text></View>
-                              : <Text style={[styles.pequeno, { color: colors.textMuted }]}>{tm.total}</Text>}
+                          <Pressable key={s.id} onPress={() => selecionar(s)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                            accessibilityLabel={`${fmtData(s.scheduled_at, t)}, ${s.escalados || 0} ${t("escalados")}`}
+                            style={[styles.dataChip, ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "14" }]}>
+                            <Text style={[styles.dataChipTxt, ativo && { color: colors.primary }]}>{fmtData(s.scheduled_at, t)}</Text>
+                            <Text style={styles.dataChipSub}>{s.escalados || 0} {t("esc.")}</Text>
                           </Pressable>
                         );
                       })}
                     </ScrollView>
                   </View>
-                  <Text style={[styles.pequeno, styles.dica]} numberOfLines={1}>
-                    {dragItem ? t("Solte em uma equipe ou função.") : t("Deslize pra ver as equipes. Segure um nome pra mover.")}
-                  </Text>
-
-                  {/* O carrossel */}
-                  <View ref={paginaRef} style={{ flex: 1 }}>
-                    <ScrollView ref={pagerRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-                      onMomentumScrollEnd={aoParar} scrollEnabled={!dragItem} keyboardShouldPersistTaps="handled">
-                      {times.map(renderTime)}
-                    </ScrollView>
+                )}
+                {escalaPronta && (
+                  <>
+                  {/* Resumo do culto */}
+                  <View style={styles.resumo}>
+                    <Text style={styles.resumoTxt}>{resumo.total} {t("escalados")}</Text>
+                    <Text style={[styles.resumoTxt, { color: colors.success }]}>{resumo.confirmados} {t("confirmados")}</Text>
+                    {resumo.recusados > 0 && <Text style={[styles.resumoTxt, { color: colors.danger }]}>{resumo.recusados} {t("recusaram")}</Text>}
+                    {resumo.faltam > 0 && <Text style={[styles.resumoTxt, { color: colors.danger, fontWeight: "800" }]}>{t("faltam")} {resumo.faltam}</Text>}
+                    {ocultos > 0 && <Text style={styles.resumoTxt}>{ocultos} {t("de outras áreas")}</Text>}
                   </View>
-                </>
-              )}
-            </View>
-          )}
+                  {/* Horário (Fase 4): manhã toda, só 9:30 ou só 11:30, com a contagem de cada um */}
+                  {temHorarios(celebracoes) && (
+                    <View style={styles.horarios}>
+                      <View style={styles.horarioLinha}>
+                        <Pressable onPress={() => setHorarioSel(null)} accessibilityRole="button" accessibilityState={{ selected: horarioSel === null }}
+                          style={[styles.teamPick, horarioSel === null && { borderColor: colors.primary, backgroundColor: colors.primary + "18" }]}>
+                          <Text style={[styles.pequeno, { color: horarioSel === null ? colors.primary : colors.text, fontWeight: "700" }]}>{t("Manhã toda")}</Text>
+                        </Pressable>
+                        {celebracoes.map(c => {
+                          const ativo = horarioSel === c.culto_id;
+                          return (
+                            <Pressable key={c.culto_id} onPress={() => setHorarioSel(c.culto_id)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                              accessibilityLabel={`${horaCurta(c.hora)}, ${contagemHorario.porHorario[c.culto_id] ?? 0} ${t("escalados")}`}
+                              style={[styles.teamPick, ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "18" }]}>
+                              <Text style={[styles.pequeno, { color: ativo ? colors.primary : colors.text, fontWeight: "700" }]}>{horaCurta(c.hora)} · {contagemHorario.porHorario[c.culto_id] ?? 0}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                      {contagemHorario.semHorario > 0 && (
+                        <Text style={[styles.pequeno, { color: colors.warning }]}>{contagemHorario.semHorario} {t("sem horário definido")}</Text>
+                      )}
+                      {contagemHorario.aConferir > 0 && (
+                        <Text style={[styles.pequeno, { color: colors.warning }]}>{contagemHorario.aConferir} {t("com horário a conferir")}</Text>
+                      )}
+                    </View>
+                  )}
+                  {somenteLeitura && (
+                    <View style={styles.leituraBanner}>
+                      <Ionicons name="eye-outline" size={16} color={colors.textMuted} />
+                      <Text style={[styles.pequeno, { color: colors.textMuted, flex: 1 }]}>{t("Você acompanha esta escala como leitor, sem alterar.")}</Text>
+                    </View>
+                  )}
+                  </>
+                )}
+              </View>
+
+              <View style={{ backgroundColor: colors.background }} onLayout={e => { barraAltura.current = e.nativeEvent.layout.height; }}>
+                {escalaPronta && times.length > 0 && (
+                  <>
+                    {/* Os TIMES · navegação do carrossel E alvo do arraste */}
+                    <View style={[styles.barraTimes, !!dragItem && { backgroundColor: colors.primary + "0C" }]}>
+                      <ScrollView ref={barraScrollRef} horizontal showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={{ paddingHorizontal: spacing.md, gap: 8 }}
+                        onScroll={e => { barraScrollX.current = e.nativeEvent.contentOffset.x; }} scrollEventThrottle={16}
+                        scrollEnabled={!dragItem}>
+                        {times.map((tm, i) => {
+                          const ativo = i === timeIdx;
+                          const alvoDrop = !!dragItem && hover?.tipo === "time" && hover.chave === tm.chave;
+                          return (
+                            <Pressable key={tm.chave} onPress={() => irParaTime(i)} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+                              accessibilityLabel={`${t("Equipe")} ${rotuloTime(tm.nome)}${tm.faltam > 0 ? `, ${t("faltam")} ${tm.faltam}` : ""}`}
+                              onLayout={e => { chipLayout.current[tm.chave] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; }}
+                              style={[styles.timeChip, ativo && { borderColor: colors.primary, backgroundColor: colors.primary + "14" }, alvoDrop && { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primary + "2A" }]}>
+                              <Text style={[styles.timeChipTxt, (ativo || alvoDrop) && { color: colors.primary }]} numberOfLines={1}>{rotuloTime(tm.nome)}</Text>
+                              {tm.faltam > 0
+                                ? <View style={[styles.timeChipBadge, { backgroundColor: colors.danger }]}><Text style={styles.timeChipBadgeTxt}>{tm.faltam}</Text></View>
+                                : <Text style={[styles.pequeno, { color: colors.textMuted }]}>{tm.total}</Text>}
+                            </Pressable>
+                          );
+                        })}
+                      </ScrollView>
+                    </View>
+                  </>
+                )}
+              </View>
+
+              <View>
+                {!servicoSel ? (
+                  <View style={styles.vazio}><Text style={styles.muted}>{t("Escolha um culto acima pra montar a escala.")}</Text></View>
+                ) : !escalaPronta ? (
+                  <SkeletonLista itens={5} alturaItem={56} style={{ margin: spacing.md }} />
+                ) : times.length === 0 ? (
+                  <View style={styles.vazio}><Text style={styles.muted}>{t("Nenhuma equipe neste culto ainda.")}</Text></View>
+                ) : (
+                  <>
+                    <Text style={[styles.pequeno, styles.dica]} numberOfLines={1}>
+                      {dragItem ? t("Solte em uma equipe ou função.") : t("Deslize pra ver as equipes. Segure um nome pra mover.")}
+                    </Text>
+                    {/* O carrossel: cada página é o time inteiro, sem rolagem própria */}
+                    <View onLayout={e => { paginaYNoResto.current = e.nativeEvent.layout.y; }}>
+                      <ScrollView ref={pagerRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+                        onMomentumScrollEnd={aoParar} scrollEnabled={!dragItem} keyboardShouldPersistTaps="handled">
+                        {times.map(renderTime)}
+                      </ScrollView>
+                    </View>
+                  </>
+                )}
+              </View>
+            </ScrollView>
+          </View>
 
           {/* Fantasma que segue o dedo durante o arraste */}
           {dragItem && (
@@ -1313,6 +1340,8 @@ function makeStyles(c: Palette) {
     header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
     title: { color: c.text, fontSize: font.size.lg, fontWeight: "700" },
     center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg },
+    // Mensagem DENTRO da rolagem: `flex: 1` ali não tem altura para dividir.
+    vazio: { alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: spacing.xl },
     muted: { color: c.textMuted, fontSize: font.size.sm },
     pequeno: { fontSize: font.size.sm },
     retry: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: c.primary },

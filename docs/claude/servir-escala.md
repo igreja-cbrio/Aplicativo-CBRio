@@ -6,6 +6,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 
 ## Índice de seções
 
+- Montar escala · uma rolagem só, barra de times presa, conta do arraste refeita (2026-12-29) — no FIM do arquivo
 - Quero servir por ÁREA: até 2 áreas e vários cultos, sem time nem função (2026-12-16) — no FIM do arquivo
 - Pessoas do Servir · a ficha salva AO FECHAR, sem confirmação (2026-12-07) — no FIM do arquivo
 - Liturgia sem o card "Músicas do Louvor" (2026-12-04) — no FIM do arquivo
@@ -728,3 +729,30 @@ servir. A coordenação conversa com ela e indica o time; ninguém entra em time
 - ⚠️ Depende do ERP com a PR #4298 no ar (16/12). O app antigo, que manda culto + função, continua
   aceito pelo servidor e cai na mesma fila da coordenação.
 - Testes: `test/volAreas.test.ts` e `test/volCultoTela.test.ts`.
+
+## Montar escala · uma rolagem só, barra de times presa (2026-12-29)
+
+Vídeo de uma voluntária do Kids (28/12, Android com letra grande): o topo fixo (tipo de culto,
+datas, resumo, horários, barra de times, dica) deixava UMA linha de escala na tela, coberta pelo
+botão "Adicionar". Pedido do Marcos: o topo rola junto e só a barra de times fica presa.
+
+- **Estrutura** (`escala-supervisor.tsx`): uma `ScrollView` vertical com TRÊS filhos fixos:
+  [0] topo (tipo, datas, resumo, horários, faixa de leitor) · [1] barra de times, com
+  `stickyHeaderIndices={[1]}` e fundo opaco · [2] dica + carrossel. ⚠️ O índice é posição de
+  filho: não pôr filho condicional direto na rolagem (o conteúdo condicional fica DENTRO dos três).
+- **A página do time não rola mais sozinha.** O carrossel horizontal ficaria da altura do time
+  mais alto; por isso cada página mede a própria altura e o carrossel assume a do time ABERTO
+  (`alturaDoCarrossel`, mínimo de 40% da tela para sobrar onde deslizar). Trocar de time com a
+  barra presa volta a lista ao começo do time (`rolagemAoTrocarDeTime`).
+- **Puxar para atualizar** subiu para a rolagem de fora (um só). O arraste trava as três rolagens
+  (a de fora, a barra e o carrossel). O botão "Adicionar" segue flutuando; a rolagem tem
+  `paddingBottom: dockInset + 110` para ele não cobrir a última linha.
+- **Conta do arrastar e soltar** → `lib/escalaArraste.ts` (pura). ⚠️ A barra presa é movida por
+  animação nativa: medir a posição dela na janela devolve o lugar de antes de prender. A posição
+  do dedo é CALCULADA com o topo da rolagem na janela (`measureInWindow` do invólucro, que não se
+  mexe), o `scrollY`, a altura do bloco do topo (= Y da barra) e o Y do carrossel no conteúdo.
+  A barra é conferida ANTES das funções: presa, ela cobre as que rolaram para baixo dela.
+- **Testes:** `test/escalaArraste.test.ts` (a conta + a estrutura lida do fonte) e 3 mutantes em
+  `scripts/mutantes.mjs`.
+- ⚠️ **O portão não roda a tela.** Antes do OTA, conferir no aparelho: rolar com letra grande,
+  barra presa, arrastar um nome para outra função com a lista rolada, puxar para atualizar.
