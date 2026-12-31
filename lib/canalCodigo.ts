@@ -50,3 +50,16 @@ export function passoDepoisDoCpf(r: RespostaCpf): PassoDoCpf {
   if (canais.length > 1) return { tipo: "escolher", canais };
   return { tipo: "sem_caminho" };
 }
+
+// O WhatsApp entregou? (31/12/2026) A recusa chega segundos DEPOIS do "enviado":
+// número sem WhatsApp, por exemplo. A tela pergunta ao servidor nestes instantes
+// (ms depois do envio) e oferece o outro caminho. Nada é reenviado sozinho.
+export const CONFERIR_ENTREGA_MS = [6_000, 15_000, 30_000, 60_000];
+
+export type AvisoEntrega = { outroCanal: OpcaoCanal | null };
+
+/** null = nada a avisar (entregou, ainda não se sabe, ou servidor antigo). */
+export function avisoDeEntrega(r: { entrega?: unknown; canais?: unknown } | null): AvisoEntrega | null {
+  if (r?.entrega !== "nao_entregue") return null;
+  return { outroCanal: opcoesDeCanal(r.canais).find((c) => c.canal === "email") ?? null };
+}

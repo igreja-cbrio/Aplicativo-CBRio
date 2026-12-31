@@ -1851,6 +1851,11 @@ export function identidadePorCpf(
   });
 }
 
+/** O WhatsApp entregou o código? Servidor antigo não tem a rota: quem chama ignora o erro. */
+export function entregaCodigoIdentidade(verificacaoId: string): Promise<{ entrega: string | null; canais: unknown }> {
+  return apiGet(`/app/identidade/codigo/${encodeURIComponent(verificacaoId)}/entrega`);
+}
+
 export function confirmarCodigoIdentidade(
   verificacaoId: string,
   codigo: string

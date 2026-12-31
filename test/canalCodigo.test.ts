@@ -2,7 +2,8 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { opcoesDeCanal, passoDepoisDoCpf } from "../lib/canalCodigo";
+import { avisoDeEntrega, opcoesDeCanal, passoDepoisDoCpf } from "../lib/canalCodigo";
+import { isValidEmail } from "../lib/validators";
 
 const ler = (p: string) => fs.readFileSync(path.resolve(__dirname, "..", p), "utf8");
 const email = { canal: "email", destino_mascarado: "mar***@gmail.com" };
@@ -48,5 +49,30 @@ describe("a tela", () => {
   });
   it("o passo do código diz por onde o código foi", () => {
     expect(fonte).toContain('achado?.canal === "whatsapp" ? t("Enviamos um código pro WhatsApp") : t("Enviamos um código pro e-mail")');
+  });
+});
+
+describe("o WhatsApp não entregou (31/12/2026)", () => {
+  it("só avisa quando o servidor afirma a falha", () => {
+    for (const r of [null, {}, { entrega: null }, { entrega: "entregue", canais: [email] }]) expect(avisoDeEntrega(r)).toBeNull();
+  });
+  it("oferece o e-mail quando existe; sem outro contato, avisa mesmo assim", () => {
+    expect(avisoDeEntrega({ entrega: "nao_entregue", canais: [whats, email] })).toEqual({ outroCanal: email });
+    expect(avisoDeEntrega({ entrega: "nao_entregue", canais: [] })).toEqual({ outroCanal: null });
+  });
+});
+
+describe("cadastro: recusa antes de criar a conta", () => {
+  it("e-mail com defeito não passa", () => {
+    for (const e of ["ana@gmail", "ana gmail.com", "@ana", "ana@x .com", ""]) expect(isValidEmail(e)).toBe(false);
+    for (const e of ["ana@gmail.com", " ana.b@x.com.br "]) expect(isValidEmail(e)).toBe(true);
+  });
+  it("a tela confere e-mail e idade antes do signUp", () => {
+    const tela = ler("app/(auth)/cadastro.tsx");
+    const signUp = tela.indexOf("await signUp(");
+    for (const guarda of ["if (!isValidEmail(email))", "conferirNascimentoDigitado(nascimento, hojeBRT())"]) {
+      expect(tela.indexOf(guarda)).toBeGreaterThan(0);
+      expect(tela.indexOf(guarda)).toBeLessThan(signUp);
+    }
   });
 });

@@ -50,6 +50,11 @@ export function isValidCPF(value: string) {
   return calc(9) === parseInt(cpf[9], 10) && calc(10) === parseInt(cpf[10], 10);
 }
 
+/** Mesma régua de `emailValido` do ERP (backend/utils/camposContato.js). */
+export function isValidEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
 /** Aplica a máscara de data: DD/MM/AAAA */
 export function maskDateBR(value: string) {
   const d = onlyDigits(value).slice(0, 8);

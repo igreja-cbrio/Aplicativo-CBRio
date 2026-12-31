@@ -17,6 +17,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - ⚠️⚠️ ENTRADA · Fase 5: barra de força da senha e consulta de senha vazada (2026-12-02)
 - ⚠️⚠️ ENTRADA · Fase 5: Google e Apple em um fluxo só (2026-12-02)
 - ⚠️⚠️ REDEFINIR SENHA no iPhone: o link chegava antes da tela · Trocar senha no Perfil (2026-12-03)
+- ⚠️⚠️ CÓDIGO que não chega no WhatsApp · e-mail e idade antes de criar a conta (2026-12-31)
 
 ---
 
@@ -514,3 +515,17 @@ não trocou uma senha nesta abertura (`marcarLinkUsado`).
   mesmo quando se chegou pelo Perfil.
 
 Teste: `test/passwordRecovery.test.ts` (5 casos novos) + 2 mutantes.
+
+## ⚠️⚠️ CÓDIGO que não chega no WhatsApp · e-mail e idade antes de criar a conta (2026-12-31)
+
+A Meta aceita a mensagem e segundos depois avisa que não entregou (131026). O ERP
+guardava esse aviso sem ler, e a tela dizia "Enviamos um código" para um número que
+nunca receberia. Houve quem pedisse o código 9 vezes.
+
+- `completar-cadastro.tsx`, no passo do código por WhatsApp, pergunta ao servidor aos
+  6, 15, 30 e 60 s (`GET /app/identidade/codigo/:id/entrega`). Se não entregou, avisa e
+  oferece o e-mail do cadastro. ⚠️ O e-mail só sai com o toque da pessoa.
+- Servidor antigo (sem a rota): a tela fica como era.
+- `cadastro.tsx` confere e-mail (`isValidEmail`) e idade mínima antes do `signUp`. O
+  servidor recusava os dois depois, e sobrava conta sem cadastro.
+- O registro da entrega mora no ERP: `backend/services/appCodigoEntrega.js`.
