@@ -808,6 +808,28 @@ const MUTANTES = [
 `,
     para: "",
   },
+  // ═══ CONFIRMAÇÃO DE ESCALA POR WHATSAPP (31/12/2026) ═══
+  {
+    // O botão aparece em time que o servidor não liberou: o toque daria 403.
+    nome: "escalaConfirmacao: o botão do time ignora o que o servidor liberou",
+    arq: "lib/escalaConfirmacao.ts",
+    de: "  return (onde.times || []).includes(time.team_id);",
+    para: "  return true;",
+  },
+  {
+    // Líder de time vê o botão do culto inteiro.
+    nome: "escalaConfirmacao: o botão do culto aparece para quem não supervisiona o culto",
+    arq: "lib/escalaConfirmacao.ts",
+    de: "  if (somenteLeitura || !onde || onde.culto !== true) return false;\n  return times.some",
+    para: "  if (somenteLeitura || !onde) return false;\n  return times.some",
+  },
+  {
+    // Envio sem o toque em "Enviar": a tela manda mesmo com o diálogo cancelado.
+    nome: "escala-supervisor: a confirmação é enviada sem o toque em Enviar",
+    arq: "app/(app)/(principal)/escala-supervisor.tsx",
+    de: "      if (!ok) return;\n      const r = await enviarConfirmacaoEscala(",
+    para: "      const r = await enviarConfirmacaoEscala(",
+  },
   // ═══ MONTAR ESCALA · uma rolagem só, barra de times presa (29/12/2026) ═══
   {
     // A barra presa NÃO sobe com o conteúdo. Sem o piso, depois de rolar a conta

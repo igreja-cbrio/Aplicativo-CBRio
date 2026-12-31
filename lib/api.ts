@@ -256,6 +256,8 @@ export type EscalaResposta = {
   ocultos?: number;
   somente_leitura?: boolean;
   papel?: PapelServir | null;
+  /** Onde o botão "Enviar confirmação" (WhatsApp) aparece. Ausente = servidor antigo, sem botão. */
+  confirmacao_whatsapp?: import("./escalaConfirmacao").OndeConfirmar;
 };
 export type PoolVoluntario = {
   id: string;
@@ -309,6 +311,17 @@ export function getEscalaServicos() {
 }
 export function getEscala(serviceId: string) {
   return apiGet<EscalaResposta>(`/app/voluntariado/escala/${serviceId}`);
+}
+// ── Confirmação de escala por WhatsApp (31/12/2026) ───────────────────────
+// A prévia só lê. O envio é o toque em "Enviar" depois dela (`confirmar: true`);
+// o servidor trava uma mensagem por pessoa por culto. Sem `teamId`, o culto todo.
+export function getPreviaConfirmacao(serviceId: string, teamId?: string | null) {
+  const q = teamId ? `?team_id=${encodeURIComponent(teamId)}` : "";
+  return apiGet<import("./escalaConfirmacao").PreviaConfirmacao>(`/app/voluntariado/escala/${serviceId}/confirmacao${q}`);
+}
+export function enviarConfirmacaoEscala(serviceId: string, teamId?: string | null) {
+  return apiPost<import("./escalaConfirmacao").ResultadoConfirmacao>(
+    `/app/voluntariado/escala/${serviceId}/confirmacao`, { confirmar: true, ...(teamId ? { team_id: teamId } : {}) });
 }
 // ── Check-in pelo supervisor (25/08/2026) ─────────────────────────────────
 // ⚠️ O servidor decide a JANELA (dia do culto em BRT) e o ESCOPO (área+subárea)

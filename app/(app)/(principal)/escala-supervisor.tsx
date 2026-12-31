@@ -48,7 +48,7 @@ import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { Linking } from "react-native";
 import {
   getEscalaServicos, getEscala, buscarEscalaPool, adicionarNaEscala, removerDaEscala, moverNaEscala, escalarDeNovo,
-  getVoluntarioDetalhe, definirHorarioNaEscala,
+  getVoluntarioDetalhe, definirHorarioNaEscala, getPreviaConfirmacao, enviarConfirmacaoEscala,
   type EscalaServico, type EscalaItem, type ComposicaoItem, type PoolVoluntario, type VoluntarioDetalhe,
 } from "@/lib/api";
 import {
@@ -62,6 +62,7 @@ import {
 } from "@/lib/escalaHorario";
 import { aposEscalarDeNovo, podeEscalarDeNovo } from "@/lib/escalaReescalar";
 import { alvoNoPonto, alturaDoCarrossel, mesmoAlvo, rolagemAoTrocarDeTime, type AlvoArraste } from "@/lib/escalaArraste";
+import { botaoNoCulto, botaoNoTime, enviouParaAlguem, textoDaPrevia, textoDoResultado, type OndeConfirmar } from "@/lib/escalaConfirmacao";
 import { podeEscalarMesmoAssim, motivoDaRecusa, avisoDoCandidato, rotuloDoCandidato } from "@/lib/erroEscalar";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { useT } from "@/lib/i18n";
@@ -118,6 +119,9 @@ export default function EscalaSupervisorScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const t = useT();
   const dlg = useDialogo();
+  // Onde o servidor liberou o botão "Enviar confirmação" neste culto.
+  const [ondeConfirmar, setOndeConfirmar] = useState<OndeConfirmar | null>(null);
+  const [confirmando, setConfirmando] = useState<string | null>(null);
 
   const [servicos, setServicos] = useState<EscalaServico[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -293,6 +297,7 @@ export default function EscalaSupervisorScreen() {
       setCelebracoes(resposta.celebracoes || []);
       setComposicao(resposta.composicao || []);
       setOcultos(resposta.ocultos || 0);
+      setOndeConfirmar(resposta.confirmacao_whatsapp || null);
       if (typeof resposta.somente_leitura === "boolean") setSomenteLeitura(resposta.somente_leitura);
     }
     catch (e: any) { Alert.alert(t("Erro"), e?.message || t("Erro ao carregar a escala")); }
@@ -591,6 +596,24 @@ export default function EscalaSupervisorScreen() {
     finally { setReescalandoId(null); }
   }
 
+  // Confirmação por WhatsApp: prévia com os números e envio só no toque em
+  // "Enviar". `teamId` nulo = o culto todo. `chave` marca o botão que gira.
+  async function pedirConfirmacao(teamId: string | null, rotulo: string, chave: string) {
+    if (!servicoSel || confirmando) return;
+    setConfirmando(chave);
+    try {
+      const previa = await getPreviaConfirmacao(servicoSel.id, teamId);
+      const titulo = `${t("Enviar confirmação")} · ${rotulo}`;
+      if (!previa.pode_enviar) { await dlg.avisar(titulo, textoDaPrevia(previa, t)); return; }
+      const ok = await dlg.confirmar({ titulo, mensagem: textoDaPrevia(previa, t), acao: `${t("Enviar para")} ${previa.vai}` });
+      if (!ok) return;
+      const r = await enviarConfirmacaoEscala(servicoSel.id, teamId);
+      void dlg.avisar(enviouParaAlguem(r) ? t("Confirmação enviada") : t("Não foi enviada"), textoDoResultado(r, t));
+    } catch (e: any) {
+      void dlg.avisar(t("Erro"), e?.message || t("Erro ao enviar a confirmação"));
+    } finally { setConfirmando(null); }
+  }
+
   async function remover(item: EscalaItem) {
     const ok = await dlg.confirmar({
       titulo: t("Remover da escala"),
@@ -837,6 +860,20 @@ export default function EscalaSupervisorScreen() {
               )}
             </View>
 
+            {botaoNoTime(ondeConfirmar, time, somenteLeitura) && (
+              <Pressable
+                style={[styles.confirmarBtn, { marginHorizontal: spacing.md, marginBottom: spacing.sm }, !!confirmando && { opacity: 0.6 }]}
+                disabled={!!confirmando} accessibilityRole="button"
+                accessibilityLabel={`${t("Enviar confirmação")} · ${rotuloTime(time.nome)}`}
+                onPress={() => pedirConfirmacao(time.team_id, rotuloTime(time.nome), time.chave)}
+              >
+                {confirmando === time.chave
+                  ? <ActivityIndicator size="small" color="#fff" />
+                  : <Ionicons name="logo-whatsapp" size={16} color="#fff" />}
+                <Text style={styles.confirmarTxt}>{t("Enviar confirmação")}</Text>
+              </Pressable>
+            )}
+
             {time.posicoes.length === 0 && (
               <Text style={[styles.muted, { padding: spacing.md }]}>{t("Ninguém escalado ainda. Toque em “Adicionar” pra começar.")}</Text>
             )}
@@ -984,6 +1021,19 @@ export default function EscalaSupervisorScreen() {
                     {resumo.faltam > 0 && <Text style={[styles.resumoTxt, { color: colors.danger, fontWeight: "800" }]}>{t("faltam")} {resumo.faltam}</Text>}
                     {ocultos > 0 && <Text style={styles.resumoTxt}>{ocultos} {t("de outras áreas")}</Text>}
                   </View>
+                  {botaoNoCulto(ondeConfirmar, times, somenteLeitura) && (
+                    <Pressable
+                      style={[styles.confirmarBtn, { alignSelf: "flex-start", marginLeft: spacing.md, marginTop: 4, marginBottom: 4 }, !!confirmando && { opacity: 0.6 }]}
+                      disabled={!!confirmando} accessibilityRole="button"
+                      accessibilityLabel={`${t("Enviar confirmação")} · ${t("todos os times")}`}
+                      onPress={() => pedirConfirmacao(null, t("todos os times"), "culto")}
+                    >
+                      {confirmando === "culto"
+                        ? <ActivityIndicator size="small" color="#fff" />
+                        : <Ionicons name="logo-whatsapp" size={16} color="#fff" />}
+                      <Text style={styles.confirmarTxt}>{t("Enviar confirmação")} · {t("todos os times")}</Text>
+                    </Pressable>
+                  )}
                   {/* Horário (Fase 4): manhã toda, só 9:30 ou só 11:30, com a contagem de cada um */}
                   {temHorarios(celebracoes) && (
                     <View style={styles.horarios}>
@@ -1374,6 +1424,9 @@ function makeStyles(c: Palette) {
     contador: { flexDirection: "row", alignItems: "center", gap: 3 },
     contadorTxt: { fontSize: font.size.sm, fontWeight: "700" },
     faltamBadge: { borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },
+    // "Enviar confirmação" (WhatsApp): verde, no box do time e no resumo do culto.
+    confirmarBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 40, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.md, backgroundColor: "#15803D" },
+    confirmarTxt: { color: "#fff", fontSize: font.size.sm, fontWeight: "700" },
     faltamTxt: { fontSize: font.size.sm - 1, fontWeight: "800" },
     posBloco: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
     posHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: spacing.md, paddingTop: 10, paddingBottom: 2 },
