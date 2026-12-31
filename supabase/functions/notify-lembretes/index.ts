@@ -8,9 +8,11 @@
 //  2. Batismo — véspera às 18h + no dia às 8h (batismo_inscricoes)
 //  3. NEXT — véspera às 18h, dia às 8h e às 14h só sem presença (next_turmas + next_encontros +
 //     next_matriculas · o modelo VIVO desde o cutover de 17/06)
+//  4. Devocional — Quarta com Deus, segunda e quinta às 7h30 (devocional.ts)
 
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { executarLembretesNext } from "./next.ts";
+import { executarLembreteDevocional } from "./devocional.ts";
 import { makeAdmin, notificar } from "../_shared/notify.ts";
 import { rejeitarSeNaoAutorizado } from "../_shared/segredo.ts";
 
@@ -122,50 +124,14 @@ async function lembreteNext(sb: SupabaseClient, hoje: string, minutosAgora: numb
   await executarLembretesNext(sb, hoje, minutosAgora, (target, payload) => notificar(target, { ...payload, app: "membros" }));
 }
 
+// Runner isolado: só o Quarta com Deus, segunda e quinta às 7h30 (devocional.ts).
 async function lembreteDevocional(sb: SupabaseClient, hoje: string, minutosAgora: number) {
-  // Dias úteis às 7h30 (janela 07:30–07:39), só se o devocional do dia existe
-  // e só pra quem ainda não fez o check-in de hoje.
-  const dow = new Date(`${hoje}T12:00:00Z`).getUTCDay();
-  if (dow < 1 || dow > 5) return;
-  if (minutosAgora < 7 * 60 + 30 || minutosAgora > 7 * 60 + 39) return;
-
-  const { data: item } = await sb
-    .from("devocional_itens")
-    .select("id, titulo, devocional_planos!inner(ativo)")
-    .eq("devocional_planos.ativo", true)
-    .eq("data", hoje)
-    .limit(1)
-    .maybeSingle();
-  if (!item) return;
-  if (!(await deduplicar(sb, `devocional:${item.id}`))) return;
-
-  // Todos com push, menos quem já leu hoje
-  const { data: tokens } = await sb.from("app_push_tokens").select("user_id");
-  const todos = [...new Set((tokens ?? []).map((t) => t.user_id as string))];
-  const { data: lidos } = await sb
-    .from("mem_devocionais")
-    .select("membro_id")
-    .eq("data_devocional", hoje)
-    .eq("tipo", "pessoal");
-  const membrosLidos = (lidos ?? []).map((l) => l.membro_id as string);
-  let usersLidos: string[] = [];
-  if (membrosLidos.length) {
-    const { data: profs } = await sb.from("profiles").select("id").in("membro_id", membrosLidos);
-    usersLidos = (profs ?? []).map((p) => p.id as string);
+  // Falha aqui não pode derrubar o lembrete de aniversário, que roda depois.
+  try {
+    await executarLembreteDevocional(sb, hoje, minutosAgora, (target, payload) => notificar(target, payload));
+  } catch (e) {
+    console.error("[lembretes] devocional:", e);
   }
-  const userIds = todos.filter((u) => !usersLidos.includes(u));
-  if (!userIds.length) return;
-
-  await notificar(
-    { userIds },
-    {
-      tipo: "devocional",
-      titulo: "Seu devocional de hoje te espera 📖",
-      body: `“${item.titulo}” — 5 minutinhos com Deus antes do dia começar.`,
-      data: { item_id: item.id },
-    }
-  );
-  console.log(`[lembretes] devocional ${item.id} -> ${userIds.length} usuários`);
 }
 
 async function lembreteAniversario(sb: SupabaseClient, hoje: string, minutosAgora: number) {
