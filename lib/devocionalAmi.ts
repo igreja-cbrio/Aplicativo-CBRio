@@ -89,6 +89,27 @@ export function diaDaIgreja(dias: DiaAmi[], hoje: string): DiaAmi | null {
 }
 
 /** A segunda-feira da semana de uma data AAAA-MM-DD (conta em UTC: é dia de calendário, não instante). */
+export type ModuloAmi = { id: number; nome: string; situacao: "atual" | "encerrado" | "em_breve"; aberto: boolean; concluido: boolean };
+
+/**
+ * Os módulos da rodada, para a tela de escolha. Módulo sem calendário ou que a
+ * igreja ainda não alcançou fica "em breve" e não abre; o que a igreja está
+ * lendo é o "atual"; o que já passou é "encerrado" e continua aberto para quem
+ * quer recuperar. "Concluído" é da pessoa: leu todos os capítulos dele.
+ */
+export function modulosDaRodada(modulos: { id: number; nome: string }[], dias: DiaAmi[], lidos: Set<string>, hoje: string): ModuloAmi[] {
+  const atual = (diaDaIgreja(dias, hoje) ?? dias[0])?.modulo ?? null;
+  return modulos.map((m) => {
+    const doModulo = dias.filter((d) => d.modulo === m.id);
+    if (!doModulo.length) return { ...m, situacao: "em_breve" as const, aberto: false, concluido: false };
+    const concluido = doModulo.flatMap(capitulosDoDia).every((c) => lidos.has(chave(c.livro, c.capitulo)));
+    if (m.id === atual) return { ...m, situacao: "atual" as const, aberto: true, concluido };
+    const ultimo = doModulo.reduce((a, d) => (d.data > a ? d.data : a), "");
+    if (ultimo < hoje) return { ...m, situacao: "encerrado" as const, aberto: true, concluido };
+    return { ...m, situacao: "em_breve" as const, aberto: false, concluido: false };
+  });
+}
+
 export function segundaDaSemana(data: string): string {
   const [a, m, d] = data.split("-").map(Number);
   const dt = new Date(Date.UTC(a, m - 1, d));

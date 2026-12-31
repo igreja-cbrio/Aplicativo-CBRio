@@ -3181,6 +3181,9 @@ export const TRANSLATIONS: Record<string, Traducao> = {
   "não entrou na fila e pode receber em um novo envio": { en: "was not queued and can get it in a new send", es: "no entró en la cola y puede recibirlo en un nuevo envío" },
   "não entraram na fila e podem receber em um novo envio": { en: "were not queued and can get it in a new send", es: "no entraron en la cola y pueden recibirlo en un nuevo envío" },
   // Devocional AMI (31/12/2026)
+  "São 6 módulos, um por mês. Escolha por onde ler.": { en: "There are 6 modules, one per month. Choose where to read.", es: "Son 6 módulos, uno por mes. Elige por dónde leer." },
+  "A igreja está lendo este módulo": { en: "The church is reading this module", es: "La iglesia está leyendo este módulo" },
+  "Você leu este módulo inteiro": { en: "You've read this whole module", es: "Leíste este módulo completo" },
   "Não deu para registrar agora. Confira a internet e toque de novo.": { en: "Couldn't sign you up right now. Check your connection and tap again.", es: "No se pudo registrar ahora. Revisa tu conexión y toca de nuevo." },
   "Essa leitura ainda não abriu.": { en: "This reading isn't open yet.", es: "Esta lectura todavía no está abierta." },
   "Leitura marcada. Se foi engano, dá para desfazer até o fim do dia.": { en: "Reading marked. If it was a mistake, you can undo it until the end of the day.", es: "Lectura marcada. Si fue un error, puedes deshacerla hasta el fin del día." },

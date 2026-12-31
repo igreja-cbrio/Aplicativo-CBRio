@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   capitulosDoDia, conjuntoDeLidos, destinoNaFila, diaDaIgreja, entrarNaFila, marcadosHojeNoDia, partesDaData,
-  precisaDaPaginaDoLivro, proximaLeitura, rotuloDoDia, sairDaFila, segundaDaSemana, semanasDoModulo,
+  modulosDaRodada, precisaDaPaginaDoLivro, proximaLeitura, rotuloDoDia, sairDaFila, segundaDaSemana, semanasDoModulo,
   type DiaAmi, type LidoAmi,
 } from "../lib/devocionalAmi";
 import { chromeDaTela } from "../lib/appNavigation";
@@ -158,5 +158,32 @@ describe("navegação das telas novas", () => {
     expect(rotaPai("/devocional-ami-leitura")).toBe("/devocional-ami");
     expect(rotaPai("/devocional-ami-livro")).toBe("/devocional-ami");
     expect(rotaPai("/devocional-ami")).toBe("/devocional");
+  });
+});
+
+describe("escolha do módulo", () => {
+  const MODULOS = [{ id: 1, nome: "Evangelhos e Atos" }, { id: 2, nome: "Cartas" }, { id: 3, nome: "Pentateuco" }];
+  const FEV: DiaAmi[] = [{ data: "2027-02-01", modulo: 2, trechos: [{ livro: 45, ini: 1, fim: 4 }] }];
+  it("no lançamento só o módulo da igreja abre; os outros ficam em breve", () => {
+    const r = modulosDaRodada(MODULOS, DIAS, new Set(), "2027-01-05");
+    expect(r.map((m) => [m.situacao, m.aberto])).toEqual([["atual", true], ["em_breve", false], ["em_breve", false]]);
+  });
+  it("antes de 04/01 o primeiro módulo já abre, para a pessoa ver o que vem", () => {
+    expect(modulosDaRodada(MODULOS, DIAS, new Set(), "2027-01-02")[0]).toMatchObject({ situacao: "atual", aberto: true });
+  });
+  it("módulo com calendário que a igreja ainda não alcançou não abre", () => {
+    const r = modulosDaRodada(MODULOS, [...DIAS, ...FEV], new Set(), "2027-01-20");
+    expect(r[1]).toMatchObject({ situacao: "em_breve", aberto: false });
+  });
+  it("quando a igreja passa para o módulo 2, o 1 fica encerrado e continua aberto", () => {
+    const r = modulosDaRodada(MODULOS, [...DIAS, ...FEV], new Set(), "2027-02-02");
+    expect(r.map((m) => [m.situacao, m.aberto])).toEqual([["encerrado", true], ["atual", true], ["em_breve", false]]);
+  });
+  it("concluído é da pessoa: só com todos os capítulos do módulo lidos", () => {
+    const quase = conjuntoDeLidos([...lidos(40, 1, 28), ...lidos(41, 1, 15)]);
+    const tudo = conjuntoDeLidos([...lidos(40, 1, 28), ...lidos(41, 1, 16)]);
+    expect(modulosDaRodada(MODULOS, DIAS, quase, "2027-01-12")[0].concluido).toBe(false);
+    expect(modulosDaRodada(MODULOS, DIAS, tudo, "2027-01-12")[0].concluido).toBe(true);
+    expect(modulosDaRodada(MODULOS, DIAS, tudo, "2027-01-12")[1].concluido).toBe(false);
   });
 });

@@ -420,4 +420,8 @@ Banco e regras: ERP, `docs/claude/devocional.md`, migrations `20261231200000` em
   mutantes. ⚠️ A trava do dia é do SERVIDOR; a régua só evita oferecer o que ele recusa.
 - **Visual** fixo do AMI em `constants/amiTema.ts` (não segue claro/escuro). A fonte ainda é a
   Gotham: Poppins não entrou (pendência com o Marcos).
+- **Escolha do módulo (01/01/2027, pedido do Marcos):** depois de inscrita, a pessoa cai na lista dos 6 módulos
+  (`modulosDaRodada`): o que a igreja lê vem em destaque com a próxima leitura dela; módulo sem calendário ou que a
+  igreja não alcançou fica "Em breve" e não abre; o que passou fica "Encerrado" e abre. Dentro do módulo, "Módulos"
+  volta à lista. O card na casa do Devocional foi para baixo do Kids.
 - Tudo é JS: sai por OTA. Ordem: migration aplicada → merge do ERP → merge do app → `npm run ota`.

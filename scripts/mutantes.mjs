@@ -23,6 +23,13 @@ import { spawnSync } from "node:child_process";
 
 const MUTANTES = [
   {
+    // Módulo que a igreja ainda não alcançou não abre na tela de escolha.
+    nome: "devocional ami: abrir módulo que a igreja ainda não alcançou",
+    arq: "lib/devocionalAmi.ts",
+    de: '    return { ...m, situacao: "em_breve" as const, aberto: false, concluido: false };\n  });',
+    para: '    return { ...m, situacao: "em_breve" as const, aberto: true, concluido: false };\n  });',
+  },
+  {
     // Devocional AMI (31/12/2026): ninguém lê além da leitura do dia. O servidor
     // recusa; a tela não pode OFERECER o dia que ainda não abriu.
     nome: "devocional ami: oferecer leitura de dia que ainda não abriu",
