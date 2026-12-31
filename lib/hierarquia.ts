@@ -120,6 +120,10 @@ const PAI: Record<string, string> = {
   "/devocional-planos": "/devocional",
   "/biblia": "/devocional",
   "/devocional-mural": "/devocional",
+  // Devocional AMI (31/12/2026): entrada, leitor do dia e página do livro.
+  "/devocional-ami": "/devocional",
+  "/devocional-ami-leitura": "/devocional-ami",
+  "/devocional-ami-livro": "/devocional-ami",
   "/devocional-diario": "/devocional-planos",
   // Plano POR INSCRIÇÃO (24/09/2026 · carrossel "Planos sugeridos" da home):
   // a tela do plano volta pra home do Devocional; o dia volta pro plano, que é
