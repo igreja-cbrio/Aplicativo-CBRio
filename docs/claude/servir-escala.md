@@ -7,6 +7,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 ## Índice de seções
 
 - Montar escala · uma rolagem só, barra de times presa, conta do arraste refeita (2026-12-29) — no FIM do arquivo
+- Montar escala · botão "Enviar confirmação" por WhatsApp no box do time e no resumo do culto (2026-12-31) — no FIM do arquivo
 - Quero servir por ÁREA: até 2 áreas e vários cultos, sem time nem função (2026-12-16) — no FIM do arquivo
 - Pessoas do Servir · a ficha salva AO FECHAR, sem confirmação (2026-12-07) — no FIM do arquivo
 - Liturgia sem o card "Músicas do Louvor" (2026-12-04) — no FIM do arquivo
@@ -756,3 +757,23 @@ botão "Adicionar". Pedido do Marcos: o topo rola junto e só a barra de times f
   `scripts/mutantes.mjs`.
 - ⚠️ **O portão não roda a tela.** Antes do OTA, conferir no aparelho: rolar com letra grande,
   barra presa, arrastar um nome para outra função com a lista rolada, puxar para atualizar.
+
+## Montar escala · botão "Enviar confirmação" por WhatsApp no box do time e no resumo do culto (2026-12-31)
+
+Pedido do Marcos (29/12). Botão verde que pede a confirmação, pelo WhatsApp, a quem está escalado
+e ainda não respondeu. Tudo o que decide (quem recebe, uma mensagem por pessoa por culto, a trava,
+a permissão, o modelo aprovado na Meta) é do SERVIDOR: ERP `services/escalaConfirmacao.js`, PR #4360,
+seção própria em `docs/claude/voluntariado.md` do ERP.
+
+- **Onde aparece:** o `GET /app/voluntariado/escala/:serviceId` devolve
+  `confirmacao_whatsapp: { culto, times }`. `lib/escalaConfirmacao.ts` decide: no box do time,
+  quando o `team_id` está em `times`, a pessoa não é leitora e o time tem gente sem resposta; no
+  resumo do culto, quando `culto` é true (supervisor do culto ou admin). Servidor antigo, sem o
+  campo, não mostra botão nenhum.
+- **Fluxo (`pedirConfirmacao` na `escala-supervisor.tsx`):** busca a prévia
+  (`GET …/confirmacao?team_id=`), mostra os números no diálogo da casa e só chama o
+  `POST …/confirmacao` (`confirmar: true`) depois do toque em "Enviar para N". Se o servidor diz
+  `pode_enviar: false`, o diálogo só avisa o motivo (por exemplo, a mensagem ainda em análise na Meta).
+- **Verde fixo `#15803D`:** o `success` do tema (#5BB98C) não dá contraste com texto branco.
+- Teste `test/escalaConfirmacao.test.ts` (régua, textos e a ordem prévia → pergunta → envio lida do
+  fonte) e 3 mutantes em `scripts/mutantes.mjs`.
