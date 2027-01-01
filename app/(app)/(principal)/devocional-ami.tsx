@@ -11,7 +11,7 @@ import { LIVROS_BIBLIA } from "@/lib/bibliaLivre";
 import { trackEvento } from "@/lib/telemetria";
 import { carregarEstado, desfazerDia, lerFila, marcarPapel, participar, reenviarFila } from "@/lib/devocionalAmiApi";
 import {
-  conjuntoDeLidos, diaDaIgreja, marcadosHojeNoDia, partesDaData, proximaLeitura, rotuloDoDia, semanasDoModulo,
+  conjuntoDeLidos, diaDaIgreja, marcadosHojeNoDia, modulosDaRodada, partesDaData, proximaLeitura, rotuloDoDia, semanasDoModulo,
   type Capitulo, type DiaAmi, type EstadoAmi,
 } from "@/lib/devocionalAmi";
 
@@ -28,6 +28,8 @@ export default function DevocionalAmi() {
   const [estado, setEstado] = useState<EstadoAmi | null>(null), [pendentes, setPendentes] = useState<Capitulo[]>([]);
   const [carregando, setCarregando] = useState(true), [erro, setErro] = useState(false), [semRede, setSemRede] = useState(false);
   const [ocupado, setOcupado] = useState(false), [aviso, setAviso] = useState(""), [semanasAbertas, setSemanasAbertas] = useState(false);
+  // null = a tela de escolha do módulo; número = dentro daquele módulo.
+  const [moduloEscolhido, setModuloEscolhido] = useState<number | null>(null);
   const geracao = useRef(0);
 
   const carregar = useCallback(async () => {
@@ -50,7 +52,10 @@ export default function DevocionalAmi() {
   const lidos = useMemo(() => conjuntoDeLidos(estado?.lidos ?? [], pendentes), [estado, pendentes]);
   const dias = estado?.dias ?? [], hoje = estado?.hoje ?? "";
   const igreja = useMemo(() => diaDaIgreja(dias, hoje), [dias, hoje]);
-  const moduloAtual = igreja?.modulo ?? dias[0]?.modulo ?? 1;
+  const moduloDaIgreja = igreja?.modulo ?? dias[0]?.modulo ?? 1;
+  const moduloAtual = moduloEscolhido ?? moduloDaIgreja;
+  const modulos = useMemo(() => modulosDaRodada(estado?.modulos ?? [], dias, lidos, hoje), [estado, dias, lidos, hoje]);
+  const proximaDaIgreja = useMemo(() => proximaLeitura(dias.filter((d) => d.modulo === moduloDaIgreja), lidos, hoje), [dias, moduloDaIgreja, lidos, hoje]);
   const doModulo = useMemo(() => dias.filter((d) => d.modulo === moduloAtual), [dias, moduloAtual]);
   const proxima = useMemo(() => proximaLeitura(doModulo, lidos, hoje), [doModulo, lidos, hoje]);
   const semanas = useMemo(() => semanasDoModulo(dias, moduloAtual, lidos, hoje), [dias, moduloAtual, lidos, hoje]);
@@ -111,7 +116,30 @@ export default function DevocionalAmi() {
         {!!aviso && <Text style={s.aviso}>{aviso}</Text>}
       </>}
 
-      {!carregando && !erro && estado?.ok && estado.inscrito && <>
+      {!carregando && !erro && estado?.ok && estado.inscrito && moduloEscolhido === null && <>
+        <Text style={s.paragrafo}>{t("São 6 módulos, um por mês. Escolha por onde ler.")}</Text>
+        {semRede && <Text style={s.aviso}>{t("Sem internet agora. Mostrando o que estava guardado no aparelho.")}</Text>}
+        {pendentes.length > 0 && <Text style={s.aviso}>{t("Sua leitura está guardada no aparelho e vai ser enviada quando a internet voltar.")}</Text>}
+        {modulos.map((m) => {
+          const daVez = m.situacao === "atual";
+          return <Pressable key={m.id} style={({ pressed }) => [daVez ? s.moduloDaVez : s.moduloCartao, !m.aberto && s.moduloFechado, pressed && m.aberto && s.apertado]} disabled={!m.aberto}
+            onPress={() => { setSemanasAbertas(false); setAviso(""); setModuloEscolhido(m.id); }} accessibilityRole="button" accessibilityState={{ disabled: !m.aberto }}>
+            <View style={[s.moduloNumero, daVez && s.moduloNumeroDaVez]}><Text style={[s.moduloNumeroTexto, daVez && s.moduloNumeroTextoDaVez]}>{m.id}</Text></View>
+            <View style={s.moduloMeio}>
+              <Text style={s.moduloNome}>{m.nome}</Text>
+              <Text style={daVez ? s.moduloLegendaDaVez : s.moduloLegenda}>{daVez ? t("A igreja está lendo este módulo") : m.situacao === "encerrado" ? t("Encerrado") : t("Em breve")}</Text>
+              {daVez && proximaDaIgreja.tipo === "ler" && <Text style={s.moduloProxima}>{t("Sua próxima leitura")}: {rotuloDoDia(proximaDaIgreja.dia, nomeDoLivro)}</Text>}
+              {m.concluido && <Text style={s.moduloProxima}>{t("Você leu este módulo inteiro")}</Text>}
+            </View>
+            <Ionicons name={m.concluido ? "checkmark-circle" : m.aberto ? "chevron-forward" : "lock-closed-outline"} size={m.concluido ? 22 : 18} color={m.concluido ? AMI.botao : daVez ? AMI.texto : AMI.textoFraco} />
+          </Pressable>;
+        })}
+      </>}
+
+      {!carregando && !erro && estado?.ok && estado.inscrito && moduloEscolhido !== null && <>
+        <Pressable style={s.voltarModulos} onPress={() => { setModuloEscolhido(null); setSemanasAbertas(false); setAviso(""); }} hitSlop={10} accessibilityRole="button">
+          <Ionicons name="chevron-back" size={16} color={AMI.botao} /><Text style={s.verSemanas}>{t("Módulos")}</Text>
+        </Pressable>
         <Text style={s.modulo}>{nomeDoModulo}</Text>
         {semRede && <Text style={s.aviso}>{t("Sem internet agora. Mostrando o que estava guardado no aparelho.")}</Text>}
         {pendentes.length > 0 && <Text style={s.aviso}>{t("Sua leitura está guardada no aparelho e vai ser enviada quando a internet voltar.")}</Text>}
@@ -141,7 +169,7 @@ export default function DevocionalAmi() {
         </View>
         {!!aviso && <Text style={s.aviso}>{aviso}</Text>}
 
-        {igreja && <Pressable style={({ pressed }) => [s.igreja, pressed && s.apertado]} onPress={() => setSemanasAbertas(true)} accessibilityRole="button">
+        {igreja && igreja.modulo === moduloAtual && <Pressable style={({ pressed }) => [s.igreja, pressed && s.apertado]} onPress={() => setSemanasAbertas(true)} accessibilityRole="button">
           <Ionicons name="people-outline" size={19} color={AMI.titulo} />
           <Text style={s.igrejaTexto}>{t("A igreja está em")} <Text style={s.igrejaForte}>{rotuloDoDia(igreja, nomeDoLivro)}</Text></Text>
           <Ionicons name="chevron-forward" size={16} color={AMI.textoFraco} />
@@ -195,6 +223,19 @@ const s = StyleSheet.create({
   sobretitulo: { color: AMI.titulo, fontSize: 12, fontWeight: "800", letterSpacing: 1.6 },
   titulo: { color: AMI.texto, fontSize: 27, lineHeight: 33, fontWeight: "900" },
   modulo: { color: AMI.titulo, fontSize: 17, fontWeight: "800", marginTop: 2 },
+  moduloCartao: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: AMI.cartao, borderRadius: 18, borderWidth: 1, borderColor: AMI.borda, padding: 16 },
+  moduloDaVez: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: AMI.cartaoForte, borderRadius: 20, padding: 18 },
+  moduloFechado: { opacity: .6 },
+  moduloNumero: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: AMI.borda, alignItems: "center", justifyContent: "center" },
+  moduloNumeroDaVez: { backgroundColor: AMI.botao, borderColor: AMI.botao },
+  moduloNumeroTexto: { color: AMI.textoSuave, fontSize: 16, fontWeight: "800" },
+  moduloNumeroTextoDaVez: { color: AMI.textoBotao },
+  moduloMeio: { flex: 1, gap: 3 },
+  moduloNome: { color: AMI.texto, fontSize: 17, fontWeight: "800" },
+  moduloLegenda: { color: AMI.textoFraco, fontSize: 13 },
+  moduloLegendaDaVez: { color: AMI.botaoClaro, fontSize: 13, fontWeight: "700" },
+  moduloProxima: { color: AMI.textoSuave, fontSize: 13, lineHeight: 18 },
+  voltarModulos: { flexDirection: "row", alignItems: "center", gap: 2, alignSelf: "flex-start", marginTop: 2 },
   paragrafo: { color: AMI.textoSuave, fontSize: 16, lineHeight: 24, marginTop: 4 },
   cartao: { backgroundColor: AMI.cartao, borderRadius: 18, borderWidth: 1, borderColor: AMI.borda, padding: 16, gap: 12 },
   cartaoForte: { backgroundColor: AMI.cartaoForte, borderRadius: 20, padding: 18, gap: 10 },
