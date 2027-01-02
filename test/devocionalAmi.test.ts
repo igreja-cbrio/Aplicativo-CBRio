@@ -6,6 +6,7 @@ import {
   capitulosDoDia, conjuntoDeLidos, destinoNaFila, diaDaIgreja, entrarNaFila, marcadosHojeNoDia, partesDaData,
   modulosDaRodada, precisaDaPaginaDoLivro, proximaLeitura, rotuloDoDia, sairDaFila, segundaDaSemana, semanasDoModulo,
   type DiaAmi, type LidoAmi,
+  acoesDoComentario, autorNoMural, avisoDoMural, diaDoComentario, juntarPaginas, type ComentarioAmi,
 } from "../lib/devocionalAmi";
 import { chromeDaTela } from "../lib/appNavigation";
 import { rotaPai } from "../lib/hierarquia";
@@ -312,5 +313,41 @@ describe("fonte e volta", () => {
     for (const r of ["/devocional-ami-jornada", "/devocional-ami-biblioteca", "/devocional-ami-caderno"]) expect(rotaPai(r)).toBe("/devocional-ami");
     expect(rotaPai("/devocional-ami-livro", { origem: "biblioteca" })).toBe("/devocional-ami-biblioteca");
     expect(rotaPai("/devocional-ami-livro")).toBe("/devocional-ami");
+  });
+});
+
+describe("mural do devocional (Fase 3)", () => {
+  const c = (id: string, extra: Partial<ComentarioAmi> = {}): ComentarioAmi =>
+    ({ id, texto: "oi", anonimo: false, quando: "2027-01-05T12:00:00Z", meu: false, autor: "Ana Souza", reacoes: {}, minhas: [], respostas: [], ...extra });
+  it("anônimo nunca mostra nome, nem se o servidor mandasse um por engano", () => {
+    expect(autorNoMural(c("1"))).toBe("Ana Souza");
+    expect(autorNoMural(c("1", { anonimo: true, autor: null }))).toBe("Anônimo");
+    expect(autorNoMural(c("1", { anonimo: true, autor: "Ana Souza" }))).toBe("Anônimo");
+    expect(autorNoMural({ autor: "  " })).toBe("Anônimo");
+  });
+  it("só moderador responde e esconde; o autor apaga o próprio", () => {
+    expect(acoesDoComentario(c("1"), false)).toEqual({ responder: false, remover: null });
+    expect(acoesDoComentario(c("1", { meu: true }), false)).toEqual({ responder: false, remover: "apagar" });
+    expect(acoesDoComentario(c("1"), true)).toEqual({ responder: true, remover: "esconder" });
+    expect(acoesDoComentario(c("1", { meu: true }), true)).toEqual({ responder: true, remover: "apagar" });
+  });
+  it("cada recusa do servidor tem a sua frase, e nenhuma fala de quem ficou para trás", () => {
+    const motivos = ["palavra", "rapido", "limite", "texto_longo", "texto_vazio", "modulo_fechado", "nao_inscrito", "indisponivel", undefined, "qualquer"];
+    const frases = motivos.map(avisoDoMural);
+    expect(new Set(frases.slice(0, 9)).size).toBe(9);
+    expect(avisoDoMural("qualquer")).toBe(avisoDoMural(undefined));
+    expect(avisoDoMural("palavra")).toBe("Seu comentário tem uma palavra que não pode ser publicada. Ajuste o texto e envie de novo.");
+    for (const f of frases) expect(f.toLowerCase()).not.toContain("atras");
+  });
+  it("o dia do comentário é o do Rio, não o de Londres", () => {
+    expect(diaDoComentario("2027-01-05T01:30:00Z")).toBe("2027-01-04");
+    expect(diaDoComentario("2027-01-05T03:00:00+00:00")).toBe("2027-01-05");
+    expect(diaDoComentario("isso não é data")).toBeNull();
+  });
+  it("carregar mais não repete comentário que já está na tela", () => {
+    expect(juntarPaginas([c("1"), c("2")], [c("2"), c("3")]).map((x) => x.id)).toEqual(["1", "2", "3"]);
+  });
+  it("o mural volta para o devocional", () => {
+    expect(rotaPai("/devocional-ami-mural")).toBe("/devocional-ami");
   });
 });

@@ -22,6 +22,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - ⚠️⚠️ DEVOCIONAL · a casa nova (Bíblia · Planos · Comentários · Anotações · Leituras) RESTAURADA (23/09/2026)
 - ⚠️⚠️ DEVOCIONAL AMI · a Bíblia em 6 meses: entrada, leitor do dia e página do livro (31/12/2026)
 - ⚠️⚠️ DEVOCIONAL AMI · Fase 2: Minha jornada, Biblioteca, Meu caderno, cópia do texto no aparelho e Poppins (02/01/2027)
+- ⚠️⚠️ DEVOCIONAL AMI · Fase 3: mural do devocional, anônimo, moderadores e filtro de palavras (03/01/2027)
 
 ---
 
@@ -465,3 +466,33 @@ Pedido do Marcos. Tudo em JS e arquivos de fonte: sai por OTA. Servidor no ERP
 - **Régua e testes**: tudo que decide algo está em `lib/devocionalAmi.ts` (puro) e coberto em
   `test/devocionalAmi.test.ts`; dois mutantes novos em `scripts/mutantes.mjs`.
   ⚠️ `livrosDoModulo` espelha `ami_livros.modulo_id` do ERP (conferido no banco em 01/01/2027).
+
+## ⚠️⚠️ DEVOCIONAL AMI · Fase 3: mural do devocional, anônimo, moderadores e filtro de palavras (03/01/2027)
+
+Pedido do Marcos. O servidor é o ERP (migration `20270103100000`; a seção gêmea está no
+`docs/claude/devocional.md` de lá).
+
+- **Tela** `devocional-ami-mural.tsx` (pai `/devocional-ami` em `lib/hierarquia.ts`): um mural por
+  módulo aberto, campo de comentário com a opção Anônimo, reações, "Ver mais" de 40 em 40.
+  ⚠️ Não é o mural geral (`devocional-mural.tsx`) e não tem "Meu grupo" nem "Quem serve comigo".
+- **Tudo pelo servidor** (`lib/devocionalAmiApi.ts`): `carregarMural`, `comentarNoMural`,
+  `responderNoMural`, `reagirAoComentario`, `removerComentario`. O app não grava em tabela. Filtro
+  de palavras, limite de tamanho e de frequência são de lá; a tela só mostra a frase da recusa
+  (`avisoDoMural` em `lib/devocionalAmi.ts`).
+- ⚠️⚠️ **Anônimo**: quem tira o nome é o servidor. O comentário anônimo chega com `autor` nulo
+  para todos, moderador incluído. `autorNoMural` ainda devolve "Anônimo" se um nome chegasse por
+  engano (mutante cobre). O texto da opção é fixo: "Em caso de abuso a CBRio pode rastrear o
+  comentário". Não trocar por outra redação.
+- **Moderadores**: o servidor diz `moderador` na resposta do mural. Só eles veem Responder e
+  Esconder (`acoesDoComentario`); o autor vê Apagar no próprio. O servidor confere de novo.
+  Confirmação pelo diálogo da casa (`useDialogo`), não `Alert.alert`.
+- **Aviso**: depois de publicar, o app chama `POST /app/devocional-ami/mural/:id/avisar`; o
+  servidor avisa os moderadores sem nome. `lib/notifTap.ts` abre o mural no módulo
+  (`devocional_ami_comentario`, `data.ami_modulo`).
+- **Atalho** "Mural do devocional" virou o 4º da fileira (escolha dos módulos e dentro do módulo).
+- **Convite**: marcar "Li na Bíblia de papel" mostra um cartão que leva ao mural daquele módulo
+  com o campo aberto (`escrever=1`). Some ao desfazer ou sair do módulo.
+- **Minha jornada**: o quadro "comentários no mural" já lia do servidor; passou a contar.
+- **Mural geral**: o mesmo filtro, por gatilho no banco. `publicarNoMural` transforma a recusa
+  (`PT409`) na frase que a pessoa lê. Nada mais mudou lá.
+- Tudo JS: saiu por OTA, sem mexer em `package.json`.

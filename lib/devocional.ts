@@ -172,6 +172,8 @@ export async function publicarNoMural(params: { membroId: string; texto: string;
     // O banco nasce com aviso ligado; só manda a coluna quando a pessoa desliga.
     ...(params.avisarReacoes === false ? { notificar_reacoes: false } : {}),
   });
+  // Filtro de palavras do banco (03/01/2027): a frase da recusa é a que a pessoa lê.
+  if (error?.code === "PT409") throw new Error(error.message);
   if (error) throw error;
 }
 

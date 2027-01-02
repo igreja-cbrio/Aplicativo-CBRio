@@ -29,6 +29,8 @@ export default function DevocionalAmi() {
   const [estado, setEstado] = useState<EstadoAmi | null>(null), [pendentes, setPendentes] = useState<Capitulo[]>([]);
   const [carregando, setCarregando] = useState(true), [erro, setErro] = useState(false), [semRede, setSemRede] = useState(false);
   const [ocupado, setOcupado] = useState(false), [aviso, setAviso] = useState(""), [semanasAbertas, setSemanasAbertas] = useState(false);
+  // Fase 3: depois de marcar a leitura no papel, o convite para comentar no mural daquele módulo.
+  const [convite, setConvite] = useState<number | null>(null);
   // null = a tela de escolha do módulo; número = dentro daquele módulo.
   const [moduloEscolhido, setModuloEscolhido] = useState<number | null>(null);
   const geracao = useRef(0);
@@ -77,18 +79,18 @@ export default function DevocionalAmi() {
   function ler(dia: DiaAmi) { router.navigate({ pathname: "/devocional-ami-leitura", params: { data: dia.data } } as any); }
   async function papel(dia: DiaAmi) {
     if (ocupado) return;
-    setOcupado(true); setAviso("");
+    setOcupado(true); setAviso(""); setConvite(null);
     try {
       const r = await marcarPapel(dia.data);
       if (!r.ok) setAviso(t("Essa leitura ainda não abriu."));
-      else { trackEvento("devocional_ami_papel"); setAviso(t("Leitura marcada. Se foi engano, dá para desfazer até o fim do dia.")); }
+      else { trackEvento("devocional_ami_papel"); setAviso(t("Leitura marcada. Se foi engano, dá para desfazer até o fim do dia.")); setConvite(dia.modulo); }
       await carregar();
     } catch { setAviso(t("Não deu para marcar agora. Confira a internet e toque de novo.")); }
     finally { setOcupado(false); }
   }
   async function desfazer(dia: DiaAmi) {
     if (ocupado) return;
-    setOcupado(true); setAviso("");
+    setOcupado(true); setAviso(""); setConvite(null);
     try { await desfazerDia(dia.data); setAviso(t("Marcação desfeita.")); await carregar(); }
     catch { setAviso(t("Não deu para desfazer agora. Confira a internet e toque de novo.")); }
     finally { setOcupado(false); }
@@ -143,7 +145,7 @@ export default function DevocionalAmi() {
       </>}
 
       {!carregando && !erro && estado?.ok && estado.inscrito && moduloEscolhido !== null && <>
-        <Pressable style={s.voltarModulos} onPress={() => { setModuloEscolhido(null); setSemanasAbertas(false); setAviso(""); }} hitSlop={10} accessibilityRole="button">
+        <Pressable style={s.voltarModulos} onPress={() => { setModuloEscolhido(null); setSemanasAbertas(false); setAviso(""); setConvite(null); }} hitSlop={10} accessibilityRole="button">
           <Ionicons name="chevron-back" size={16} color={AMI.botao} /><Text style={s.verSemanas}>{t("Módulos")}</Text>
         </Pressable>
         <Text style={s.modulo}>{nomeDoModulo}</Text>
@@ -174,6 +176,13 @@ export default function DevocionalAmi() {
           </>}
         </View>
         {!!aviso && <Text style={s.aviso}>{aviso}</Text>}
+        {convite !== null && <View style={s.convite}>
+          <Text style={s.conviteTexto}>{t("O que essa leitura falou com você? Conte no mural do devocional.")}</Text>
+          <Pressable style={({ pressed }) => [s.conviteBotao, pressed && s.apertado]} accessibilityRole="button"
+            onPress={() => { const m = convite; setConvite(null); router.navigate({ pathname: "/devocional-ami-mural", params: { modulo: String(m), escrever: "1" } } as any); }}>
+            <Text style={s.conviteBotaoTexto}>{t("Comentar no mural")}</Text>
+          </Pressable>
+        </View>}
         <Atalhos t={t} modulo={moduloAtual} />
 
         {igreja && igreja.modulo === moduloAtual && <Pressable style={({ pressed }) => [s.igreja, pressed && s.apertado]} onPress={() => setSemanasAbertas(true)} accessibilityRole="button">
@@ -220,13 +229,14 @@ export default function DevocionalAmi() {
   </SafeAreaView>;
 }
 
-/** Fase 2: as três portas do devocional (jornada, biblioteca e caderno). */
+/** As portas do devocional: jornada, biblioteca, caderno (Fase 2) e o mural (Fase 3). */
 function Atalhos({ t, modulo }: { t: (chave: string) => string; modulo?: number }) {
   const params = modulo ? { modulo: String(modulo) } : undefined;
   const itens: { icone: keyof typeof Ionicons.glyphMap; texto: string; rota: string; comModulo: boolean }[] = [
     { icone: "map-outline", texto: t("Minha jornada"), rota: "/devocional-ami-jornada", comModulo: false },
     { icone: "library-outline", texto: t("Biblioteca"), rota: "/devocional-ami-biblioteca", comModulo: true },
     { icone: "create-outline", texto: t("Meu caderno"), rota: "/devocional-ami-caderno", comModulo: true },
+    { icone: "chatbubbles-outline", texto: t("Mural do devocional"), rota: "/devocional-ami-mural", comModulo: true },
   ];
   return <View style={s.atalhos}>{itens.map((i) => <Pressable key={i.rota} style={({ pressed }) => [s.atalho, pressed && s.apertado]} accessibilityRole="button"
     onPress={() => router.navigate((i.comModulo && params ? { pathname: i.rota, params } : i.rota) as any)}>
@@ -273,9 +283,13 @@ const s = StyleSheet.create({
   botaoSecundarioTexto: { color: AMI.texto, fontSize: 14, fontWeight: "700" },
   apertado: { opacity: .7 },
   aviso: { color: AMI.botaoClaro, fontSize: 13, lineHeight: 19 },
-  atalhos: { flexDirection: "row", gap: 8 },
+  atalhos: { flexDirection: "row", gap: 6 },
+  convite: { backgroundColor: AMI.cartao, borderRadius: 16, borderWidth: 1, borderColor: AMI.borda, padding: 14, gap: 10 },
+  conviteTexto: { color: AMI.texto, fontSize: 14, lineHeight: 20 },
+  conviteBotao: { alignSelf: "flex-start", minHeight: 40, borderRadius: 20, paddingHorizontal: 16, backgroundColor: AMI.botaoClaro, alignItems: "center", justifyContent: "center" },
+  conviteBotaoTexto: { color: AMI.textoBotao, fontSize: 14, fontWeight: "700" },
   atalho: { flex: 1, minHeight: 72, borderRadius: 16, borderWidth: 1, borderColor: AMI.borda, backgroundColor: AMI.cartao, alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 6, paddingVertical: 10 },
-  atalhoTexto: { color: AMI.texto, fontSize: 12, lineHeight: 16, fontWeight: "600", textAlign: "center" },
+  atalhoTexto: { color: AMI.texto, fontSize: 12, lineHeight: 15, fontWeight: "600", textAlign: "center" },
   linha: { flexDirection: "row", alignItems: "center", gap: 12 },
   linhaTexto: { flex: 1, color: AMI.textoSuave, fontSize: 15, lineHeight: 21 },
   igreja: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: AMI.cartao, borderRadius: 16, borderWidth: 1, borderColor: AMI.borda, paddingHorizontal: 14, paddingVertical: 14 },
