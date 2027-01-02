@@ -8,7 +8,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "@/lib/supabase";
-import { destinoNaFila, entrarNaFila, sairDaFila, type Capitulo, type EstadoAmi, type ItemDaFila, type RespostaMarcar } from "@/lib/devocionalAmi";
+import { destinoNaFila, entrarNaFila, sairDaFila, type Capitulo, type EstadoAmi, type ItemBiblioteca, type ItemDaFila, type JornadaAmi, type NotaAmi, type RespostaMarcar } from "@/lib/devocionalAmi";
 
 const CHAVE_FILA = "cbrio:ami:fila:";
 const CHAVE_ESTADO = "cbrio:ami:estado:";
@@ -134,4 +134,75 @@ export async function conteudoDoLivro(livro: number): Promise<ConteudoDoLivro> {
   if (error) throw error;
   const r = data as { livro?: ConteudoDoLivro["livro"]; itens?: ItemConteudo[] } | null;
   return { livro: r?.livro ?? null, itens: Array.isArray(r?.itens) ? r.itens : [] };
+}
+
+// ── Fase 2 (02/01/2027) · Minha jornada, Biblioteca e Meu caderno ───────────
+
+const CHAVE_JORNADA = "cbrio:ami:jornada:";
+
+/** Os números da jornada, calculados no servidor. Sem rede, a última cópia do aparelho (`deCopia`). */
+export async function carregarJornada(): Promise<{ jornada: JornadaAmi; deCopia: boolean }> {
+  const uid = await usuario();
+  try {
+    const { data, error } = await supabase.rpc("ami_jornada");
+    if (error) throw error;
+    const jornada = data as JornadaAmi;
+    if (!jornada?.ok) throw new Error("recusado");
+    if (uid) AsyncStorage.setItem(CHAVE_JORNADA + uid, JSON.stringify(jornada)).catch(() => undefined);
+    return { jornada, deCopia: false };
+  } catch (e) {
+    if (uid) {
+      try {
+        const bruto = await AsyncStorage.getItem(CHAVE_JORNADA + uid);
+        if (bruto) return { jornada: JSON.parse(bruto) as JornadaAmi, deCopia: true };
+      } catch { /* sem cópia */ }
+    }
+    throw e;
+  }
+}
+
+export async function carregarBiblioteca(): Promise<ItemBiblioteca[]> {
+  const { data, error } = await supabase.rpc("ami_biblioteca");
+  if (error) throw error;
+  const itens = (data as { itens?: ItemBiblioteca[] } | null)?.itens;
+  return Array.isArray(itens) ? itens : [];
+}
+
+/** A abertura do módulo, no mesmo formato da página do livro. */
+export async function conteudoDoModulo(modulo: number): Promise<{ nome: string; itens: ItemConteudo[] }> {
+  const { data, error } = await supabase.rpc("ami_conteudo_modulo", { p_modulo: modulo });
+  if (error) throw error;
+  const r = data as { modulo?: { nome?: string } | null; itens?: ItemConteudo[] } | null;
+  return { nome: r?.modulo?.nome ?? "", itens: Array.isArray(r?.itens) ? r.itens : [] };
+}
+
+export type Caderno = { total: number; porModulo: [number, number][]; porLivro: [number, number][]; itens: NotaAmi[] };
+export async function carregarCaderno(filtro: { modulo?: number | null; livro?: number | null; capitulo?: number | null } = {}): Promise<Caderno> {
+  const { data, error } = await supabase.rpc("ami_caderno", { p_modulo: filtro.modulo ?? null, p_livro: filtro.livro ?? null, p_capitulo: filtro.capitulo ?? null });
+  if (error) throw error;
+  const r = data as { ok?: boolean; total?: number; por_modulo?: [number, number][]; por_livro?: [number, number][]; itens?: NotaAmi[] } | null;
+  if (!r?.ok) throw new Error("recusado");
+  return { total: Number(r.total ?? 0), porModulo: r.por_modulo ?? [], porLivro: r.por_livro ?? [], itens: Array.isArray(r.itens) ? r.itens : [] };
+}
+
+export type RespostaNota = { ok: boolean; motivo?: string; id?: string };
+/** Marca versículos (`cor`) ou guarda uma anotação (`texto`). Precisa de internet. */
+export async function salvarNota(p: { livro: number; capitulo: number; versiculos: number[]; cor?: string; texto?: string; textoBiblico?: string }): Promise<RespostaNota> {
+  const { data, error } = await supabase.rpc("ami_nota_salvar", {
+    p_livro: p.livro, p_capitulo: p.capitulo, p_versiculos: p.versiculos,
+    p_cor: p.cor ?? null, p_texto: p.texto ?? null, p_texto_biblico: p.textoBiblico ?? null,
+  });
+  if (error) throw error;
+  return (data as RespostaNota) ?? { ok: false };
+}
+
+export async function removerMarca(livro: number, capitulo: number, versiculos: number[]): Promise<void> {
+  const { error } = await supabase.rpc("ami_marca_remover", { p_livro: livro, p_capitulo: capitulo, p_versiculos: versiculos });
+  if (error) throw error;
+}
+
+export async function apagarNota(id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("ami_nota_apagar", { p_id: id });
+  if (error) throw error;
+  return (data as { ok?: boolean } | null)?.ok === true;
 }

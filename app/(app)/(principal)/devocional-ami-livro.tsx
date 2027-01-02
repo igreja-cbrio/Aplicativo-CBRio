@@ -1,5 +1,5 @@
 import { ScrollView } from "@/components/navigation/DockContent";
-import { Text } from "@/components/ui/Typography";
+import { Text } from "@/components/devocional/TextoAmi";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,7 +13,7 @@ import { subirUmNivel } from "@/lib/hierarquia";
 import { idDoYoutube, videoSeguro } from "@/lib/videoDevocional";
 import { trackEvento } from "@/lib/telemetria";
 import { VideoDevocional } from "@/components/devocional/VideoDevocional";
-import { conteudoDoLivro, paginaVista, type BlocoTexto, type ItemConteudo } from "@/lib/devocionalAmiApi";
+import { conteudoDoLivro, conteudoDoModulo, paginaVista, type BlocoTexto, type ItemConteudo } from "@/lib/devocionalAmiApi";
 
 /**
  * Devocional AMI · página do livro (31/12/2026). Aparece antes da leitura
@@ -23,12 +23,16 @@ import { conteudoDoLivro, paginaVista, type BlocoTexto, type ItemConteudo } from
  * ⚠️ Vídeo toca DENTRO do app (link do YouTube ou arquivo nosso), no mesmo
  * player do devocional. Link que não é vídeo abre no navegador de dentro do app.
  * ⚠️ O texto é do AMI e chega pronto do servidor: a tela não reescreve nada.
+ * Com `?modulo=` (Fase 2, 02/01/2027) a mesma tela mostra a ABERTURA do módulo,
+ * que mora na Biblioteca: o conteúdo sem livro, com o texto já aberto.
  */
 export default function DevocionalAmiLivro() {
   const t = useT();
-  const params = useLocalSearchParams<{ livro?: string; seguir?: string }>();
-  const numero = Number(params.livro), valido = Number.isInteger(numero) && numero >= 1 && numero <= 66;
-  const nome = valido ? LIVROS_BIBLIA[numero - 1].nome : "";
+  const params = useLocalSearchParams<{ livro?: string; seguir?: string; modulo?: string }>();
+  const modulo = Number(params.modulo), abertura = !params.livro && Number.isInteger(modulo) && modulo >= 1 && modulo <= 6;
+  const numero = Number(params.livro), valido = abertura || (Number.isInteger(numero) && numero >= 1 && numero <= 66);
+  const [nomeDoModulo, setNomeDoModulo] = useState("");
+  const nome = abertura ? nomeDoModulo : valido ? LIVROS_BIBLIA[numero - 1].nome : "";
   const [itens, setItens] = useState<ItemConteudo[] | null>(null), [erro, setErro] = useState(false), [tentativa, setTentativa] = useState(0);
   const [textoAberto, setTextoAberto] = useState<string | null>(null), [tocando, setTocando] = useState<string | null>(null);
 
@@ -36,11 +40,17 @@ export default function DevocionalAmiLivro() {
     if (!valido) return;
     let vivo = true;
     setErro(false); setItens(null);
+    if (abertura) {
+      conteudoDoModulo(modulo)
+        .then((r) => { if (vivo) { setNomeDoModulo(r.nome); setItens(r.itens); setTextoAberto(r.itens.find((i) => i.tipo === "texto")?.id ?? null); } })
+        .catch(() => { if (vivo) setErro(true); });
+      return () => { vivo = false; };
+    }
     conteudoDoLivro(numero)
       .then((r) => { if (vivo) { setItens(r.itens); if (r.itens.length) paginaVista(numero).catch(() => undefined); } })
       .catch(() => { if (vivo) setErro(true); });
     return () => { vivo = false; };
-  }, [numero, valido, tentativa]);
+  }, [numero, modulo, abertura, valido, tentativa]);
 
   const videos = (itens ?? []).filter((i) => i.tipo === "video");
   const textos = (itens ?? []).filter((i) => i.tipo === "texto");
@@ -66,7 +76,7 @@ export default function DevocionalAmiLivro() {
   return <SafeAreaView style={s.safe} edges={["left", "right"]}>
     <Stack.Screen options={{ headerShown: false }} />
     <ScrollView style={s.safe} contentContainerStyle={s.conteudo}>
-      <Text style={s.sobretitulo}>{t("ANTES DE LER")}</Text>
+      <Text style={s.sobretitulo}>{abertura ? t("ABERTURA DO MÓDULO") : t("ANTES DE LER")}</Text>
       <Text style={s.titulo}>{nome}</Text>
 
       {!valido && <Text style={s.paragrafo}>{t("Não encontramos esse livro.")}</Text>}
@@ -75,7 +85,7 @@ export default function DevocionalAmiLivro() {
         <Text style={s.paragrafo}>{t("Não foi possível carregar. Confira a internet e tente de novo.")}</Text>
         <Pressable style={s.botaoSecundario} onPress={() => setTentativa((n) => n + 1)} accessibilityRole="button"><Text style={s.botaoSecundarioTexto}>{t("Tentar de novo")}</Text></Pressable>
       </View>}
-      {itens != null && !itens.length && <Text style={s.paragrafo}>{t("O conteúdo deste livro ainda está sendo preparado.")}</Text>}
+      {itens != null && !itens.length && <Text style={s.paragrafo}>{abertura ? t("O material deste módulo ainda está sendo preparado.") : t("O conteúdo deste livro ainda está sendo preparado.")}</Text>}
 
       {videos.map((v) => <View key={v.id} style={s.bloco}>
         <View style={s.player}><VideoDevocional url={v.url} /></View>
@@ -84,7 +94,7 @@ export default function DevocionalAmiLivro() {
 
       {textos.map((tx) => <View key={tx.id} style={s.cartao}>
         <Pressable style={s.cabecalho} onPress={() => setTextoAberto((a) => (a === tx.id ? null : tx.id))} accessibilityRole="button">
-          <View style={{ flex: 1 }}><Text style={s.cartaoTitulo}>{tx.titulo}</Text><Text style={s.cartaoLegenda}>{t("Para quem quiser se aprofundar")}</Text></View>
+          <View style={{ flex: 1 }}><Text style={s.cartaoTitulo}>{tx.titulo}</Text>{!abertura && <Text style={s.cartaoLegenda}>{t("Para quem quiser se aprofundar")}</Text>}</View>
           <Ionicons name={textoAberto === tx.id ? "chevron-up" : "chevron-down"} size={20} color={AMI.botao} />
         </Pressable>
         {textoAberto === tx.id && (tx.blocos ?? []).map((b, i) => <Bloco key={i} bloco={b} />)}

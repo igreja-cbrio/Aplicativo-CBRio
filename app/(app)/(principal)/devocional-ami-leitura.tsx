@@ -1,7 +1,8 @@
 import { ScrollView } from "@/components/navigation/DockContent";
-import { Text } from "@/components/ui/Typography";
+import { Text } from "@/components/devocional/TextoAmi";
+import { TextInput } from "@/components/ui/Typography";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { SkeletonText } from "@/components/anim/Skeleton";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -9,7 +10,8 @@ import { Stack, router, useFocusEffect, useLocalSearchParams } from "expo-router
 import { Ionicons } from "@expo/vector-icons";
 import { useT } from "@/lib/i18n";
 import { AMI } from "@/constants/amiTema";
-import { carregarCapitulo, LIVROS_BIBLIA, VERSOES_BIBLIA, type VersiculoLivre } from "@/lib/bibliaLivre";
+import { LIVROS_BIBLIA, VERSOES_BIBLIA, type VersiculoLivre } from "@/lib/bibliaLivre";
+import { capituloDoDevocional } from "@/lib/bibliaAmiCopia";
 import { subirUmNivel } from "@/lib/hierarquia";
 import { useFonteLeitura } from "@/lib/useFonteLeitura";
 import { escalar } from "@/lib/fonteLeitura";
@@ -17,8 +19,8 @@ import { FONTE_SERIF } from "@/lib/fonteSerif";
 import { ControleFonte } from "@/components/devocional/ControleFonte";
 import { chegouAoFim } from "@/lib/fimDeLeitura";
 import { trackEvento } from "@/lib/telemetria";
-import { carregarEstado, lerFila, marcarCapitulo } from "@/lib/devocionalAmiApi";
-import { capitulosDoDia, chave, conjuntoDeLidos, precisaDaPaginaDoLivro, type Capitulo, type EstadoAmi } from "@/lib/devocionalAmi";
+import { carregarCaderno, carregarEstado, lerFila, marcarCapitulo, removerMarca, salvarNota } from "@/lib/devocionalAmiApi";
+import { alternarVersiculo, capitulosDoDia, chave, conjuntoDeLidos, coresDoCapitulo, precisaDaPaginaDoLivro, versiculosAnotados, type Capitulo, type EstadoAmi, type NotaAmi } from "@/lib/devocionalAmi";
 
 /**
  * Devocional AMI · leitor (31/12/2026). Abre no intervalo do DIA, passa de um
@@ -29,7 +31,16 @@ import { capitulosDoDia, chave, conjuntoDeLidos, precisaDaPaginaDoLivro, type Ca
  * ⚠️ O capítulo lido entra na fila do aparelho ANTES de ir ao servidor
  * (`marcarCapitulo`): sem internet, ele fica guardado e vai depois.
  * ⚠️ Livro novo com página ainda não vista: a leitura para e a página abre.
+ * Fase 2 (02/01/2027): o texto vem primeiro da cópia guardada no aparelho
+ * (`lib/bibliaAmiCopia.ts`), então a leitura abre sem internet. Tocar num
+ * versículo marca (4 cores) ou anota; isso vai para o caderno do devocional
+ * (`ami_notas`) e PRECISA de internet: sem rede a leitura segue, e a marcação avisa.
  */
+const CORES: { id: string; hex: string; nome: string }[] = [
+  { id: "amarelo", hex: "#F8E59A", nome: "Amarelo" }, { id: "azul", hex: "#BFDDEA", nome: "Azul" },
+  { id: "verde", hex: "#CDE2C2", nome: "Verde" }, { id: "rosa", hex: "#EAC6D2", nome: "Rosa" },
+];
+const HEX_DA_COR: Record<string, string> = Object.fromEntries(CORES.map((c) => [c.id, c.hex]));
 const FOLGA = 200;
 const versao = VERSOES_BIBLIA[0];
 
@@ -45,6 +56,8 @@ export default function DevocionalAmiLeitura() {
   const scrollRef = useRef<ScrollView>(null), alturaVisivel = useRef(0), alturaConteudo = useRef(0), contado = useRef<string | null>(null);
   const pedido = useRef(0), paginasAbertas = useRef<number[]>([]);
   const [tentativa, setTentativa] = useState(0);
+  const [notas, setNotas] = useState<NotaAmi[]>([]), [selecionados, setSelecionados] = useState<number[]>([]);
+  const [anotando, setAnotando] = useState(false), [rascunho, setRascunho] = useState(""), [salvando, setSalvando] = useState(false), [avisoNota, setAvisoNota] = useState("");
 
   const dia = useMemo(() => estado?.dias.find((d) => d.data === data) ?? null, [estado, data]);
   const capitulos = useMemo<Capitulo[]>(() => (dia ? capitulosDoDia(dia) : []), [dia]);
@@ -87,12 +100,73 @@ export default function DevocionalAmiLeitura() {
     const meu = ++pedido.current;
     setCarregando(true); setErro(null); setVersiculos([]);
     contado.current = null; alturaConteudo.current = 0;
-    carregarCapitulo(livro, atual.capitulo, versao.id)
-      .then((versos) => { if (meu === pedido.current) { setVersiculos(versos); scrollRef.current?.scrollTo({ y: 0, animated: false }); } })
+    setNotas([]); setSelecionados([]); setAvisoNota("");
+    capituloDoDevocional(atual.livro, atual.capitulo)
+      .then((r) => { if (meu === pedido.current) { setVersiculos(r.versiculos); scrollRef.current?.scrollTo({ y: 0, animated: false }); } })
       .catch(() => { if (meu === pedido.current) setErro("capitulo"); })
       .finally(() => { if (meu === pedido.current) setCarregando(false); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [atual?.livro, atual?.capitulo, aberto, tentativa]);
+
+  // Marcações e anotações do capítulo. Sem internet não aparecem, e a leitura segue.
+  const buscarNotas = useCallback(async (livroId: number, capitulo: number) => {
+    const meu = pedido.current;
+    try {
+      const r = await carregarCaderno({ livro: livroId, capitulo });
+      if (meu === pedido.current) setNotas(r.itens);
+    } catch { /* sem rede: segue sem as marcações */ }
+  }, []);
+  useEffect(() => {
+    if (atual && aberto) buscarNotas(atual.livro, atual.capitulo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atual?.livro, atual?.capitulo, aberto, buscarNotas]);
+
+  const cores = useMemo(() => (atual ? coresDoCapitulo(notas, atual.livro, atual.capitulo) : {}), [notas, atual]);
+  const anotados = useMemo(() => (atual ? versiculosAnotados(notas, atual.livro, atual.capitulo) : new Set<number>()), [notas, atual]);
+  const temMarcaNaSelecao = selecionados.some((v) => !!cores[v]);
+  const textoDosSelecionados = () => versiculos.filter((v) => selecionados.includes(v.verse)).map((v) => v.text.trim()).join(" ");
+
+  function falhaDaNota(motivo?: string) {
+    setAvisoNota(motivo === "limite" ? t("Seu caderno chegou ao limite. Apague alguma anotação para guardar outra.")
+      : motivo === "texto_longo" ? t("A anotação ficou grande demais. Encurte um pouco e tente de novo.")
+      : motivo ? t("Não deu para guardar agora. Tente de novo.")
+      : t("Para marcar ou anotar é preciso internet. Sua leitura continua valendo."));
+  }
+  async function marcar(cor: string) {
+    if (!atual || salvando || !selecionados.length) return;
+    setSalvando(true); setAvisoNota("");
+    try {
+      // Um versículo por chamada: é assim que o caderno guarda o texto de cada um.
+      for (const v of selecionados) {
+        const texto = versiculos.find((x) => x.verse === v)?.text.trim();
+        const r = await salvarNota({ livro: atual.livro, capitulo: atual.capitulo, versiculos: [v], cor, textoBiblico: texto });
+        if (!r.ok) { falhaDaNota(r.motivo ?? "recusado"); break; }
+      }
+      setSelecionados([]);
+      await buscarNotas(atual.livro, atual.capitulo);
+    } catch { falhaDaNota(); } finally { setSalvando(false); }
+  }
+  async function tirarMarca() {
+    if (!atual || salvando) return;
+    setSalvando(true); setAvisoNota("");
+    try {
+      await removerMarca(atual.livro, atual.capitulo, selecionados.filter((v) => !!cores[v]));
+      setSelecionados([]);
+      await buscarNotas(atual.livro, atual.capitulo);
+    } catch { falhaDaNota(); } finally { setSalvando(false); }
+  }
+  async function guardarAnotacao() {
+    const texto = rascunho.trim();
+    if (!atual || salvando || !texto || !selecionados.length) return;
+    setSalvando(true); setAvisoNota("");
+    try {
+      const r = await salvarNota({ livro: atual.livro, capitulo: atual.capitulo, versiculos: selecionados, texto, textoBiblico: textoDosSelecionados() });
+      if (!r.ok) { falhaDaNota(r.motivo ?? "recusado"); return; }
+      setAnotando(false); setRascunho(""); setSelecionados([]);
+      trackEvento("devocional_ami_anotacao");
+      await buscarNotas(atual.livro, atual.capitulo);
+    } catch { falhaDaNota(); } finally { setSalvando(false); }
+  }
 
   function conferirFim(rolagem: number) {
     // Enquanto o próximo capítulo carrega, o esqueleto cabe na tela: sem esta
@@ -151,7 +225,10 @@ export default function DevocionalAmiLeitura() {
       </View>}
       {!carregando && !erro && aberto && atual && versiculos.length > 0 && <View>
         <Text style={s.numero}>{atual.capitulo}</Text>
-        {versiculos.map((v) => <Text key={v.verse} style={[s.verso, { fontSize: tamVerso.fontSize, lineHeight: tamVerso.lineHeight }]}><Text style={s.versoNumero}>{v.verse} </Text>{v.text.trim()}</Text>)}
+        {versiculos.map((v) => <Text key={v.verse} onPress={() => { setAvisoNota(""); setSelecionados((antes) => alternarVersiculo(antes, v.verse)); }} suppressHighlighting
+          accessibilityHint={t("Toque para marcar ou anotar")}
+          style={[s.verso, { fontSize: tamVerso.fontSize, lineHeight: tamVerso.lineHeight }, !!cores[v.verse] && { backgroundColor: HEX_DA_COR[cores[v.verse]] }, selecionados.includes(v.verse) && s.versoSelecionado]}>
+          <Text style={s.versoNumero}>{v.verse}{anotados.has(v.verse) ? " ✎" : ""} </Text>{v.text.trim()}</Text>)}
         <Text style={s.traducao}>{versao.nome} · {versao.licenca}</Text>
         <View style={s.fim}>
           {lidoAtual && <View style={s.lido}><Ionicons name="checkmark-circle" size={20} color="#2F7D62" /><Text style={s.lidoTexto}>{t("Capítulo lido")}</Text></View>}
@@ -167,6 +244,30 @@ export default function DevocionalAmiLeitura() {
         </View>
       </View>}
     </ScrollView>
+
+    {selecionados.length > 0 && !anotando && <View style={[s.barra, { bottom: Math.max(insets.bottom, 8) + 74 }]}>
+      {!!avisoNota && <Text style={s.barraAviso}>{avisoNota}</Text>}
+      <View style={s.barraLinha}>
+        {CORES.map((c) => <Pressable key={c.id} disabled={salvando} onPress={() => marcar(c.id)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${t("Marcar de")} ${t(c.nome).toLowerCase()}`}
+          style={[s.cor, { backgroundColor: c.hex }, salvando && s.setaApagada]} />)}
+        <Pressable disabled={salvando} onPress={() => { setAvisoNota(""); setAnotando(true); }} style={s.barraBotao} accessibilityRole="button"><Ionicons name="create-outline" size={18} color="#263234" /><Text style={s.barraBotaoTexto}>{t("Anotar")}</Text></Pressable>
+        <Pressable onPress={() => { setSelecionados([]); setAvisoNota(""); }} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Fechar")}><Ionicons name="close" size={22} color="#667173" /></Pressable>
+      </View>
+      {temMarcaNaSelecao && <Pressable disabled={salvando} onPress={tirarMarca} hitSlop={6} accessibilityRole="button"><Text style={s.barraLink}>{t("Tirar a marcação")}</Text></Pressable>}
+    </View>}
+
+    <Modal visible={anotando} transparent animationType="slide" onRequestClose={() => setAnotando(false)}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={s.folhaFundo}>
+        <Pressable style={{ flex: 1 }} onPress={() => setAnotando(false)} accessibilityLabel={t("Fechar")} />
+        <View style={[s.folha, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}>
+          <Text style={s.folhaTitulo}>{livro?.nome} {atual?.capitulo}:{selecionados.join(", ")}</Text>
+          <Text style={s.folhaTrecho} numberOfLines={3}>{textoDosSelecionados()}</Text>
+          <TextInput value={rascunho} onChangeText={setRascunho} multiline autoFocus maxLength={2000} placeholder={t("O que esse trecho falou com você?")} placeholderTextColor="#8B8A84" style={s.folhaCampo} />
+          {!!avisoNota && <Text style={s.barraAviso}>{avisoNota}</Text>}
+          <Pressable disabled={salvando || !rascunho.trim()} onPress={guardarAnotacao} style={[s.botaoEscuro, (salvando || !rascunho.trim()) && { opacity: .45 }]} accessibilityRole="button"><Text style={s.botaoEscuroTexto}>{t("Guardar no meu caderno")}</Text></Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
 
     {aberto && total > 0 && <View style={[s.navegacao, { bottom: Math.max(insets.bottom, 8) + 10 }]}>
       <Pressable disabled={carregando || !indice} onPress={() => setIndice((i) => Math.max((i ?? 0) - 1, 0))} style={[s.seta, !indice && s.setaApagada]} accessibilityRole="button"><Ionicons name="chevron-back" size={22} color="#263234" /><Text style={s.setaTexto}>{t("Anterior")}</Text></Pressable>
@@ -192,6 +293,19 @@ const s = StyleSheet.create({
   numero: { color: "#2D3B3D", fontFamily: FONTE_SERIF, fontSize: 58, lineHeight: 66, marginBottom: 7 },
   verso: { color: "#252827", fontFamily: FONTE_SERIF, paddingVertical: 3 },
   versoNumero: { color: "#738083", fontFamily: "Gotham-Bold", fontSize: 12 },
+  versoSelecionado: { backgroundColor: "#E4E1DA", textDecorationLine: "underline" },
+  barra: { position: "absolute", left: 12, right: 12, borderRadius: 17, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#DDD8CE", paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+  barraLinha: { flexDirection: "row", alignItems: "center", gap: 12 },
+  cor: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: "#C9C5BB" },
+  barraBotao: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 40, borderRadius: 20, borderWidth: 1, borderColor: "#C9C5BB" },
+  barraBotaoTexto: { color: "#263234", fontSize: 13, fontWeight: "700" },
+  barraLink: { color: "#3E7E93", fontSize: 13, fontWeight: "600" },
+  barraAviso: { color: "#667173", fontSize: 13, lineHeight: 19 },
+  folhaFundo: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)" },
+  folha: { backgroundColor: "#FBFAF7", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 18, gap: 12 },
+  folhaTitulo: { color: "#263234", fontSize: 16, fontWeight: "700" },
+  folhaTrecho: { color: "#667173", fontFamily: FONTE_SERIF, fontSize: 14, lineHeight: 21 },
+  folhaCampo: { minHeight: 110, maxHeight: 220, borderRadius: 12, borderWidth: 1, borderColor: "#DDD8CE", backgroundColor: "#FFFFFF", padding: 12, color: "#252827", fontSize: 15, lineHeight: 22, textAlignVertical: "top" },
   traducao: { color: "#8B8A84", fontSize: 12, textAlign: "center", marginTop: 28 },
   fim: { marginTop: 26, gap: 14, alignItems: "stretch" },
   lido: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },

@@ -21,6 +21,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - ⚠️ DEVOCIONAL · "Planos sugeridos" + plano POR INSCRIÇÃO (24/09/2026)
 - ⚠️⚠️ DEVOCIONAL · a casa nova (Bíblia · Planos · Comentários · Anotações · Leituras) RESTAURADA (23/09/2026)
 - ⚠️⚠️ DEVOCIONAL AMI · a Bíblia em 6 meses: entrada, leitor do dia e página do livro (31/12/2026)
+- ⚠️⚠️ DEVOCIONAL AMI · Fase 2: Minha jornada, Biblioteca, Meu caderno, cópia do texto no aparelho e Poppins (02/01/2027)
 
 ---
 
@@ -425,3 +426,42 @@ Banco e regras: ERP, `docs/claude/devocional.md`, migrations `20261231200000` em
   igreja não alcançou fica "Em breve" e não abre; o que passou fica "Encerrado" e abre. Dentro do módulo, "Módulos"
   volta à lista. O card na casa do Devocional foi para baixo do Kids.
 - Tudo é JS: sai por OTA. Ordem: migration aplicada → merge do ERP → merge do app → `npm run ota`.
+
+## ⚠️⚠️ DEVOCIONAL AMI · Fase 2: Minha jornada, Biblioteca, Meu caderno, cópia do texto no aparelho e Poppins (02/01/2027)
+
+Pedido do Marcos. Tudo em JS e arquivos de fonte: sai por OTA. Servidor no ERP
+(`20270102100000` e `20270102101000`, seção "Fase 2" do `docs/claude/devocional.md` de lá).
+
+- **Três telas novas**, todas com pai `/devocional-ami` em `lib/hierarquia.ts`:
+  `devocional-ami-jornada.tsx`, `devocional-ami-biblioteca.tsx`, `devocional-ami-caderno.tsx`.
+  Os três atalhos (`Atalhos`, em `devocional-ami.tsx`) aparecem na escolha dos módulos e dentro
+  do módulo.
+- **Minha jornada** segue o desenho aprovado em 31/12. Os NÚMEROS vêm prontos de `ami_jornada`
+  (servidor, por agregado); a próxima leitura e "a igreja está em" saem do calendário, como no
+  resto. O quadro "comentários no mural" mostra 0 até a Fase 3 (decisão do Marcos, 01/01/2027).
+  ⚠️ Sem dias seguidos, sem ranking, sem vermelho.
+- **Biblioteca**: por módulo (só os abertos) e por livro. A abertura do módulo é o conteúdo sem
+  livro (`ami_conteudo_modulo`) e abre na MESMA tela do livro, com `?modulo=`. Livro aberto pela
+  Biblioteca leva `origem=biblioteca` e a seta volta para ela (`rotaPai`).
+- **Meu caderno**: anotações e marcações feitas DENTRO do leitor do devocional (`ami_notas`).
+  Abre filtrado no módulo em que a pessoa está; "Tudo" mostra o caderno inteiro. As contagens dos
+  filtros vêm do servidor e são sempre do caderno inteiro.
+  ⚠️ Anotação da Bíblia comum do app não aparece aqui, e vice-versa (decisão do Marcos).
+- **Leitor**: tocar no versículo seleciona; a barra oferece quatro cores, "Anotar" e "Tirar a
+  marcação". A marcação vai uma por versículo (`salvarNota` em laço): é assim que o servidor
+  guarda o texto de cada um para o caderno. ⚠️ Marcar e anotar PRECISAM de internet (não há
+  fila); a leitura em si continua valendo sem rede.
+- **Cópia do texto no aparelho** (`lib/bibliaAmiCopia.ts`): um arquivo por livro na pasta de
+  documentos do app (`expo-file-system`, já no binário). `devocional-ami.tsx` manda guardar o
+  livro da próxima leitura e o dos dois dias seguintes (`livrosParaGuardar`); o leitor procura a
+  cópia antes de ir à internet. ⚠️ Arquivo, não AsyncStorage (teto de 6 MB no Android). Livro
+  incompleto não é gravado. Toda falha de arquivo vira "sem cópia", nunca erro na leitura.
+- **Poppins** (`assets/fonts/Poppins-*.ttf`, licença OFL ao lado): carregada por `expo-font`
+  só quando uma tela do AMI abre (`lib/fonteAmi.ts`). As telas do AMI importam `Text` de
+  `components/devocional/TextoAmi.tsx`, que troca a família conforme o `fontWeight` do estilo
+  (`familiaPoppins`). Estilo com `fontFamily` próprio (o texto bíblico, em serifa) fica como
+  está. ⚠️ NÃO adicionar `@expo-google-fonts/*`: mexer no `package.json` conta como mudança
+  nativa e a catraca do OTA bloqueia.
+- **Régua e testes**: tudo que decide algo está em `lib/devocionalAmi.ts` (puro) e coberto em
+  `test/devocionalAmi.test.ts`; dois mutantes novos em `scripts/mutantes.mjs`.
+  ⚠️ `livrosDoModulo` espelha `ami_livros.modulo_id` do ERP (conferido no banco em 01/01/2027).

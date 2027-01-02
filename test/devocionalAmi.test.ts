@@ -187,3 +187,130 @@ describe("escolha do módulo", () => {
     expect(modulosDaRodada(MODULOS, DIAS, tudo, "2027-01-12")[1].concluido).toBe(false);
   });
 });
+
+// ── Fase 2 (02/01/2027) · Minha jornada, Biblioteca, caderno e cópia da Bíblia ──
+import {
+  alternarVersiculo, bibliotecaDoModulo, coresDoCapitulo, dataCurta, estadoNaJornada, faixasDeVersiculos, familiaPoppins, larguraDaBarra,
+  livroDaResposta, livrosDoModulo, livrosParaGuardar, marcosDaJornada, moduloDoLivro, quadradosDoModulo, referenciaDaNota, versiculosAnotados,
+  type ItemBiblioteca, type JornadaAmi, type NotaAmi,
+} from "../lib/devocionalAmi";
+
+const CAPS: Record<number, number> = { 40: 28, 41: 16, 42: 24, 43: 21, 44: 28 };
+const capitulosDe = (l: number) => CAPS[l] ?? 10;
+const JORNADA: JornadaAmi = {
+  ok: true, capitulos_lidos: 33, capitulos_total: 1189, livros: [[40, 28], [41, 5]], livros_concluidos: 1, livros_em_andamento: 1,
+  comecou_em: "2027-01-04", dias_de_leitura: 5, anotacoes: 2, versiculos_marcados: 3, comentarios: 0,
+  primeiro_livro: { livro: 40, em: "2027-01-07" }, modulos_concluidos: [], novo_testamento: { concluido: false, em: null }, biblia: { concluido: false, em: null }, ultima_nota: null,
+};
+
+describe("mapa dos 66 livros", () => {
+  it("os seis módulos somam os 66 livros, sem repetir, e cada livro sabe o seu módulo", () => {
+    const todos = [1, 2, 3, 4, 5, 6].flatMap(livrosDoModulo);
+    expect(todos.length).toBe(66);
+    expect(new Set(todos).size).toBe(66);
+    for (const m of [1, 2, 3, 4, 5, 6]) for (const l of livrosDoModulo(m)) expect(moduloDoLivro(l)).toBe(m);
+    expect(livrosDoModulo(1)).toEqual([40, 41, 42, 43, 44]);
+    expect(livrosDoModulo(9)).toEqual([]);
+  });
+  it("quadradinho cheio só com o livro inteiro; começado fica pela metade", () => {
+    expect(quadradosDoModulo(1, JORNADA.livros, capitulosDe).map((q) => q.estado)).toEqual(["lido", "andamento", "vazio", "vazio", "vazio"]);
+  });
+  it("a barra começa a aparecer no primeiro capítulo e nunca passa de 100", () => {
+    expect(larguraDaBarra(0, 1189)).toBe(0);
+    expect(larguraDaBarra(1, 1189)).toBe(3);
+    expect(larguraDaBarra(600, 1189)).toBeCloseTo(50.5, 1);
+    expect(larguraDaBarra(2000, 1189)).toBe(100);
+    expect(larguraDaBarra(5, 0)).toBe(0);
+  });
+  it("o estado do módulo mostra a semana em que a pessoa está", () => {
+    const m = { id: 1, nome: "Evangelhos e Atos", situacao: "atual" as const, aberto: true, concluido: false };
+    expect(estadoNaJornada(m, DIAS, conjuntoDeLidos(lidos(40, 1, 28)), "2027-01-12")).toEqual({ tipo: "andamento", semana: 1 });
+    expect(estadoNaJornada({ ...m, concluido: true }, DIAS, new Set(), "2027-01-12")).toEqual({ tipo: "concluido" });
+    expect(estadoNaJornada({ ...m, situacao: "em_breve", aberto: false }, DIAS, new Set(), "2027-01-12")).toEqual({ tipo: "em_breve" });
+  });
+});
+
+describe("marcos", () => {
+  it("primeiro livro feito, módulo com os livros que faltam, e o resto em aberto", () => {
+    const m = marcosDaJornada(JORNADA, 1, capitulosDe);
+    expect(m.map((x) => [x.tipo, x.feito])).toEqual([["primeiro_livro", true], ["modulo", false], ["novo_testamento", false], ["biblia", false]]);
+    expect(m[1]).toMatchObject({ modulo: 1, faltam: 4 });
+  });
+  it("módulo concluído traz a data e não falta nada", () => {
+    const j = { ...JORNADA, livros: [[40, 28], [41, 16], [42, 24], [43, 21], [44, 28]] as [number, number][], modulos_concluidos: [{ modulo: 1, em: "2027-01-29" }] };
+    expect(marcosDaJornada(j, 1, capitulosDe)[1]).toMatchObject({ feito: true, em: "2027-01-29", faltam: 0 });
+  });
+  it("sem nenhuma leitura nada está feito", () => {
+    const j = { ...JORNADA, livros: [], primeiro_livro: null, novo_testamento: null, biblia: null };
+    expect(marcosDaJornada(j, 1, capitulosDe).some((x) => x.feito)).toBe(false);
+  });
+});
+
+describe("caderno", () => {
+  const nota = (id: string, versiculos: number[], cor: string | null, texto: string | null, capitulo = 6): NotaAmi =>
+    ({ id, livro: 40, capitulo, versiculos, cor, texto, texto_biblico: null, dia: "2027-01-05" });
+  it("a referência junta versículos seguidos e arruma a ordem", () => {
+    expect(faixasDeVersiculos([7, 3, 4, 5, 5])).toBe("3-5,7");
+    expect(referenciaDaNota("Mateus", 6, [34])).toBe("Mateus 6:34");
+    expect(referenciaDaNota("Mateus", 5, [3, 4, 5, 7])).toBe("Mateus 5:3-5,7");
+    expect(referenciaDaNota("Mateus", 5, [])).toBe("Mateus 5");
+  });
+  it("a cor mais nova vence e só vale a do capítulo aberto", () => {
+    const notas = [nota("b", [3], "azul", null), nota("a", [3], "amarelo", null), nota("c", [9], "rosa", null, 7), nota("d", [4], null, "oi")];
+    expect(coresDoCapitulo(notas, 40, 6)).toEqual({ 3: "azul" });
+    expect([...versiculosAnotados(notas, 40, 6)]).toEqual([4]);
+  });
+  it("tocar no versículo seleciona e tocar de novo solta", () => {
+    expect(alternarVersiculo([3], 1)).toEqual([1, 3]);
+    expect(alternarVersiculo([1, 3], 3)).toEqual([1]);
+  });
+  it("data curta não depende do idioma do aparelho", () => {
+    expect(dataCurta("2027-01-07")).toEqual({ dia: 7, mes: "janeiro" });
+    expect(dataCurta(null)).toBeNull();
+    expect(dataCurta("ontem")).toBeNull();
+  });
+});
+
+describe("biblioteca", () => {
+  const item = (id: string, livro: number | null, tipo: ItemBiblioteca["tipo"], modulo = 1): ItemBiblioteca => ({ id, modulo, livro, tipo, titulo: id, url: null });
+  it("abertura do módulo no topo e os livros na ordem da Bíblia, só os que têm material", () => {
+    const itens = [item("v41", 41, "video"), item("ab", null, "texto"), item("t40", 40, "texto"), item("l40", 40, "link"), item("p40", 40, "pregacao"), item("x", 45, "texto", 2)];
+    const r = bibliotecaDoModulo(itens, 1);
+    expect(r.abertura.map((i) => i.id)).toEqual(["ab"]);
+    expect(r.livros).toEqual([{ livro: 40, temVideo: false, temTexto: true, links: 2 }, { livro: 41, temVideo: true, temTexto: false, links: 0 }]);
+    expect(bibliotecaDoModulo(itens, 3)).toEqual({ abertura: [], livros: [] });
+  });
+});
+
+describe("cópia do texto bíblico no aparelho", () => {
+  it("guarda número e texto de cada versículo e deixa de fora o capítulo vazio", () => {
+    const r = livroDaResposta({ chapters: [
+      { chapter: 1, verses: [{ verse: 1, text: " No princípio  era o Verbo.  " }, { verse: 2, text: "" }] },
+      { chapter: 2, verses: [] }, { chapter: "x", verses: [{ verse: 1, text: "a" }] },
+    ] });
+    expect(r).toEqual({ 1: [[1, "No princípio era o Verbo."]] });
+    expect(livroDaResposta(null)).toEqual({});
+    expect(livroDaResposta({ chapters: "não" })).toEqual({});
+  });
+  it("guarda o livro da próxima leitura e o do livro que vem logo depois", () => {
+    expect(livrosParaGuardar(DIAS, 1, new Set(), "2027-01-04")).toEqual([40]);
+    expect(livrosParaGuardar(DIAS, 1, conjuntoDeLidos(lidos(40, 1, 14)), "2027-01-06")).toEqual([40, 41]);
+    expect(livrosParaGuardar(DIAS, 1, new Set(), "2027-01-02")).toEqual([40]);
+    expect(livrosParaGuardar(DIAS, 2, new Set(), "2027-01-04")).toEqual([]);
+  });
+  it("com tudo lido até hoje, já guarda o do próximo dia", () => {
+    expect(livrosParaGuardar(DIAS, 1, conjuntoDeLidos(lidos(40, 1, 28)), "2027-01-07")).toEqual([41]);
+  });
+});
+
+describe("fonte e volta", () => {
+  it("o peso do estilo escolhe o arquivo da Poppins", () => {
+    expect([undefined, "400", "500", "600", "700", "800", "bold"].map(familiaPoppins)).toEqual(
+      ["Poppins-Regular", "Poppins-Regular", "Poppins-Medium", "Poppins-SemiBold", "Poppins-Bold", "Poppins-Bold", "Poppins-Bold"]);
+  });
+  it("as telas novas voltam para o devocional, e o livro aberto pela Biblioteca volta para ela", () => {
+    for (const r of ["/devocional-ami-jornada", "/devocional-ami-biblioteca", "/devocional-ami-caderno"]) expect(rotaPai(r)).toBe("/devocional-ami");
+    expect(rotaPai("/devocional-ami-livro", { origem: "biblioteca" })).toBe("/devocional-ami-biblioteca");
+    expect(rotaPai("/devocional-ami-livro")).toBe("/devocional-ami");
+  });
+});
