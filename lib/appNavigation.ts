@@ -43,7 +43,7 @@ export const MENU_SECTIONS = [
  * aparece dentro da Bíblia, a ideia é não distrair e nem fazer pessoas errarem
  * clique; essa será a única tela sem menu"). Sai-se pela seta da própria tela.
  */
-export const ROTAS_DE_LEITURA = ["/biblia"] as const;
+export const ROTAS_DE_LEITURA = ["/biblia", "/devocional-ami-leitura"] as const;
 
 /** A casca é definida pela própria tela, nunca pela rota que está por cima dela. */
 export function chromeDaTela(rota: string) {

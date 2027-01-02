@@ -20,6 +20,7 @@ Movido **na íntegra** do `CLAUDE.md` em 2026-10-01 (o arquivo tinha 268 KB e er
 - ⚠️⚠️ DEVOCIONAL · o check-in caía em 42P10 há 15 dias · papel, parágrafos e A−/A+ (24/09/2026 · 2ª leva)
 - ⚠️ DEVOCIONAL · "Planos sugeridos" + plano POR INSCRIÇÃO (24/09/2026)
 - ⚠️⚠️ DEVOCIONAL · a casa nova (Bíblia · Planos · Comentários · Anotações · Leituras) RESTAURADA (23/09/2026)
+- ⚠️⚠️ DEVOCIONAL AMI · a Bíblia em 6 meses: entrada, leitor do dia e página do livro (31/12/2026)
 
 ---
 
@@ -395,3 +396,32 @@ aviso alternava entre o título do Quarta com Deus e o da IA: em 28, 29, 30 e 31
   o push "Devocional da semana 📖" de segunda, que vinha do `pushDevocionalApp`).
 - ⚠️ **Não sai por OTA nem por merge**: precisa de
   `supabase functions deploy notify-lembretes` no projeto `hhntwfawfnxvuobhdfkb`.
+
+## ⚠️⚠️ DEVOCIONAL AMI · a Bíblia em 6 meses: entrada, leitor do dia e página do livro (31/12/2026)
+
+Pedido do Marcos, plano do AMI (jan a jun/2027, primeira leitura em 04/01/2027). Fase 1.
+Banco e regras: ERP, `docs/claude/devocional.md`, migrations `20261231200000` em diante.
+
+- **Card** "Devocional AMI" no topo da casa do Devocional (`devocional.tsx`): única mudança nas
+  telas que já existiam. `biblia.tsx` não foi tocada.
+- **`/devocional-ami`**: sem inscrição mostra a apresentação e "Participar da devocional"; com
+  inscrição mostra a PRÓXIMA leitura da pessoa, "A igreja está em X" (sai do calendário), a
+  semana dela e "Ver semanas". A palavra "atrasado" não aparece em lugar nenhum.
+- **`/devocional-ami-leitura?data=`**: leitor sem casca (entrou em `ROTAS_DE_LEITURA`). Abre no
+  intervalo do dia, começa no primeiro capítulo sem ler e marca quando a pessoa chega ao fim do
+  texto (`chegouAoFim`, a régua do Investir). Livro novo com página não vista: abre a página antes.
+- **`/devocional-ami-livro?livro=`**: vídeo (no player do devocional, dentro do app), texto base
+  fechado por padrão, links e pregações. Link do YouTube toca na própria página; os outros abrem
+  no navegador de dentro do app.
+- **Fila do aparelho** (`lib/devocionalAmiApi.ts`, AsyncStorage por login): o capítulo entra na
+  fila ANTES de ir ao servidor e só sai com resposta. Sem rede fica guardado e vai na próxima
+  abertura da entrada. Recusa de regra também tira da fila (reenviar não muda a resposta).
+- **Régua pura** em `lib/devocionalAmi.ts`, teste `test/devocionalAmi.test.ts` (26 casos) e 3
+  mutantes. ⚠️ A trava do dia é do SERVIDOR; a régua só evita oferecer o que ele recusa.
+- **Visual** fixo do AMI em `constants/amiTema.ts` (não segue claro/escuro). A fonte ainda é a
+  Gotham: Poppins não entrou (pendência com o Marcos).
+- **Escolha do módulo (01/01/2027, pedido do Marcos):** depois de inscrita, a pessoa cai na lista dos 6 módulos
+  (`modulosDaRodada`): o que a igreja lê vem em destaque com a próxima leitura dela; módulo sem calendário ou que a
+  igreja não alcançou fica "Em breve" e não abre; o que passou fica "Encerrado" e abre. Dentro do módulo, "Módulos"
+  volta à lista. O card na casa do Devocional foi para baixo do Kids.
+- Tudo é JS: sai por OTA. Ordem: migration aplicada → merge do ERP → merge do app → `npm run ota`.

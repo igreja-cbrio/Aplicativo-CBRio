@@ -26,6 +26,8 @@ export default function DevocionalHome() {
         <Tile destaque icon="library-outline" titulo={t("Devocional")} legenda={t("Quarta com Deus e leituras em grupo")} onPress={() => router.navigate("/devocional-planos")} styles={styles} colors={colors} />
       </View>
       <Tile destaque horizontal icon="people-outline" titulo={t("Devocional Kids")} legenda={t("Uma semana, uma conversa em família")} onPress={() => router.navigate("/devocional-kids")} styles={styles} colors={colors} />
+      <View style={{ height: 12 }} />
+      <Tile destaque horizontal icon="map-outline" titulo={t("Devocional AMI")} legenda={t("A Bíblia inteira em 6 meses, com a igreja")} onPress={() => router.navigate("/devocional-ami" as any)} styles={styles} colors={colors} />
       <Text style={[styles.sectionLabel, styles.sectionGap]}>{t("COMUNIDADE")}</Text>
       <View style={styles.row}>
         <Tile icon="chatbubbles-outline" titulo={t("Comentários")} legenda={t("Converse com sua comunidade")} onPress={() => router.navigate("/devocional-mural")} styles={styles} colors={colors} />
