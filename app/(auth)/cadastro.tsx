@@ -20,11 +20,13 @@ import { DEFAULT_COUNTRY, type Country } from "@/constants/countries";
 import {
   dateBRToISO,
   isValidCPF,
-  isValidDateBR,
+  isValidEmail,
   maskCPF,
   maskDateBR,
   onlyDigits,
 } from "@/lib/validators";
+import { conferirNascimentoDigitado } from "@/lib/avisoNascimentoRegra";
+import { hojeBRT } from "@/lib/dataBRT";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
 import { TecladoSeguro } from "@/components/ui/TecladoSeguro";
 import { FormularioRolavel } from "@/components/ui/FormularioRolavel";
@@ -121,9 +123,17 @@ export default function CadastroScreen() {
       setError(t("CPF inválido."));
       return;
     }
-    if (!isValidDateBR(nascimento)) {
+    // ⚠️ E-mail e idade ANTES do signUp (31/12/2026): o servidor já recusava os
+    // dois, mas depois de a conta existir, e sobrava conta sem cadastro.
+    const nasc = conferirNascimentoDigitado(nascimento, hojeBRT());
+    if (!nasc.ok) {
       abandono.invalido("nascimento");
-      setError(t("Data de nascimento inválida (use DD/MM/AAAA)."));
+      setError(t(nasc.erro));
+      return;
+    }
+    if (!isValidEmail(email)) {
+      abandono.invalido("email");
+      setError(t("E-mail inválido. Confira se está completo."));
       return;
     }
     if (password.length < 6) {
@@ -152,7 +162,7 @@ export default function CadastroScreen() {
     // isto todo cadastro que deu certo contaria como abandono.
     abandono.enviar();
     try {
-      const { needsEmailConfirmation } = await signUp(email, password, {
+      const { needsEmailConfirmation } = await signUp(email.trim(), password, {
         nome,
         cpf: onlyDigits(cpf),
         dataNascimento: dateBRToISO(nascimento)!,

@@ -41,13 +41,16 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useMembro } from "@/lib/useMembro";
 import { useT } from "@/lib/i18n";
 import { font, radius, spacing, type Palette } from "@/constants/theme";
-import { completarCadastroApp, confirmarCodigoIdentidade, identidadePorCpf, statusIdentidade, type IdentidadePorCpf } from "@/lib/api";
+import { completarCadastroApp, confirmarCodigoIdentidade, entregaCodigoIdentidade, identidadePorCpf, statusIdentidade, type IdentidadePorCpf } from "@/lib/api";
 import { trackEvento, trackEventoJa } from "@/lib/telemetria";
 import { useAbandonoCadastro } from "@/lib/useAbandonoCadastro";
 import { erroNomeCompleto } from "@/lib/nomeCompleto";
 import { consumirFichaPendente, consumirRecusaCadastro, pedeConfirmacaoPorCodigo, recusaDoErro, type FichaPendente } from "@/lib/recusaCadastro";
 import { guardarCodigoAberto, lerCodigoAberto, limparCodigoAberto, montarCodigoAberto } from "@/lib/codigoAberto";
-import { passoDepoisDoCpf, type CanalCodigo, type OpcaoCanal } from "@/lib/canalCodigo";
+import {
+  avisoDeEntrega, CONFERIR_ENTREGA_MS, passoDepoisDoCpf,
+  type AvisoEntrega, type CanalCodigo, type OpcaoCanal,
+} from "@/lib/canalCodigo";
 // Réguas de campo do app (as MESMAS das outras telas) — esta tela
 // reimplementava versões mais fracas, que só o servidor recusava.
 import { isValidCPF, mascaraDataBR, nascimentoBRParaISO } from "@/lib/validators";
@@ -187,6 +190,22 @@ export default function CompletarCadastroScreen() {
   // Canais que o servidor disse que servem para este cadastro (e-mail, WhatsApp).
   const [canais, setCanais] = useState<OpcaoCanal[]>([]);
   const [codigo, setCodigo] = useState("");
+  // O WhatsApp aceita o envio e só depois avisa que não entregou. Enquanto a
+  // pessoa espera nesta tela, a gente pergunta ao servidor e mostra o que fazer.
+  const [naoEntregou, setNaoEntregou] = useState<AvisoEntrega | null>(null);
+  const [pedidos, setPedidos] = useState(0); // reenvio do mesmo código confere de novo
+  useEffect(() => {
+    setNaoEntregou(null);
+    const id = achado?.verificacao_id;
+    if (passo !== "codigo" || achado?.canal !== "whatsapp" || !id) return;
+    let vivo = true;
+    const relogios = CONFERIR_ENTREGA_MS.map((ms) => setTimeout(() => {
+      entregaCodigoIdentidade(id)
+        .then((r) => { const a = avisoDeEntrega(r); if (vivo && a) setNaoEntregou(a); })
+        .catch(() => {});
+    }, ms));
+    return () => { vivo = false; relogios.forEach(clearTimeout); };
+  }, [passo, achado?.verificacao_id, achado?.canal, pedidos]);
 
   // formulário completo
   const { membro } = useMembro();
@@ -363,7 +382,7 @@ export default function CompletarCadastroScreen() {
       const r = await identidadePorCpf(cpfUsado, { canal });
       trackEvento("identidade_codigo_pedido", { label: canal });
       if (r.encontrado && r.pode_confirmar && r.verificacao_id) {
-        setAchado(r); setCodigo(""); setPasso("codigo");
+        setAchado(r); setCodigo(""); setPasso("codigo"); setPedidos((n) => n + 1);
         void guardarCodigoAberto(user?.id, montarCodigoAberto(r, cpfUsado));
       } else {
         setErro(t("Não conseguimos enviar o código agora. Tente de novo ou preencha seus dados."));
@@ -563,6 +582,27 @@ export default function CompletarCadastroScreen() {
               keyboardType="number-pad"
               placeholder="000000"
             />
+            {!!naoEntregou && (
+              <Text style={styles.erro}>
+                {naoEntregou.outroCanal
+                  ? t("O WhatsApp não conseguiu entregar o código nesse número. Receba por e-mail:")
+                  : t("O WhatsApp não conseguiu entregar o código nesse número. Fale com a coordenação para atualizar seu contato.")}
+              </Text>
+            )}
+            {!!naoEntregou?.outroCanal && (
+              <Pressable
+                style={styles.opcao}
+                onPress={() => pedirCodigo("email")}
+                disabled={enviando}
+                accessibilityRole="button"
+              >
+                <Ionicons name="mail-outline" size={22} color={colors.brandMid} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.opcaoTitulo}>{t("Enviar por e-mail")}</Text>
+                  {!!naoEntregou.outroCanal.destino_mascarado && <Text style={styles.opcaoSub}>{naoEntregou.outroCanal.destino_mascarado}</Text>}
+                </View>
+              </Pressable>
+            )}
             {!!erro && <Text style={styles.erro}>{erro}</Text>}
             <Button title={t("Confirmar")} onPress={confirmar} disabled={enviando} />
             <Pressable onPress={() => { void limparCodigoAberto(user?.id); setPasso(canais.length > 1 ? "canal" : "cpf"); setCodigo(""); setErro(null); }}>
