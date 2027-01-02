@@ -199,3 +199,207 @@ export function partesDaData(data: string): { diaSemana: string; dia: number; me
   const dt = new Date(Date.UTC(a, m - 1, d));
   return { diaSemana: DIAS[dt.getUTCDay()], dia: d, mes: MESES[m - 1] };
 }
+
+// ── Fase 2 (02/01/2027) · Minha jornada, Biblioteca, caderno, cópia da Bíblia ──
+// Os NÚMEROS da jornada vêm prontos do servidor (`ami_jornada`, por agregado).
+// Aqui fica só o que a tela desenha a partir deles.
+
+/** Livros de cada módulo, pela posição na Bíblia (igual a `ami_livros.modulo_id` no ERP). */
+export function livrosDoModulo(modulo: number): number[] {
+  const faixa: Record<number, [number, number]> = { 1: [40, 44], 2: [45, 66], 3: [1, 5], 4: [6, 17], 5: [18, 22], 6: [23, 39] };
+  const f = faixa[modulo];
+  if (!f) return [];
+  return Array.from({ length: f[1] - f[0] + 1 }, (_, i) => f[0] + i);
+}
+export function moduloDoLivro(livro: number): number {
+  if (livro >= 40 && livro <= 44) return 1;
+  if (livro >= 45) return 2;
+  if (livro <= 5) return 3;
+  if (livro <= 17) return 4;
+  if (livro <= 22) return 5;
+  return 6;
+}
+
+export type NotaAmi = { id: string; livro: number; capitulo: number; versiculos: number[]; cor: string | null; texto: string | null; texto_biblico: string | null; dia: string };
+export type JornadaAmi = {
+  ok: boolean;
+  capitulos_lidos: number;
+  capitulos_total: number;
+  /** [livro, capítulos lidos], só dos livros com leitura. */
+  livros: [number, number][];
+  livros_concluidos: number;
+  livros_em_andamento: number;
+  comecou_em: string | null;
+  dias_de_leitura: number;
+  anotacoes: number;
+  versiculos_marcados: number;
+  comentarios: number;
+  primeiro_livro: { livro: number; em: string | null } | null;
+  modulos_concluidos: { modulo: number; em: string | null }[];
+  novo_testamento: { concluido: boolean | null; em: string | null } | null;
+  biblia: { concluido: boolean | null; em: string | null } | null;
+  ultima_nota: { id: string; livro: number; capitulo: number; versiculos: number[]; texto: string; dia: string } | null;
+};
+
+export type Quadrado = { livro: number; estado: "lido" | "andamento" | "vazio" };
+/** Os quadradinhos do mapa dos 66 livros: um por livro do módulo, na ordem da Bíblia. */
+export function quadradosDoModulo(modulo: number, lidosPorLivro: [number, number][], capitulosDoLivro: (livro: number) => number): Quadrado[] {
+  const mapa = new Map(lidosPorLivro);
+  return livrosDoModulo(modulo).map((livro) => {
+    const n = mapa.get(livro) ?? 0, total = capitulosDoLivro(livro);
+    return { livro, estado: n <= 0 ? "vazio" : total > 0 && n >= total ? "lido" : "andamento" };
+  });
+}
+
+/** Largura da barra em %, de 0 a 100. Quem leu qualquer coisa vê a barra começar (mínimo de 3%). */
+export function larguraDaBarra(lidos: number, total: number): number {
+  if (!(total > 0) || !(lidos > 0)) return 0;
+  return Math.min(100, Math.max(3, Math.round((lidos / total) * 1000) / 10));
+}
+
+export type EstadoNaJornada = { tipo: "concluido" } | { tipo: "andamento"; semana: number | null } | { tipo: "encerrado" } | { tipo: "em_breve" };
+/**
+ * O que aparece ao lado do nome do módulo no mapa. "Concluído" é da pessoa e
+ * vence tudo; "em andamento" é o módulo que a igreja lê, com a semana DELA.
+ */
+export function estadoNaJornada(m: ModuloAmi, dias: DiaAmi[], lidos: Set<string>, hoje: string): EstadoNaJornada {
+  if (m.concluido) return { tipo: "concluido" };
+  if (m.situacao === "em_breve") return { tipo: "em_breve" };
+  if (m.situacao === "encerrado") return { tipo: "encerrado" };
+  const semanas = semanasDoModulo(dias, m.id, lidos, hoje);
+  const i = semanas.findIndex((s) => s.daPessoa);
+  return { tipo: "andamento", semana: i >= 0 ? i + 1 : null };
+}
+
+export type MarcoAmi =
+  | { tipo: "primeiro_livro"; feito: boolean; livro: number | null; em: string | null }
+  | { tipo: "modulo"; feito: boolean; modulo: number; em: string | null; faltam: number }
+  | { tipo: "novo_testamento"; feito: boolean; em: string | null }
+  | { tipo: "biblia"; feito: boolean; em: string | null };
+/** Os quatro marcos da jornada. O do módulo é o do módulo em que a pessoa está. */
+export function marcosDaJornada(j: JornadaAmi, modulo: number, capitulosDoLivro: (livro: number) => number): MarcoAmi[] {
+  const doModulo = j.modulos_concluidos.find((x) => x.modulo === modulo);
+  const faltam = quadradosDoModulo(modulo, j.livros, capitulosDoLivro).filter((q) => q.estado !== "lido").length;
+  return [
+    { tipo: "primeiro_livro", feito: !!j.primeiro_livro, livro: j.primeiro_livro?.livro ?? null, em: j.primeiro_livro?.em ?? null },
+    { tipo: "modulo", feito: !!doModulo, modulo, em: doModulo?.em ?? null, faltam },
+    { tipo: "novo_testamento", feito: j.novo_testamento?.concluido === true, em: j.novo_testamento?.concluido === true ? j.novo_testamento.em : null },
+    { tipo: "biblia", feito: j.biblia?.concluido === true, em: j.biblia?.concluido === true ? j.biblia.em : null },
+  ];
+}
+
+/** [3,4,5,7] → "3-5,7". Entrada fora de ordem ou repetida sai arrumada. */
+export function faixasDeVersiculos(versiculos: number[]): string {
+  const v = [...new Set(versiculos.filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
+  const partes: string[] = [];
+  for (let i = 0; i < v.length; i++) {
+    let j = i;
+    while (j + 1 < v.length && v[j + 1] === v[j] + 1) j++;
+    partes.push(j > i ? `${v[i]}-${v[j]}` : String(v[i]));
+    i = j;
+  }
+  return partes.join(",");
+}
+/** "Mateus 6:34" · "Mateus 5:3-5,7". */
+export function referenciaDaNota(nomeDoLivro: string, capitulo: number, versiculos: number[]): string {
+  const f = faixasDeVersiculos(versiculos);
+  return f ? `${nomeDoLivro} ${capitulo}:${f}` : `${nomeDoLivro} ${capitulo}`;
+}
+
+/** "7 jan", sem depender do idioma do aparelho. */
+export function dataCurta(data: string | null | undefined): { dia: number; mes: string } | null {
+  if (!data || !/^\d{4}-\d{2}-\d{2}/.test(data)) return null;
+  const [, m, d] = data.slice(0, 10).split("-").map(Number);
+  if (m < 1 || m > 12) return null;
+  return { dia: d, mes: MESES[m - 1] };
+}
+
+export function alternarVersiculo(selecionados: number[], versiculo: number): number[] {
+  return selecionados.includes(versiculo) ? selecionados.filter((x) => x !== versiculo) : [...selecionados, versiculo].sort((a, b) => a - b);
+}
+/** Cor de cada versículo marcado do capítulo. A marcação mais nova vence (a lista vem da mais nova para a mais velha). */
+export function coresDoCapitulo(notas: NotaAmi[], livro: number, capitulo: number): Record<number, string> {
+  const saida: Record<number, string> = {};
+  for (const n of notas) {
+    if (n.livro !== livro || n.capitulo !== capitulo || !n.cor) continue;
+    for (const v of n.versiculos) if (!(v in saida)) saida[v] = n.cor;
+  }
+  return saida;
+}
+/** Versículos do capítulo que têm anotação escrita. */
+export function versiculosAnotados(notas: NotaAmi[], livro: number, capitulo: number): Set<number> {
+  const s = new Set<number>();
+  for (const n of notas) if (n.livro === livro && n.capitulo === capitulo && n.texto) for (const v of n.versiculos) s.add(v);
+  return s;
+}
+
+export type ItemBiblioteca = { id: string; modulo: number; livro: number | null; tipo: "video" | "texto" | "link" | "pregacao"; titulo: string; url: string | null };
+export type LivroNaBiblioteca = { livro: number; temVideo: boolean; temTexto: boolean; links: number };
+/** O que a Biblioteca mostra de um módulo: se tem abertura e os livros com material, na ordem da Bíblia. */
+export function bibliotecaDoModulo(itens: ItemBiblioteca[], modulo: number): { abertura: ItemBiblioteca[]; livros: LivroNaBiblioteca[] } {
+  const doModulo = itens.filter((i) => i.modulo === modulo);
+  const abertura = doModulo.filter((i) => i.livro == null);
+  const livros: LivroNaBiblioteca[] = [];
+  for (const livro of livrosDoModulo(modulo)) {
+    const doLivro = doModulo.filter((i) => i.livro === livro);
+    if (!doLivro.length) continue;
+    livros.push({
+      livro,
+      temVideo: doLivro.some((i) => i.tipo === "video"),
+      temTexto: doLivro.some((i) => i.tipo === "texto"),
+      links: doLivro.filter((i) => i.tipo === "link" || i.tipo === "pregacao").length,
+    });
+  }
+  return { abertura, livros };
+}
+
+// ── Cópia do texto bíblico no aparelho ──────────────────────────────────────
+// A leitura do dia tem de abrir sem internet. O app guarda o LIVRO inteiro (um
+// arquivo por livro) quando a pessoa abre o módulo com internet.
+
+/** Versículos de um capítulo guardado: [número, texto]. */
+export type CapituloGuardado = [number, string][];
+/** Resposta do livro inteiro (getBible) → capítulos no formato guardado. Capítulo sem versículo válido fica de fora. */
+export function livroDaResposta(json: unknown): Record<number, CapituloGuardado> {
+  const capitulos = json && typeof json === "object" ? (json as { chapters?: unknown }).chapters : null;
+  const saida: Record<number, CapituloGuardado> = {};
+  if (!Array.isArray(capitulos)) return saida;
+  for (const c of capitulos) {
+    const numero = Number((c as { chapter?: unknown })?.chapter);
+    const versos = (c as { verses?: unknown })?.verses;
+    if (!Number.isInteger(numero) || numero <= 0 || !Array.isArray(versos)) continue;
+    const lista: CapituloGuardado = [];
+    for (const v of versos) {
+      const n = Number((v as { verse?: unknown })?.verse);
+      const bruto = (v as { text?: unknown })?.text;
+      const texto = typeof bruto === "string" ? bruto.replace(/\s+/g, " ").trim() : "";
+      if (Number.isInteger(n) && n > 0 && texto) lista.push([n, texto]);
+    }
+    if (lista.length) saida[numero] = lista;
+  }
+  return saida;
+}
+
+/**
+ * Que livros guardar agora: o da próxima leitura da pessoa e os dos dois dias
+ * seguintes do calendário do módulo (pega a troca de livro antes de ela chegar).
+ */
+export function livrosParaGuardar(dias: DiaAmi[], modulo: number, lidos: Set<string>, hoje: string): number[] {
+  const doModulo = dias.filter((d) => d.modulo === modulo);
+  if (!doModulo.length) return [];
+  const proxima = proximaLeitura(doModulo, lidos, hoje);
+  const partida = proxima.tipo === "ler" ? proxima.dia.data : proxima.tipo === "em_dia" ? proxima.proximoDia?.data ?? null : proxima.primeiroDia?.data ?? null;
+  if (!partida) return [];
+  const livros: number[] = [];
+  for (const d of doModulo.filter((x) => x.data >= partida).slice(0, 3)) for (const t of d.trechos) if (!livros.includes(t.livro)) livros.push(t.livro);
+  return livros;
+}
+
+/** Peso do estilo → arquivo da Poppins. O visual do AMI usa quatro pesos. */
+export function familiaPoppins(peso: string | number | undefined | null): "Poppins-Regular" | "Poppins-Medium" | "Poppins-SemiBold" | "Poppins-Bold" {
+  const w = String(peso ?? "");
+  if (w === "500") return "Poppins-Medium";
+  if (w === "600") return "Poppins-SemiBold";
+  if (w === "700" || w === "800" || w === "900" || w === "bold") return "Poppins-Bold";
+  return "Poppins-Regular";
+}

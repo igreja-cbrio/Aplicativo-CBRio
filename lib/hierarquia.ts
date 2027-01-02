@@ -124,6 +124,10 @@ const PAI: Record<string, string> = {
   "/devocional-ami": "/devocional",
   "/devocional-ami-leitura": "/devocional-ami",
   "/devocional-ami-livro": "/devocional-ami",
+  // Fase 2 (02/01/2027): Minha jornada, Biblioteca e Meu caderno.
+  "/devocional-ami-jornada": "/devocional-ami",
+  "/devocional-ami-biblioteca": "/devocional-ami",
+  "/devocional-ami-caderno": "/devocional-ami",
   "/devocional-diario": "/devocional-planos",
   // Plano POR INSCRIÇÃO (24/09/2026 · carrossel "Planos sugeridos" da home):
   // a tela do plano volta pra home do Devocional; o dia volta pro plano, que é
@@ -225,6 +229,8 @@ export function rotaPai(rota: string, params: Record<string, unknown> = {}): str
   // continua voltando para o Servir.
   if (params.origem === "escala" && limpa === "/liturgia") return "/escala-supervisor";
   if (params.origem === "kids" && limpa === "/kids-inclusao") return "/kids";
+  // Página do livro aberta pela Biblioteca do Devocional AMI volta para a Biblioteca (02/01/2027).
+  if (params.origem === "biblioteca" && limpa === "/devocional-ami-livro") return "/devocional-ami-biblioteca";
   return PAI[limpa] ?? "/";
 }
 

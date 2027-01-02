@@ -1,6 +1,6 @@
 import { ScrollView } from "@/components/navigation/DockContent";
-import { Text } from "@/components/ui/Typography";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Text } from "@/components/devocional/TextoAmi";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, router, useFocusEffect } from "expo-router";
@@ -9,9 +9,10 @@ import { useT } from "@/lib/i18n";
 import { AMI } from "@/constants/amiTema";
 import { LIVROS_BIBLIA } from "@/lib/bibliaLivre";
 import { trackEvento } from "@/lib/telemetria";
+import { guardarLivros } from "@/lib/bibliaAmiCopia";
 import { carregarEstado, desfazerDia, lerFila, marcarPapel, participar, reenviarFila } from "@/lib/devocionalAmiApi";
 import {
-  conjuntoDeLidos, diaDaIgreja, marcadosHojeNoDia, modulosDaRodada, partesDaData, proximaLeitura, rotuloDoDia, semanasDoModulo,
+  conjuntoDeLidos, diaDaIgreja, livrosParaGuardar, marcadosHojeNoDia, modulosDaRodada, partesDaData, proximaLeitura, rotuloDoDia, semanasDoModulo,
   type Capitulo, type DiaAmi, type EstadoAmi,
 } from "@/lib/devocionalAmi";
 
@@ -61,6 +62,10 @@ export default function DevocionalAmi() {
   const semanas = useMemo(() => semanasDoModulo(dias, moduloAtual, lidos, hoje), [dias, moduloAtual, lidos, hoje]);
   const semanaDaPessoa = semanas.find((s) => s.daPessoa) ?? semanas.find((s) => s.daIgreja) ?? semanas[0];
   const nomeDoModulo = estado?.modulos.find((m) => m.id === moduloAtual)?.nome ?? "";
+
+  // Fase 2: guarda no aparelho o texto dos próximos dias, para a leitura abrir sem internet.
+  const paraGuardar = useMemo(() => (estado?.ok && estado.inscrito ? livrosParaGuardar(dias, moduloAtual, lidos, hoje) : []).join(","), [estado, dias, moduloAtual, lidos, hoje]);
+  useEffect(() => { if (paraGuardar) guardarLivros(paraGuardar.split(",").map(Number)); }, [paraGuardar]);
 
   async function entrar() {
     if (ocupado) return;
@@ -134,6 +139,7 @@ export default function DevocionalAmi() {
             <Ionicons name={m.concluido ? "checkmark-circle" : m.aberto ? "chevron-forward" : "lock-closed-outline"} size={m.concluido ? 22 : 18} color={m.concluido ? AMI.botao : daVez ? AMI.texto : AMI.textoFraco} />
           </Pressable>;
         })}
+        <Atalhos t={t} />
       </>}
 
       {!carregando && !erro && estado?.ok && estado.inscrito && moduloEscolhido !== null && <>
@@ -168,6 +174,7 @@ export default function DevocionalAmi() {
           </>}
         </View>
         {!!aviso && <Text style={s.aviso}>{aviso}</Text>}
+        <Atalhos t={t} modulo={moduloAtual} />
 
         {igreja && igreja.modulo === moduloAtual && <Pressable style={({ pressed }) => [s.igreja, pressed && s.apertado]} onPress={() => setSemanasAbertas(true)} accessibilityRole="button">
           <Ionicons name="people-outline" size={19} color={AMI.titulo} />
@@ -213,6 +220,21 @@ export default function DevocionalAmi() {
   </SafeAreaView>;
 }
 
+/** Fase 2: as três portas do devocional (jornada, biblioteca e caderno). */
+function Atalhos({ t, modulo }: { t: (chave: string) => string; modulo?: number }) {
+  const params = modulo ? { modulo: String(modulo) } : undefined;
+  const itens: { icone: keyof typeof Ionicons.glyphMap; texto: string; rota: string; comModulo: boolean }[] = [
+    { icone: "map-outline", texto: t("Minha jornada"), rota: "/devocional-ami-jornada", comModulo: false },
+    { icone: "library-outline", texto: t("Biblioteca"), rota: "/devocional-ami-biblioteca", comModulo: true },
+    { icone: "create-outline", texto: t("Meu caderno"), rota: "/devocional-ami-caderno", comModulo: true },
+  ];
+  return <View style={s.atalhos}>{itens.map((i) => <Pressable key={i.rota} style={({ pressed }) => [s.atalho, pressed && s.apertado]} accessibilityRole="button"
+    onPress={() => router.navigate((i.comModulo && params ? { pathname: i.rota, params } : i.rota) as any)}>
+    <Ionicons name={i.icone} size={20} color={AMI.titulo} />
+    <Text style={s.atalhoTexto} numberOfLines={2}>{i.texto}</Text>
+  </Pressable>)}</View>;
+}
+
 function Linha({ icone, texto }: { icone: keyof typeof Ionicons.glyphMap; texto: string }) {
   return <View style={s.linha}><Ionicons name={icone} size={20} color={AMI.titulo} /><Text style={s.linhaTexto}>{texto}</Text></View>;
 }
@@ -251,6 +273,9 @@ const s = StyleSheet.create({
   botaoSecundarioTexto: { color: AMI.texto, fontSize: 14, fontWeight: "700" },
   apertado: { opacity: .7 },
   aviso: { color: AMI.botaoClaro, fontSize: 13, lineHeight: 19 },
+  atalhos: { flexDirection: "row", gap: 8 },
+  atalho: { flex: 1, minHeight: 72, borderRadius: 16, borderWidth: 1, borderColor: AMI.borda, backgroundColor: AMI.cartao, alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 6, paddingVertical: 10 },
+  atalhoTexto: { color: AMI.texto, fontSize: 12, lineHeight: 16, fontWeight: "600", textAlign: "center" },
   linha: { flexDirection: "row", alignItems: "center", gap: 12 },
   linhaTexto: { flex: 1, color: AMI.textoSuave, fontSize: 15, lineHeight: 21 },
   igreja: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: AMI.cartao, borderRadius: 16, borderWidth: 1, borderColor: AMI.borda, paddingHorizontal: 14, paddingVertical: 14 },

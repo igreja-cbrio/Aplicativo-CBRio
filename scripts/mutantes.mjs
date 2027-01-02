@@ -23,6 +23,20 @@ import { spawnSync } from "node:child_process";
 
 const MUTANTES = [
   {
+    // Devocional AMI Fase 2: livro pela metade no aparelho deixaria a pessoa sem capítulo no meio da leitura sem internet.
+    nome: "devocional ami: capítulo sem versículo entrar na cópia do aparelho",
+    arq: "lib/devocionalAmi.ts",
+    de: "    if (lista.length) saida[numero] = lista;",
+    para: "    saida[numero] = lista;",
+  },
+  {
+    // Livro começado não é livro concluído: o quadradinho só fica cheio com todos os capítulos.
+    nome: "devocional ami: livro começado aparecer como concluído no mapa",
+    arq: "lib/devocionalAmi.ts",
+    de: 'estado: n <= 0 ? "vazio" : total > 0 && n >= total ? "lido" : "andamento" };',
+    para: 'estado: n <= 0 ? "vazio" : "lido" };',
+  },
+  {
     // Módulo que a igreja ainda não alcançou não abre na tela de escolha.
     nome: "devocional ami: abrir módulo que a igreja ainda não alcançou",
     arq: "lib/devocionalAmi.ts",
