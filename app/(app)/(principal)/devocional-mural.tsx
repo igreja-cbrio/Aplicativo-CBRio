@@ -103,7 +103,7 @@ export default function Mural() {
       await publicarNoMural({ membroId: membro.membroId, texto, alcance, referenciaBiblica: trecho.referencia, textoBiblico: trecho.texto, itemId: trecho.itemId, timeId, avisarReacoes });
       setTrecho(null); setTexto(""); setAberto(false); setTimeId(null); setAvisarReacoes(true); router.setParams({ referencia: undefined, textoBiblico: undefined, itemId: undefined });
       if (filtro) await carregar(filtro);
-    } catch (e) { Alert.alert(t("Não foi possível publicar"), e instanceof Error ? e.message : t("Tente novamente.")); }
+    } catch (e) { Alert.alert(t("Não foi possível publicar"), e instanceof Error ? t(e.message) : t("Tente novamente.")); }
     finally { setEnviando(false); }
   }
   // Uma etiqueta só: o time do comentário; senão, o time em comum; senão, o alcance.

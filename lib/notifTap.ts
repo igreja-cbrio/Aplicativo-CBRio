@@ -155,6 +155,12 @@ export function attachNotifTapListener(): () => void {
       case "devocional_mural_reacao":
         router.navigate("/devocional-mural");
         return;
+      // Comentário novo no mural do Devocional AMI (03/01/2027): abre o mural no módulo.
+      case "devocional_ami_comentario": {
+        const modulo = Number(data?.ami_modulo);
+        router.navigate((Number.isInteger(modulo) && modulo >= 1 ? { pathname: "/devocional-ami-mural", params: { modulo: String(modulo) } } : "/devocional-ami-mural") as any);
+        return;
+      }
       case "cuidado":
         router.navigate("/cuidados");
         return;

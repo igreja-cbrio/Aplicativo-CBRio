@@ -403,3 +403,51 @@ export function familiaPoppins(peso: string | number | undefined | null): "Poppi
   if (w === "700" || w === "800" || w === "900" || w === "bold") return "Poppins-Bold";
   return "Poppins-Regular";
 }
+
+// ── Fase 3 (03/01/2027): mural do devocional ────────────────────────────────
+
+export type TipoReacaoAmi = "coracao" | "oracao" | "joinha";
+export type RespostaDoMural = { id: string; texto: string; quando: string; meu: boolean; autor: string | null };
+/** `autor` vem null do servidor quando o comentário é anônimo: a tela não tem o nome para mostrar. */
+export type ComentarioAmi = {
+  id: string; texto: string; anonimo: boolean; quando: string; meu: boolean; autor: string | null;
+  reacoes: Partial<Record<TipoReacaoAmi, number>>; minhas: TipoReacaoAmi[]; respostas: RespostaDoMural[];
+};
+export const LIMITE_COMENTARIO = 1000;
+
+/** O que a pessoa lê quando o servidor recusa. Chaves em português (passam pelo `t`). */
+export function avisoDoMural(motivo: string | undefined | null): string {
+  switch (motivo) {
+    case "palavra": return "Seu comentário tem uma palavra que não pode ser publicada. Ajuste o texto e envie de novo.";
+    case "rapido": return "Espere um minuto para comentar de novo.";
+    case "limite": return "Você chegou ao limite de comentários de hoje. Amanhã tem mais.";
+    case "texto_longo": return "O comentário ficou grande demais. Encurte um pouco.";
+    case "texto_vazio": return "Escreva alguma coisa antes de enviar.";
+    case "modulo_fechado": return "Esse módulo ainda não abriu.";
+    case "nao_inscrito": return "Entre no devocional para participar do mural.";
+    case "indisponivel": return "Esse comentário não está mais no mural.";
+    default: return "Não deu para enviar agora. Confira a internet e toque de novo.";
+  }
+}
+
+/** Quem aparece no cartão: anônimo nunca mostra nome, nem o de quem escreveu. */
+export function autorNoMural(c: { anonimo?: boolean; autor: string | null }): string {
+  return c.anonimo || !c.autor?.trim() ? "Anônimo" : c.autor.trim();
+}
+
+/** Só moderador responde e esconde; o autor apaga o próprio. */
+export function acoesDoComentario(c: { meu: boolean }, moderador: boolean): { responder: boolean; remover: "apagar" | "esconder" | null } {
+  return { responder: moderador, remover: c.meu ? "apagar" : moderador ? "esconder" : null };
+}
+
+/** Dia (BRT) em que o comentário foi escrito, para mostrar "4 de janeiro". */
+export function diaDoComentario(quando: string): string | null {
+  const ms = Date.parse(quando);
+  return Number.isFinite(ms) ? new Date(ms - 3 * 3600_000).toISOString().slice(0, 10) : null;
+}
+
+/** Junta a página nova sem repetir comentário que já está na tela. */
+export function juntarPaginas(atuais: ComentarioAmi[], novos: ComentarioAmi[]): ComentarioAmi[] {
+  const vistos = new Set(atuais.map((c) => c.id));
+  return [...atuais, ...novos.filter((c) => !vistos.has(c.id))];
+}

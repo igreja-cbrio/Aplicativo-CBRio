@@ -8,7 +8,8 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "@/lib/supabase";
-import { destinoNaFila, entrarNaFila, sairDaFila, type Capitulo, type EstadoAmi, type ItemBiblioteca, type ItemDaFila, type JornadaAmi, type NotaAmi, type RespostaMarcar } from "@/lib/devocionalAmi";
+import { apiPost } from "@/lib/api";
+import { destinoNaFila, entrarNaFila, sairDaFila, type Capitulo, type ComentarioAmi, type EstadoAmi, type ItemBiblioteca, type ItemDaFila, type JornadaAmi, type NotaAmi, type RespostaMarcar } from "@/lib/devocionalAmi";
 
 const CHAVE_FILA = "cbrio:ami:fila:";
 const CHAVE_ESTADO = "cbrio:ami:estado:";
@@ -205,4 +206,46 @@ export async function apagarNota(id: string): Promise<boolean> {
   const { data, error } = await supabase.rpc("ami_nota_apagar", { p_id: id });
   if (error) throw error;
   return (data as { ok?: boolean } | null)?.ok === true;
+}
+
+// ── Fase 3 (03/01/2027): mural do devocional ────────────────────────────────
+// Tudo pelo servidor: o filtro de palavras, os limites e o anônimo são de lá.
+// Comentário anônimo já chega sem autor; a tela não tem como mostrar o nome.
+
+export type MuralAmi = { ok: boolean; motivo?: string; moderador: boolean; itens: ComentarioAmi[] };
+
+export async function carregarMural(modulo: number, antes?: string | null): Promise<MuralAmi> {
+  const { data, error } = await supabase.rpc("ami_mural", { p_modulo: modulo, p_antes: antes ?? null });
+  if (error) throw error;
+  const r = (data ?? {}) as Partial<MuralAmi>;
+  return { ok: r.ok === true, motivo: r.motivo, moderador: r.moderador === true, itens: Array.isArray(r.itens) ? r.itens : [] };
+}
+
+export type RespostaMural = { ok: boolean; motivo?: string; id?: string };
+
+export async function comentarNoMural(modulo: number, texto: string, anonimo: boolean): Promise<RespostaMural> {
+  const { data, error } = await supabase.rpc("ami_comentar", { p_modulo: modulo, p_texto: texto, p_anonimo: anonimo });
+  if (error) throw error;
+  const r = (data ?? { ok: false }) as RespostaMural;
+  // Aviso aos moderadores: quem decide e monta é o servidor (sem nome). Falha aqui não desfaz o comentário.
+  if (r.ok && r.id) apiPost(`/app/devocional-ami/mural/${r.id}/avisar`, {}).catch(() => undefined);
+  return r;
+}
+
+export async function responderNoMural(comentario: string, texto: string): Promise<RespostaMural> {
+  const { data, error } = await supabase.rpc("ami_responder", { p_comentario: comentario, p_texto: texto });
+  if (error) throw error;
+  return (data ?? { ok: false }) as RespostaMural;
+}
+
+export async function reagirAoComentario(comentario: string, tipo: string): Promise<RespostaMural> {
+  const { data, error } = await supabase.rpc("ami_comentario_reagir", { p_comentario: comentario, p_tipo: tipo });
+  if (error) throw error;
+  return (data ?? { ok: false }) as RespostaMural;
+}
+
+export async function removerComentario(comentario: string): Promise<RespostaMural> {
+  const { data, error } = await supabase.rpc("ami_comentario_remover", { p_comentario: comentario });
+  if (error) throw error;
+  return (data ?? { ok: false }) as RespostaMural;
 }

@@ -30,6 +30,20 @@ const MUTANTES = [
     para: "    saida[numero] = lista;",
   },
   {
+    // Devocional AMI Fase 3: comentário anônimo nunca mostra nome, mesmo se um nome chegasse por engano.
+    nome: "devocional ami: comentário anônimo mostrar o nome de quem escreveu",
+    arq: "lib/devocionalAmi.ts",
+    de: "  return c.anonimo || !c.autor?.trim() ? \"Anônimo\" : c.autor.trim();",
+    para: "  return !c.autor?.trim() ? \"Anônimo\" : c.autor.trim();",
+  },
+  {
+    // Só moderador responde no mural do devocional.
+    nome: "devocional ami: qualquer pessoa ver o botão de responder no mural",
+    arq: "lib/devocionalAmi.ts",
+    de: "  return { responder: moderador, remover: c.meu ? \"apagar\" : moderador ? \"esconder\" : null };",
+    para: "  return { responder: true, remover: c.meu ? \"apagar\" : moderador ? \"esconder\" : null };",
+  },
+  {
     // Livro começado não é livro concluído: o quadradinho só fica cheio com todos os capítulos.
     nome: "devocional ami: livro começado aparecer como concluído no mapa",
     arq: "lib/devocionalAmi.ts",

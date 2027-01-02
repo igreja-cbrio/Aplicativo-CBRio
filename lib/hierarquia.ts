@@ -128,6 +128,8 @@ const PAI: Record<string, string> = {
   "/devocional-ami-jornada": "/devocional-ami",
   "/devocional-ami-biblioteca": "/devocional-ami",
   "/devocional-ami-caderno": "/devocional-ami",
+  // Fase 3 (03/01/2027): mural do devocional.
+  "/devocional-ami-mural": "/devocional-ami",
   "/devocional-diario": "/devocional-planos",
   // Plano POR INSCRIÇÃO (24/09/2026 · carrossel "Planos sugeridos" da home):
   // a tela do plano volta pra home do Devocional; o dia volta pro plano, que é
